@@ -74,7 +74,7 @@ def test_gateway_builds_model_with_pinned_provider_and_org_billing(
             captured["model_name"] = model_name
             captured["model"] = kwargs
 
-    monkeypatch.setattr(model_gateway, "AsyncInferenceClient", FakeClient)
+    monkeypatch.setattr(model_gateway, "SendReportingInferenceClient", FakeClient)
     monkeypatch.setattr(model_gateway, "HuggingFaceProvider", FakeProvider)
     monkeypatch.setattr(model_gateway, "ArgumentPreservingHuggingFaceModel", FakeModel)
 
@@ -338,7 +338,7 @@ def test_a_provider_route_still_goes_through_the_provider_client(
         def __init__(self, **kwargs: object) -> None:
             captured["client"] = kwargs
 
-    monkeypatch.setattr(model_gateway, "AsyncInferenceClient", FakeClient)
+    monkeypatch.setattr(model_gateway, "SendReportingInferenceClient", FakeClient)
     monkeypatch.setattr(model_gateway, "HuggingFaceProvider", lambda **kwargs: None)
     monkeypatch.setattr(
         model_gateway,

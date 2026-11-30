@@ -333,6 +333,8 @@ def run_agent_bounded(agent, prompt, *, timeout_seconds: float, usage_limits):
 
     from pydantic_ai import capture_run_messages
     from pydantic_ai.exceptions import IncompleteToolCall
+
+    from ..provider_privacy import ProviderRequestNotSent
     from pydantic_ai.usage import RunUsage
 
     # A run stopped by its limits raises Pydantic AI's UsageLimitExceeded with
@@ -348,6 +350,13 @@ def run_agent_bounded(agent, prompt, *, timeout_seconds: float, usage_limits):
         raise AdapterFailure(
             "provider_deadline_outcome_unknown", outcome_unknown=True
         ) from exc
+    except ProviderRequestNotSent as exc:
+        # The client failed before handing the request to the network (the
+        # Hub's empty provider mapping, 2026-11-25): a known failure, retried as
+        # a provider failure, never an unknown outcome. Its reservation is kept
+        # in full, as for any failure that is not a proven refusal: an earlier
+        # answer of the same call (the output retry) may have been billed.
+        raise AdapterFailure("model_request_not_sent", LookupStatus.PROVIDER) from exc
     except ModelHTTPError as exc:
         if exc.status_code in REJECTED_HTTP_STATUSES:
             # The provider refused the request itself, and refuses it the same
