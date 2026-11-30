@@ -19,6 +19,8 @@ from pydantic_ai.messages import ToolCallPart
 from pydantic_ai.models.huggingface import HuggingFaceModel
 from pydantic_ai.providers.huggingface import HuggingFaceProvider
 
+from .provider_privacy import request_began, request_sending
+
 
 # Hugging Face's OpenAI-compatible router. A "model:provider" name pins one
 # concrete provider there, billed through the same token and bill-to org.
@@ -249,6 +251,25 @@ PREVIOUS_MODEL_IDS: Mapping[str, tuple[str, ...]] = MappingProxyType(
 )
 
 
+class SendReportingInferenceClient(AsyncInferenceClient):
+    """The inference client that says whether a chat request reached its send.
+
+    ``chat_completion`` prepares the request (the provider helper, the Hub's
+    provider mapping, the payload) and then sends it through ``_inner_post``,
+    the only path to the provider. Entering ``_inner_post`` is reported as the
+    send, before any connection is opened, so a failure reported as unsent
+    (provider_privacy.ProviderRequestNotSent) never reached the provider.
+    """
+
+    async def chat_completion(self, *args, **kwargs):
+        request_began()
+        return await super().chat_completion(*args, **kwargs)
+
+    async def _inner_post(self, *args, **kwargs):
+        request_sending()
+        return await super()._inner_post(*args, **kwargs)
+
+
 class ArgumentPreservingHuggingFaceModel(HuggingFaceModel):
     """Resend earlier tool calls with the arguments the model produced.
 
@@ -372,14 +393,14 @@ class HuggingFaceModelGateway:
             else {}
         )
         if route.transport == "router":
-            client = AsyncInferenceClient(
+            client = SendReportingInferenceClient(
                 base_url=HUGGINGFACE_ROUTER_URL,
                 api_key=self._token.get_secret_value(),
                 bill_to=self._bill_to or None,
                 **timeout_options,
             )
         else:
-            client = AsyncInferenceClient(
+            client = SendReportingInferenceClient(
                 provider=route.provider,
                 api_key=self._token.get_secret_value(),
                 bill_to=self._bill_to or None,

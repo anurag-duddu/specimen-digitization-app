@@ -1,16 +1,62 @@
 """Sanitize provider exceptions before agent instrumentation can record bodies."""
 
+from contextvars import ContextVar
+
 from pydantic_ai.exceptions import ModelHTTPError
 from pydantic_ai.models.instrumented import InstrumentationSettings
 from pydantic_ai.models.wrapper import WrapperModel
 
 
+class ProviderRequestNotSent(RuntimeError):
+    """A provider request that failed before it was handed to the network.
+
+    Raised only when the inference client reported that it began the request
+    (``request_began``) and never reached its send (``request_sending``): for
+    example huggingface_hub refusing a model its provider mapping does not
+    list, on 2026-11-25. Nothing reached the provider, so nothing was generated
+    or billed by this request. A failure the client does not report on stays
+    ``provider_request_failed``, whose outcome is unknown.
+    """
+
+
+class _Send:
+    __slots__ = ("began", "sending")
+
+    def __init__(self):
+        self.began = False
+        self.sending = False
+
+
+# The request PrivateProviderModel is making in this context. A holder, not a
+# flag, so a task the client starts still marks the caller's request.
+_CURRENT_SEND: ContextVar[_Send | None] = ContextVar("provider_send", default=None)
+
+
+def request_began() -> None:
+    """The inference client's request entry: from here it reports its send."""
+    send = _CURRENT_SEND.get()
+    if send is not None:
+        send.began = True
+
+
+def request_sending() -> None:
+    """The inference client is about to hand the request to the network.
+    Everything from here on may have reached the provider."""
+    send = _CURRENT_SEND.get()
+    if send is not None:
+        send.sending = True
+
+
 class PrivateProviderModel(WrapperModel):
     async def request(self, messages, model_settings, model_request_parameters):
+        send = _Send()
+        token = _CURRENT_SEND.set(send)
         try:
             return await self.wrapped.request(
                 messages, model_settings, model_request_parameters
             )
+        except ProviderRequestNotSent:
+            raise  # Already sanitized by a PrivateProviderModel beneath this one.
         except ModelHTTPError as exc:
             raise ModelHTTPError(
                 exc.status_code, self.model_name, "provider_request_failed"
@@ -18,7 +64,11 @@ class PrivateProviderModel(WrapperModel):
         except TimeoutError:
             raise TimeoutError("provider_request_timeout") from None
         except Exception:
+            if send.began and not send.sending:
+                raise ProviderRequestNotSent("provider_request_not_sent") from None
             raise RuntimeError("provider_request_failed") from None
+        finally:
+            _CURRENT_SEND.reset(token)
 
 
 def private_instrumentation():
