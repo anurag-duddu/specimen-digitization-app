@@ -146,4 +146,32 @@ void main() {
       expect(readerBrand({'model_id': 'muse-video-model'}), isNull);
     },
   );
+
+  test('NVIDIA marks only the recorded Nemotron 3.5 Super VL family', () {
+    for (final model in [
+      'nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16',
+      'nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4',
+    ]) {
+      expect(readerBrand({'model_id': model}), ReaderBrand.nvidia);
+      expect(
+        readerBrand({'model_id': 'alias', 'provider_model_id': model}),
+        ReaderBrand.nvidia,
+      );
+    }
+    for (final model in [
+      'nvidia/nemotron-nano-vl',
+      'nvidia/NVIDIA-Nemotron-Nano-12B-v2-VL-BF16',
+      'nvidia/NVIDIA-Nemotron-3.5-Super-120B-A12B-BF16',
+      'nvidia/llama-3.1-nemotron-70b-instruct',
+      'nvidia/NVIDIA-Nemotron-3.5-Super-VLX',
+    ]) {
+      expect(readerBrand({'model_id': model}), isNull, reason: model);
+    }
+    expect(
+      readerBrand({'model_id': 'unfamiliar-model', 'provider': 'nvidia'}),
+      isNull,
+    );
+    expect(ReaderBrand.nvidia.plated, isTrue);
+    expect(ReaderBrand.qwen3Vl.plated, isFalse);
+  });
 }
