@@ -1,6 +1,8 @@
 # NVIDIA Nemotron option
 
-Status: the readers stage is on in production. On 2026-11-24 the owner
+Status: `scripts/ci/runtime_settings.py` sets the readers stage on for the API
+and the worker, live once the runtime release deploys it; the first-pass and
+field-research stages are off. On 2026-11-24 the owner
 answered "Yes, readers only" to turning on Nemotron as reader C, and PR #468
 turned the readers stage on. It was switched off again the same evening (PR
 #469): Hugging Face's provider mapping came back empty for every model, so
@@ -173,7 +175,8 @@ The production drain does not use it.
 
 ### Turning it on
 
-Production runs with the switch unset. Turning it on is a pull request that
+Production ran with the switch unset until 2026-11-24, and again from that
+evening until 2026-11-30 (see Status above). Turning it on is a pull request that
 adds `SPECIMEN_NVIDIA_STAGES` with the same value to the API and worker
 environments in `scripts/ci/runtime_settings.py`. The runtime release
 deploys it. Runs already in progress keep their routes. A new run or a

@@ -92,7 +92,8 @@ def test_the_api_and_the_worker_carry_the_same_nvidia_option():
     # NVIDIA_NEMOTRON_OPTION.md section 2: both processes load the published
     # profiles; the API copies a run's prices at queue time and the worker picks
     # its routes at classify, so a run never mixes the two options. The owner
-    # turned the readers stage on on 2026-11-24 (Nemotron as reader C); the
+    # turned the readers stage on on 2026-11-24 and, after #469 turned it off,
+    # again on 2026-11-30 ("Yes, turn it on"; Nemotron as reader C); the
     # first-pass and field-research stages stay off.
     from specimen_digitization.application.model_option import SETTING, nvidia_stages
 
