@@ -1,14 +1,17 @@
 # NVIDIA Nemotron option
 
-Status: built behind a switch that is off. On 2026-11-24 the owner answered
-"Yes, readers only" to turning on Nemotron as reader C, and PR #468 turned the
-readers stage on. It was switched off again the same evening: Hugging Face no
-longer lists a provider for the model (its `inferenceProviderMapping` is
-empty), so the router refused the first production reading with HTTP 400 and
-the run stopped at `model_request_rejected`. The readers stage can go on again
-once a route serves the model. The owner asked for it on 2026-10-18, typed in the
-coordinator session: "We have to enable Nvidia across the pipeline as
-another option also see how this impacts the UI and backend".
+Status: the readers stage is on in production. On 2026-11-24 the owner
+answered "Yes, readers only" to turning on Nemotron as reader C, and PR #468
+turned the readers stage on. It was switched off again the same evening (PR
+#469): Hugging Face's provider mapping came back empty for every model, so
+the first production reading was refused with HTTP 400 and the run stopped at
+`model_request_rejected`. PR #475 moved every route to the Hugging Face router,
+with Nemotron as the `-BF16` repository on Baseten. On 2026-11-30, after a real
+run read labels again, the owner answered "Yes, turn it on", and this change
+turns the readers stage on again.
+
+The owner asked for it on 2026-10-18, typed in the coordinator session:
+"We have to enable Nvidia across the pipeline as another option also see how this impacts the UI and backend".
 
 On 2026-10-25 the owner changed the readers stage, typed (relayed to this
 change by the coordinator): "make it reader C, functionality doesn't really
