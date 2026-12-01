@@ -62,11 +62,18 @@ Map<String, String> readerNames(Iterable<Json> observations) {
 /// A verified model-family mark, independent of its hosting provider.
 enum ReaderBrand {
   qwen3Vl('assets/reader-brands/qwen3-vl.png', 72),
-  muse('assets/reader-brands/muse.png', 24);
+  muse('assets/reader-brands/muse.png', 24),
 
-  const ReaderBrand(this.asset, this.width);
+  /// NVIDIA's whole horizontal logo, whose clear space is inside the asset.
+  /// It is printed for light backgrounds only, so it always sits on a plate.
+  nvidia('assets/reader-brands/nvidia.png', 68, plated: true);
+
+  const ReaderBrand(this.asset, this.width, {this.plated = false});
   final String asset;
   final double width;
+
+  /// Whether the mark needs the plain `markPlate` surface behind it.
+  final bool plated;
 }
 
 ReaderBrand? readerBrand(Json observation) {
@@ -81,6 +88,10 @@ ReaderBrand? readerBrand(Json observation) {
     }
     if (model == 'muse-glimmer' || model.startsWith('muse-glimmer-')) {
       brands.add(ReaderBrand.muse);
+    }
+    if (model == 'nvidia-nemotron-3.5-super-vl' ||
+        model.startsWith('nvidia-nemotron-3.5-super-vl-')) {
+      brands.add(ReaderBrand.nvidia);
     }
   }
   return brands.length == 1 ? brands.single : null;

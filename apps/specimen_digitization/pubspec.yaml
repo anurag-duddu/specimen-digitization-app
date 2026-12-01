@@ -128,6 +128,7 @@ flutter:
   assets:
     - assets/reader-brands/qwen3-vl.png
     - assets/reader-brands/muse.png
+    - assets/reader-brands/nvidia.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:
