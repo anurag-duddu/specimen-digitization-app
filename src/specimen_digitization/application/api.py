@@ -206,6 +206,25 @@ class TenantCapInput(Record):
 RECONCILE_ROLE = "admin"
 
 
+def unknown_outcome_run_replaceable(run) -> bool:
+    """Whether an administrator may start a new run in place of this one.
+
+    The run is blocked by an unknown external outcome and a person cancelled
+    it. A new run does not repeat the blocked step's effect: it starts from
+    nothing, the cancelled run is kept (``previous_runs``) with its blocker and
+    its unknown spend reserved in full, and every external step of a run is a
+    model reading, a segmentation or a source lookup, none of which writes
+    outside the application. Its own calls reserve and bill again. A run
+    whose effect may still be running (an active lease) stays refused, as for
+    every reprocess.
+    """
+    return (
+        run.blocker == "external_outcome_unknown"
+        and run.stage == "cancelled"
+        and not has_active_lease(run)
+    )
+
+
 def pilot_corrections_allowed(run):
     """A malformed pilot marker never falls through to normal processing."""
     import re
@@ -411,6 +430,8 @@ def summary(specimen: Specimen, role: str = "viewer") -> dict:
         # cannot repeat an effect (workflow.reconcilable_step).
         if role == RECONCILE_ROLE and reconcilable_step(run) is not None:
             result["available_actions"].append("reconcile")
+        if role == RECONCILE_ROLE and unknown_outcome_run_replaceable(run):
+            result["available_actions"].append("reprocess")
     from .human_field_carry import reprocess_hold
 
     if run.dependencies.get("human_review_field_locks") or reprocess_hold(specimen):
@@ -2842,7 +2863,12 @@ def create_app(
                 if "evidence_pilot" in s.run.dependencies:
                     raise Conflict("Evidence pilot permits retained-evidence corrections only")
                 if s.run.blocker == "external_outcome_unknown" and body.action in {"retry", "resume", "reprocess", "reassess_locations"}:
-                    raise Conflict("Unknown external outcome requires operator reconciliation")
+                    if not (
+                        body.action == "reprocess"
+                        and p.role == RECONCILE_ROLE
+                        and unknown_outcome_run_replaceable(s.run)
+                    ):
+                        raise Conflict("Unknown external outcome requires operator reconciliation")
                 if not body.reason.strip():
                     raise ValueError("Action reason required")
                 if body.action in {"retry", "resume", "reprocess", "reconcile", "reassess_locations"} and has_active_lease(
