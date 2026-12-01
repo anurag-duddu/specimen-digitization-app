@@ -48,9 +48,9 @@ Qwen moved there from Novita, which the router no longer lists, and GLM from
 Novita to Baseten. All three NVIDIA routes use one model,
 `nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16` (120B parameters, 12B
 active, image and text input, 1,048,576-token context, OpenMDW-1.1 licence),
-served by Baseten through the router. Until 2026-11-25 the routes named the
+served by Baseten through the router. Before PR #475 the routes named the
 `-NVFP4` repository of the same model, which the router no longer serves;
-readings and bills from before then record that name
+readings and bills from before it record that name
 (`model_gateway.PREVIOUS_MODEL_IDS`).
 
 ### Why this model and this provider
@@ -269,7 +269,9 @@ different infrastructure. With a stage on:
   the first pass leaves the label undecided, field research marks the field
   as timed out, and the record goes to human review;
 - Baseten gets its own provider circuit (keyed by provider), so its
-  failures do not trip DeepInfra's;
+  failures do not trip DeepInfra's; since PR #475 the baseline first pass
+  (`first-pass-glm`) also runs on Baseten, so reader C shares that circuit
+  with it;
 - the operational fallback is the switch: turn the stage off and reprocess
   the failed records;
 - an HTTP 402 is not treated as a refusal, so a provider that stops
@@ -306,7 +308,7 @@ Nothing new is needed; the NVIDIA routes fill the same records:
 
 The app shows only what each reading records. With the readers stage on,
 Nemotron's readings record `nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16`
-(`-NVFP4` before 2026-11-25) and the provider `baseten`, beside Qwen's and Muse's. The reader brand marks
+(`-NVFP4` before PR #475) and the provider `baseten`, beside Qwen's and Muse's. The reader brand marks
 exist for Qwen and Muse only, and "unknown families receive no mark"
 (`assets/reader-brands/README.md`), so a Nemotron reading shows the name as
 text. Adding NVIDIA's mark would need NVIDIA's brand permission.
@@ -518,8 +520,8 @@ need no code change.
   offline script over its `readers_full.json` and `label_facts.py` (section 7,
   "Three readers"); the script and its data stay outside the repository.
 - Model card: https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16
-  (the `-NVFP4` repository served until 2026-11-25)
-- Provider mapping (returned `{}` for every model on 2026-11-25; the router
+  (the routes named the `-NVFP4` repository before PR #475)
+- Provider mapping (returned `{}` for every model checked on 2026-11-25; the router
   catalog below is the source of truth): https://huggingface.co/api/models/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16?expand[]=inferenceProviderMapping
 - Router catalog and prices: https://router.huggingface.co/v1/models
 - Baseten reasoning and pricing: https://docs.baseten.co/development/model-apis/overview
