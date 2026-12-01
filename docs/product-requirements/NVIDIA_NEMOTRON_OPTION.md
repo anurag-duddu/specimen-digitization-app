@@ -37,16 +37,21 @@ automatic provider routing.
 
 | Stage | Today | NVIDIA option |
 |---|---|---|
-| Readers (independent readings of each label, in the profile's route order) | reader A `handwriting-qwen`: Qwen3-VL-30B-A3B on Novita; reader B `handwriting-muse`: Muse-Glimmer-30B on DeepInfra | `handwriting-nemotron` added as reader C; Qwen and Muse keep their places |
+| Readers (independent readings of each label, in the profile's route order) | reader A `handwriting-qwen`: Qwen3-VL-30B-A3B on DeepInfra; reader B `handwriting-muse`: Muse-Glimmer-30B on DeepInfra | `handwriting-nemotron` added as reader C; Qwen and Muse keep their places |
 | Parse (the organiser: turns every reading into field candidates) | runs on reader A's route (`harness.py` uses `run.profile.routes[0]`) | unchanged: reader A stays Qwen, and the call also receives reader C's readings |
-| First pass (compares the readings with the image) | `first-pass-glm`: GLM-5.3-Flash on Novita | `first-pass-nemotron` |
+| First pass (compares the readings with the image) | `first-pass-glm`: GLM-5.3-Flash on Baseten | `first-pass-nemotron` |
 | Field research (20 field experts with lookups) | `harness-deepseek`: DeepSeek-V4.1-Flash on DeepInfra | `harness-nemotron` |
 | Label finding (SAM 3) | not a language model | unchanged |
 
-All three NVIDIA routes use one model,
-`nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4` (120B parameters, 12B
-active, image and text input, 1,048,576-token context, OpenMDW-1.1 licence,
-published 2026-10-12), served by Baseten through Hugging Face.
+Every route goes through the Hugging Face router (PR #475, 2026-11-26);
+Qwen moved there from Novita, which the router no longer lists, and GLM from
+Novita to Baseten. All three NVIDIA routes use one model,
+`nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16` (120B parameters, 12B
+active, image and text input, 1,048,576-token context, OpenMDW-1.1 licence),
+served by Baseten through the router. Until 2026-11-25 the routes named the
+`-NVFP4` repository of the same model, which the router no longer serves;
+readings and bills from before then record that name
+(`model_gateway.PREVIOUS_MODEL_IDS`).
 
 ### Why this model and this provider
 
@@ -176,7 +181,8 @@ The production drain does not use it.
 ### Turning it on
 
 Production ran with the switch unset until 2026-11-24, and again from that
-evening until 2026-11-30 (see Status above). Turning it on is a pull request that
+evening until the runtime release of PR #477 on 2026-12-01 at about 01:30 UTC
+(see Status above). Turning it on is a pull request that
 adds `SPECIMEN_NVIDIA_STAGES` with the same value to the API and worker
 environments in `scripts/ci/runtime_settings.py`. The runtime release
 deploys it. Runs already in progress keep their routes. A new run or a
@@ -263,7 +269,7 @@ different infrastructure. With a stage on:
   the first pass leaves the label undecided, field research marks the field
   as timed out, and the record goes to human review;
 - Baseten gets its own provider circuit (keyed by provider), so its
-  failures do not trip Novita's or DeepInfra's;
+  failures do not trip DeepInfra's;
 - the operational fallback is the switch: turn the stage off and reprocess
   the failed records;
 - an HTTP 402 is not treated as a refusal, so a provider that stops
@@ -271,8 +277,10 @@ different infrastructure. With a stage on:
   run settles. Baseten answered on 2026-10-18; preflight would catch a
   catalog change.
 
-Baseten is the only provider of this model on Hugging Face. That is the
-main operational risk of the option. As reader C, a Nemotron reading that
+The routes pin Baseten. On 2026-11-26 the router listed nine providers of
+the `-BF16` repository, Baseten among them, but moving the pin to another one
+is a code change. A Baseten outage is the main operational risk of the
+option. As reader C, a Nemotron reading that
 fails leaves its label with Qwen's and Muse's readings, compared as a pair
 (section 1, "Three readers, and up to eight").
 
@@ -290,15 +298,15 @@ Nothing new is needed; the NVIDIA routes fill the same records:
   version;
 - Logfire: the route, model and provider attributes on every span. With
   `transport="router"` Pydantic AI reports the model as
-  `nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4:baseten`, so the
+  `nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16:baseten`, so the
   `chat <model>` spans that the billed-cost workbook joins on carry that
   suffix.
 
 ### What a reviewer sees
 
 The app shows only what each reading records. With the readers stage on,
-Nemotron's readings record `nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4`
-and the provider `baseten`, beside Qwen's and Muse's. The reader brand marks
+Nemotron's readings record `nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16`
+(`-NVFP4` before 2026-11-25) and the provider `baseten`, beside Qwen's and Muse's. The reader brand marks
 exist for Qwen and Muse only, and "unknown families receive no mark"
 (`assets/reader-brands/README.md`), so a Nemotron reading shows the name as
 text. Adding NVIDIA's mark would need NVIDIA's brand permission.
@@ -509,8 +517,10 @@ need no code change.
 - Three-reader re-score (2026-10-25): `triple_analysis.py` in that folder, an
   offline script over its `readers_full.json` and `label_facts.py` (section 7,
   "Three readers"); the script and its data stay outside the repository.
-- Model card: https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4
-- Provider mapping: https://huggingface.co/api/models/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4?expand[]=inferenceProviderMapping
+- Model card: https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16
+  (the `-NVFP4` repository served until 2026-11-25)
+- Provider mapping (returned `{}` for every model on 2026-11-25; the router
+  catalog below is the source of truth): https://huggingface.co/api/models/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16?expand[]=inferenceProviderMapping
 - Router catalog and prices: https://router.huggingface.co/v1/models
 - Baseten reasoning and pricing: https://docs.baseten.co/development/model-apis/overview
 - NVIDIA API trial terms: https://assets.ngc.nvidia.com/products/api-catalog/legal/NVIDIA%20API%20Trial%20Terms%20of%20Service.pdf
