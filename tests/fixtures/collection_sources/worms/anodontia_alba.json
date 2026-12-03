@@ -1,0 +1,12 @@
+{
+ "name": "anodontia_alba",
+ "method": "GET",
+ "url": "https://www.marinespecies.org/rest/AphiaRecordsByName/Anodontia%20alba?like=false&marine_only=false",
+ "form": null,
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": "[{\"AphiaID\":493932,\"url\":\"https:\\/\\/www.marinespecies.org\\/aphia.php?p=taxdetails&id=493932\",\"scientificname\":\"Anodontia alba\",\"authority\":\"Link, 1807\",\"status\":\"accepted\",\"unacceptreason\":null,\"taxonRankID\":220,\"rank\":\"Species\",\"valid_AphiaID\":493932,\"valid_name\":\"Anodontia alba\",\"valid_authority\":\"Link, 1807\",\"parentNameUsageID\":138143,\"originalNameUsageID\":493932,\"kingdom\":\"Animalia\",\"phylum\":\"Mollusca\",\"class\":\"Bivalvia\",\"order\":\"Lucinida\",\"family\":\"Lucinidae\",\"genus\":\"Anodontia\",\"citation\":\"MolluscaBase eds. (2026). MolluscaBase. Anodontia alba Link, 1807. Accessed through: World Register of Marine Species at: https:\\/\\/www.marinespecies.org\\/aphia.php?p=taxdetails&id=493932 on 2026-12-03\",\"lsid\":\"urn:lsid:marinespecies.org:taxname:493932\",\"isMarine\":1,\"isBrackish\":0,\"isFreshwater\":0,\"isTerrestrial\":0,\"isExtinct\":null,\"match_type\":\"exact\",\"modified\":\"2022-10-14T18:59:06.170Z\"}]",
+ "recorded": "2026-12-03T22:59:44Z"
+}
