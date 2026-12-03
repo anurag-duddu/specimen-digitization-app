@@ -9,12 +9,15 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Literal, Protocol
+from typing import TYPE_CHECKING, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from specimen_digitization.application.domain import Evidence, FieldValue, LookupStatus
 from specimen_digitization.application.reading_units import ReadingUnits
+
+if TYPE_CHECKING:
+    from specimen_digitization.application.collection_profiles import CollectionProfile
 
 
 PLACE_SOURCES = ("geolocate", "tgn", "wikidata", "nga")
@@ -103,6 +106,47 @@ def not_on_label_fields(profile_id: str, version: str) -> frozenset[str]:
     """
     published = version.partition("+")[0]
     return NOT_ON_LABEL.get((profile_id, published), frozenset()) - NEVER_NOT_ON_LABEL
+
+
+# The insect profile's catalogue number field. A declared profile's catalogue number
+# expert calls the same check ("catalog_number_validator"), which its profile's own rule
+# decides (collection_profiles.CatalogueNumberRule; checks.check_catalog_number).
+INSECT_CATALOGUE_FIELD = "fmnh_ins_number"
+
+
+def catalogue_field(profile: CollectionProfile) -> str:
+    """The key of the profile's catalogue number: its own rule's field when it declares its
+    fields (collection_profiles.CatalogueNumberRule), else the insect profile's."""
+    return profile.catalogue_number.field if profile.declares_fields else INSECT_CATALOGUE_FIELD
+
+
+def field_tools(profile: CollectionProfile, key: str) -> tuple[str, ...]:
+    """The approved sources and deterministic checks the expert of one of the profile's
+    fields may call.
+
+    The insect profile's are FIELD_TOOLS, as before. A profile that declares its fields
+    (CollectionProfile.fields) gives each field those of its kind: the catalogue number
+    its rule's check alone; a shared key the tools FIELD_TOOLS gives that key; a text
+    field none. To these it adds the field's own `sources`, the collection's lookup
+    sources, in the order written. A key the profile does not carry is refused."""
+    if not profile.declares_fields:
+        return FIELD_TOOLS.get(key, ())
+    spec = profile.field_spec(key)
+    if spec is None:
+        raise KeyError(f"the profile has no field {key!r}")
+    kind = {"identifier": FIELD_TOOLS[INSECT_CATALOGUE_FIELD], "shared": FIELD_TOOLS.get(key, ()),
+            "text": ()}[spec.kind]
+    return tuple(dict.fromkeys((*kind, *spec.sources)))
+
+
+def not_on_label(profile: CollectionProfile) -> frozenset[str]:
+    """The fields of the profile that may clear as "not on the label": the list the
+    profile itself pins when it declares its fields, else the list this module keeps
+    for the insect profile's id and version (not_on_label_fields). Never a field of
+    NEVER_NOT_ON_LABEL, nor a declared profile's catalogue number."""
+    if not profile.declares_fields:
+        return not_on_label_fields(profile.id, profile.version)
+    return frozenset(profile.not_on_label_fields) - NEVER_NOT_ON_LABEL - {profile.catalogue_number.field}
 
 
 @dataclass(frozen=True)

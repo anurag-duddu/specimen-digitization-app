@@ -1181,12 +1181,14 @@ def parse_elevation(literal: str, *, reading_texts: Sequence[str]) -> ElevationC
     )
 
 
-def check_catalog_number(literal: str, *, reading_texts: Sequence[str]) -> CatalogCheck:
-    """A Field Museum insect catalog number: 5 to 9 digits after an optional FMNH INS."""
+def check_catalog_number(literal: str, *, reading_texts: Sequence[str], rule=None) -> CatalogCheck:
+    """A Field Museum insect catalog number: 5 to 9 digits after an optional FMNH INS.
+    With `rule`, a number of that profile's own catalogue-number rule instead
+    (field_validators.catalog_number_validator)."""
     texts = _sources(literal, reading_texts)
     if not texts:
         return CatalogCheck(literal, LookupStatus.POLICY, notes=(NOT_IN_SOURCE,))
-    result = catalog_number_validator(literal, source_text=texts[0])
+    result = catalog_number_validator(literal, source_text=texts[0], rule=rule)
     number = (result.parsed or {}).get("catalog_number")
     return CatalogCheck(literal, result.outcome, number, tuple(result.warnings))
 

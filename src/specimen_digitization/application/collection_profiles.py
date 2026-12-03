@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Mapping
 from hashlib import sha256
 from pathlib import Path
@@ -150,18 +151,23 @@ class DateRules(FrozenRecord):
 
 
 # The fields of the insect profile that a profile declaring its own fields may
-# also carry: each keeps the evidence rules written against its key (place
-# levels, dates, collectors). The insect catalogue number and its Parties IRN
-# are the insect profile's alone, and so is its Habitat, whose rules read a
-# host as the Habitat because the specimen is an insect.
+# also carry: each keeps the evidence rules written against its key (the place
+# levels, the collecting dates, the collectors).
 SHARED_FIELD_KEYS = frozenset({
     "country", "province_state", "county", "city", "precise_location",
-    "elevation_from_m", "elevation_to_m", "elevation_from_ft", "elevation_to_ft",
-    "collection_method", "date_visited_from", "date_visited_to", "collectors",
-    "verbatim_dts", "taxon", "date_identified",
+    "date_visited_from", "date_visited_to", "collectors",
 })
-# Keys only the insect profile carries (domain.MANDATORY without the shared ones).
-INSECT_ONLY_FIELD_KEYS = frozenset({"fmnh_ins_number", "collection_code", "habitat", "identified_by_irn"})
+# Keys only the insect profile carries (domain.MANDATORY without the shared
+# ones). Their rules are written for an insect slide: the catalogue number's
+# form and its Parties IRN, a Habitat that reads a host, a taxon looked up
+# inside class Insecta with its determination text and date, and elevations and
+# a collection method no label of the collections surveyed so far is known to
+# need. Another profile holds such a value under a key of its own.
+INSECT_ONLY_FIELD_KEYS = frozenset({
+    "fmnh_ins_number", "collection_code", "habitat", "identified_by_irn",
+    "taxon", "verbatim_dts", "date_identified", "collection_method",
+    "elevation_from_m", "elevation_to_m", "elevation_from_ft", "elevation_to_ft",
+})
 
 
 class FieldSpec(FrozenRecord):
@@ -174,7 +180,9 @@ class FieldSpec(FrozenRecord):
     rules the insect profile's field of that key has. `meaning` is what the
     field holds, in a sentence a model's instructions carry; `headings` are the
     printed headings this collection's labels put before it, exactly as printed.
-    `group` is where the record screen shows it."""
+    `group` is where the record screen shows it. `sources` are the collection's
+    own lookup sources its expert may also ask, by source id, beyond those its
+    kind already has (field_research.contracts.field_tools)."""
 
     key: str = Field(pattern=r"^[a-z][a-z0-9_]{0,63}$")
     label: str = Field(min_length=1, max_length=80)
@@ -182,9 +190,16 @@ class FieldSpec(FrozenRecord):
     meaning: str = Field(min_length=1, max_length=600)
     headings: tuple[str, ...] = ()
     group: Literal["ids", "collection", "date", "taxa", "other"] = "other"
+    sources: tuple[str, ...] = Field(default=(), exclude_if=lambda value: not value)
 
     @model_validator(mode="after")
     def kind_fits_key(self):
+        if any(re.fullmatch(r"[a-z][a-z0-9_]{0,63}", source) is None for source in self.sources):
+            raise ValueError("a source is named by its id")
+        if len(set(self.sources)) != len(self.sources):
+            raise ValueError("a source is named once")
+        if self.kind == "identifier" and self.sources:
+            raise ValueError("the catalogue number is checked by its rule, not looked up")
         if (self.kind == "shared") != (self.key in SHARED_FIELD_KEYS):
             raise ValueError("a shared field is one of the shared keys, and only those are shared")
         if self.key in INSECT_ONLY_FIELD_KEYS:
@@ -206,7 +221,7 @@ class CatalogueNumberRule(FrozenRecord):
     series in capitals, one space, and the digits as written; a bare number's
     is its digits. Leading zeros are kept."""
 
-    version: Literal["catalogue-number-v1"] = "catalogue-number-v1"
+    version: Literal["catalogue-number-rule-v1"] = "catalogue-number-rule-v1"
     # The profile's identifier field.
     field: str = Field(pattern=r"^[a-z][a-z0-9_]{0,63}$")
     prefixes: tuple[str, ...] = ()
@@ -228,6 +243,24 @@ class CatalogueNumberRule(FrozenRecord):
         if self.prefix_after and not self.prefixes:
             raise ValueError("only a series prefix can follow the digits")
         return self
+
+    def read(self, literal: str) -> str | None:
+        """The catalogue number a literal writes, as the record holds it, or None
+        when the literal is not one whole number of this rule's form."""
+        flags = re.ASCII | re.IGNORECASE
+        number = rf"[0-9]{{{self.min_digits},{self.max_digits}}}"
+        text = re.sub(r"^FMNH[ \t.#:-]*", "", literal.strip(), count=1, flags=flags)
+        for prefix in self.prefixes:
+            series = "".join(rf"{letter}\.?" for letter in prefix)
+            forms = [rf"{series}[ \t]*(?P<digits>{number})"]
+            if self.prefix_after:
+                forms.append(rf"(?P<digits>{number})[ \t]*{series}")
+            for form in forms:
+                if match := re.fullmatch(form, text, flags):
+                    return f"{prefix} {match['digits']}"
+        if self.bare and re.fullmatch(number, text, flags):
+            return text
+        return None
 
 
 class ImageTokens(FrozenRecord):

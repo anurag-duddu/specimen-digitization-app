@@ -28,12 +28,12 @@ table.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 from functools import cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 import yaml
 
@@ -215,6 +215,26 @@ INSTRUCTED = {
 }
 
 
+# The notations that name no field and hold for any collection's labels: the only fieldless
+# ones the text of a profile that declares its own fields carries (Ontology.render_profile).
+# The others are facts about insect slides (a slide code, a host marker, a sex no insect
+# field holds).
+GENERAL_NOTATIONS = ("uncertain",)
+
+
+class ProfileField(Protocol):
+    """What a profile says of one field it declares (collection_profiles.FieldSpec)."""
+
+    @property
+    def key(self) -> str: ...
+    @property
+    def label(self) -> str: ...
+    @property
+    def meaning(self) -> str: ...
+    @property
+    def headings(self) -> tuple[str, ...]: ...
+
+
 @dataclass(frozen=True)
 class Advice:
     """What the file says about one unit's text."""
@@ -261,19 +281,30 @@ class Ontology:
                   for entry in self.not_rules]
         return "\n".join(lines) + "\n"
 
-    def render_instructions(self, model: str, field: str | None = None) -> str:
+    def render_instructions(self, model: str, field: str | None = None, *,
+                            keys: Collection[str] | None = None) -> str:
         """The rules' instructions one model receives, under its heading
         (INSTRUCTED), in the file's order: an `expert` those whose `fields` name
         its `field`; a `reader` and the `first_pass` those marked `reading`;
-        the `organiser` every rule's. "" when none concerns it."""
+        the `organiser` every rule's. "" when none concerns it.
+
+        `keys` are the field keys of a profile that declares its own fields: its
+        expert's `field` is one of them, and its reader, first pass and organiser
+        receive only a rule that names no field or names one of them."""
         if model not in INSTRUCTED:
             raise OntologyError(f"no model {model!r}")
         if (model == "expert") != (field is not None):
             raise OntologyError("an expert's rules need its field, and only an expert's")
-        if field is not None and field not in MANDATORY:
-            raise OntologyError(f"{field!r} is not one of the profile's 20 fields")
-        rules = [rule for rule in self.rules if model == "organiser"
-            or (model == "expert" and field in rule.fields) or (model in ("reader", "first_pass") and rule.reading)]
+        if keys is None:
+            if field is not None and field not in MANDATORY:
+                raise OntologyError(f"{field!r} is not one of the profile's 20 fields")
+            rules = [rule for rule in self.rules if model == "organiser"
+                or (model == "expert" and field in rule.fields) or (model in ("reader", "first_pass") and rule.reading)]
+        else:
+            if field is not None and field not in keys:
+                raise OntologyError(f"{field!r} is not one of the profile's fields")
+            rules = [rule for rule in self.rules if (field in rule.fields if model == "expert" else (
+                (model == "organiser" or rule.reading) and (not rule.fields or any(key in keys for key in rule.fields))))]
         if not rules:
             return ""
         return "\n".join([INSTRUCTED[model], *(f"- {_sentence(rule.instruction)}" for rule in rules)]) + "\n"
@@ -379,6 +410,62 @@ class Ontology:
             for question in about:
                 written = ", ".join(f'"{form}"' for form in notations[question.notation].written)
                 lines.append(f"- {written}: {question.question}")
+        return "\n".join(lines) + "\n"
+
+    def render_profile(self, fields: Sequence[ProfileField]) -> str:
+        """The ontology as the instructions of a profile that declares its own fields carry
+        it (collection_profiles.CollectionProfile.fields), in place of `render`.
+
+        It holds the profile's own field list (each field's key, label, meaning and the
+        headings its labels print for it), then what this file says of those fields alone:
+        a routing entry or a notation is kept when it names one of the profile's fields,
+        with the others' keys left out, and so is a notation that names no field and holds
+        for any label (GENERAL_NOTATIONS). The things, the open questions and the notations
+        of insect slides are left out: they describe the insect profile's labels."""
+        keys = [entry.key for entry in fields]
+        if not keys or len(set(keys)) != len(keys):
+            raise OntologyError("a profile's fields are one or more, each key once")
+        frame = self.frame
+        lines = [
+            f"Specimen ontology, version {self.version}. Its frame is the "
+            f"{frame['name']} ({frame['reference']}).",
+            "",
+            f"The profile's {len(keys)} fields (key, display name: what it holds; then the headings "
+            "its labels print for it, when any):",
+        ]
+        for entry in fields:
+            printed = ", ".join(f'"{heading}"' for heading in entry.headings)
+            headings = f" Printed headings: {printed}." if printed else ""
+            lines.append(f"- {entry.key} ({entry.label}): {_sentence(entry.meaning)}{headings}")
+        routes = [(route, [key for key in route.fields if key in keys]) for route in self.routing]
+        routes = [(route, named) for route, named in routes if named]
+        notations = [(notation, [key for key in notation.fields if key in keys]) for notation in self.notations]
+        notations = [(notation, named) for notation, named in notations
+            if named or notation.id in GENERAL_NOTATIONS]
+        advice = "The fields a unit could belong to are advice only: every field's expert receives every unit."
+        if notations:
+            advice += " A notation below names its fields."
+        if routes:
+            advice += " Where no notation does:"
+        lines += ["", advice]
+        lines += [
+            f"- {_capital(route.unit)}: {', '.join(named)}. {_capital(_sentence(route.means))}"
+            for route, named in routes
+        ]
+        if notations:
+            lines += [
+                "",
+                "Label notations and every reading each allows. A word in angle brackets stands "
+                "for what the label writes there: <n> a number; <d>, <dd>, <d1>, <d2>, <mm>, <a> "
+                "and <b> a day's or a month's one or two digits; <yy> a two-digit year; <yyyy> a "
+                "four-digit year; <Roman month> a Roman numeral I to XII; <letter> one letter.",
+            ]
+        for notation, named in notations:
+            written = ", ".join(f'"{form}"' for form in notation.written)
+            readings = "; or ".join(notation.readings)
+            where = f" [{', '.join(named)}]" if named else " [no field]"
+            note = f" {_sentence(notation.note)}" if notation.note else ""
+            lines.append(f"- {written}: {readings}{where}.{note}")
         return "\n".join(lines) + "\n"
 
 
@@ -756,7 +843,13 @@ def render_rules() -> str:
     return ontology().render_rules()
 
 
-def render_instructions(model: str, field: str | None = None) -> str:
+def render_instructions(model: str, field: str | None = None, *, keys: Collection[str] | None = None) -> str:
     """The shipped ontology's rules' instructions one model receives
     (Ontology.render_instructions)."""
-    return ontology().render_instructions(model, field)
+    return ontology().render_instructions(model, field, keys=keys)
+
+
+def render_profile(fields: Sequence[ProfileField]) -> str:
+    """The shipped ontology as the instructions of a profile that declares its own fields
+    carry it (Ontology.render_profile)."""
+    return ontology().render_profile(fields)
