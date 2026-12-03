@@ -1262,7 +1262,9 @@ The workflow has three jobs.
    profile's `allowed_input_formats`; collections without HEIC in that list,
    Insects among them, keep the disabled-codec refusal. The intake job runs the
    API image, so it decodes the same way; the worker image does not decode
-   uploads and carries no codec. The pillow-heif wheel bundles GPL and LGPL
+   uploads and carries no codec. SAM is sent the canonical PNG derivative of a
+   decoded original, never the HEIC itself; every other original is sent as
+   uploaded. The pillow-heif wheel bundles GPL and LGPL
    libraries; it runs only inside the private Cloud Run image, which is not
    distributed. Removing `--extra heic` from `containers/api/Dockerfile` takes
    it out again.

@@ -329,3 +329,62 @@ def test_intake_service_codec_policy_follows_the_collection_profile(tmp_path, ap
     app = published_codec_app(tmp_path, approved=approved, resolved=resolved)
     principal = SimpleNamespace(scope=Scope(organization_id=SYNTHETIC_ORG, collection_id=SYNTHETIC_COLLECTION))
     assert app.state.intake.scope_codec_policy(principal).enable_heic is (approved and resolved)
+
+
+@pytest.fixture
+def decoder_policies(monkeypatch):
+    """Record the policy each intake path hands the decoder, without any optional codec installed.
+
+    The real decoder is then asked with HEIC switched off, so every case ends in the same refusal on
+    every host: these tests prove routing, and the in-image check proves decoding.
+    """
+    from specimen_digitization.application import image_codecs, image_preflight
+
+    decode = image_codecs.decode_image
+    policies = []
+
+    def recording(data, hint, policy):
+        policies.append(policy)
+        return decode(data, hint, policy.model_copy(update={"enable_heic": False}))
+
+    monkeypatch.setattr(image_codecs, "decode_image", recording)
+    monkeypatch.setattr(image_preflight, "decode_image", recording)
+    return policies
+
+
+ROUTING = [(True, True, None, True), (False, True, None, False), (True, False, None, False),
+           # An operator's base policy that disables HEIC wins over an approving profile.
+           (True, True, CodecPolicy(enable_heic=False), False)]
+
+
+@pytest.mark.parametrize("approved,resolved,base,expected", ROUTING)
+def test_bulk_staging_hands_the_collection_policy_to_the_decoder(tmp_path, decoder_policies, approved,
+                                                                 resolved, base, expected):
+    from specimen_digitization.application.domain import Principal
+    from specimen_digitization.application.workflow import OperationalBlock
+
+    extra = {} if base is None else {"codec_policy": base}
+    app = published_codec_app(tmp_path, approved=approved, resolved=resolved, **extra)
+    with TestClient(app) as http:
+        saved = stage_heic_draft(http, b"not decoded")
+        assert saved.status_code == 200, saved.text
+    principal = Principal(user_id="codec-reviewer", role="reviewer",
+                          scope=Scope(organization_id=SYNTHETIC_ORG, collection_id=SYNTHETIC_COLLECTION))
+    with pytest.raises(OperationalBlock, match="image_codec_codec_disabled"):
+        app.state.intake.stage(principal, saved.json()["id"])
+    assert [policy.enable_heic for policy in decoder_policies] == [expected]
+
+
+@pytest.mark.parametrize("approved,resolved,base,expected", ROUTING)
+def test_source_preview_hands_the_collection_policy_to_the_decoder(tmp_path, decoder_policies, approved,
+                                                                   resolved, base, expected):
+    from types import SimpleNamespace
+
+    extra = {} if base is None else {"codec_policy": base}
+    app = published_codec_app(tmp_path, approved=approved, resolved=resolved, **extra)
+    app.state.intake.sources.url_reader = SimpleNamespace(read=lambda url: (b"not decoded", "image/heic"))
+    with TestClient(app, raise_server_exceptions=False) as http:
+        result = http.post(INTAKE_ROOT + "/source-preview", headers=HEADERS,
+                           json={"provider": "url", "url": "https://public.example/photo.heic"})
+    assert result.status_code != 200
+    assert [policy.enable_heic for policy in decoder_policies] == [expected]
