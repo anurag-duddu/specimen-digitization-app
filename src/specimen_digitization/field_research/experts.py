@@ -51,6 +51,7 @@ from pydantic_ai.settings import ModelSettings
 from pydantic_ai.tools import ToolDefinition
 from pydantic_ai.usage import UsageLimits
 
+from specimen_digitization.application.collection_profiles import CollectionProfile
 from specimen_digitization.application.domain import (
     OPERATIONAL,
     Evidence,
@@ -75,7 +76,7 @@ from .contracts import (
     SourceAnswer,
     SourceTools,
 )
-from .prompts import FIELD_LABELS, instructions
+from .prompts import FIELD_LABELS, catalogue_form, instructions
 
 LOGGER = logging.getLogger(__name__)
 
@@ -259,10 +260,16 @@ class _Expert:
         tools: SourceTools,
         date_rules: Any,
         *,
+        profile: CollectionProfile | None = None,
         request_limit: int = REQUEST_LIMIT,
         tool_calls_limit: int = TOOL_CALLS_LIMIT,
     ) -> None:
         self.task = task
+        self.profile = profile if profile is not None and profile.declares_fields else None
+        self.spec = self.profile.field_spec(task.key) if self.profile is not None else None
+        if self.profile is not None and self.spec is None:
+            raise ValueError(f"no expert for field {task.key!r}")
+        self.label = self.spec.label if self.spec is not None else FIELD_LABELS[task.key]
         self.readings = tuple(readings)
         self.by_label = {_label(r.name): r for r in self.readings}
         self.texts = [r.text for r in self.readings]
@@ -292,10 +299,10 @@ class _Expert:
             model,
             name=f"field_{key}",
             description=(
-                f"Expert for {FIELD_LABELS[key]}. Settles it from the label readings "
+                f"Expert for {self.label}. Settles it from the label readings "
                 "and its approved sources."
             ),
-            instructions=instructions(key),
+            instructions=instructions(key, self.profile),
             output_type=FieldAnswer,
             retries={"tools": 1, "output": 2},
             model_settings=ModelSettings(**MODEL_SETTINGS),
@@ -314,7 +321,16 @@ class _Expert:
         if "elevation_parser" in self.task.tools:
             agent.tool_plain(name="parse_elevation")(self.parse_elevation)
         if "catalog_number_validator" in self.task.tools:
-            agent.tool_plain(name="check_catalog_number")(self.check_catalog_number)
+            if self.profile is not None:
+                rule = self.profile.catalogue_number
+                if rule is None:
+                    raise ValueError("no catalogue-number rule for this profile")
+                agent.tool_plain(name="check_catalog_number", description=(
+                    "Check this collection's catalogue number, exactly as a reading writes it. "
+                    + catalogue_form(rule)
+                ))(self.check_catalog_number)
+            else:
+                agent.tool_plain(name="check_catalog_number")(self.check_catalog_number)
         return agent
 
     def _lookup_description(self) -> str:
@@ -341,9 +357,10 @@ class _Expert:
             key: shown
             for key, value in context.items()
             if key != task.key and (shown := _context_value(value)) is not None
+            and (self.profile is None or self.profile.field_spec(key) is not None)
         }
         document = {
-            "field": {"key": task.key, "label": FIELD_LABELS[task.key]},
+            "field": {"key": task.key, "label": self.label},
             "organiser_value": {
                 "state": str(current.state),
                 "literal": current.literal,
@@ -468,6 +485,12 @@ class _Expert:
         Args:
             literal: The number exactly as a reading prints it, with its prefix if any.
         """
+        if self.profile is not None:
+            rule = self.profile.catalogue_number
+            if rule is None:
+                raise Refused("catalogue_rule_missing", "This profile has no catalogue-number rule.")
+            return await self._once(("check_catalog_number", literal), lambda: self._check(
+                checks.check_catalog_number(literal, reading_texts=self.texts, rule=rule)))
         return await self._once(("check_catalog_number", literal), lambda: self._check(
             checks.check_catalog_number(literal, reading_texts=self.texts)))
 
@@ -633,6 +656,13 @@ class _Expert:
                 "evidence_id you cite."
             )
         value = answer.value
+        if self.spec is not None and self.spec.kind == "text" and (
+            answer.authority_id or value not in (None, literal)
+        ):
+            raise Refused("text_value", "This field is the label's own wording: leave value and "
+                "authority_id empty; the literal is the value.")
+        if self.spec is not None and self.spec.kind == "identifier":
+            self._validate_identifier(answer)
         # PRD 515: verbatim locality text, checked against places and never replaced.
         if key == "precise_location" and (answer.authority_id or value not in (None, literal)):
             raise Refused("precise_location_value",
@@ -669,6 +699,55 @@ class _Expert:
         if refused is not None:
             raise Refused(_refusal_code(refused.reason), refused.retry)
         return names
+
+    def _validate_identifier(self, answer: FieldAnswer) -> None:
+        """A declared identifier needs its rule's successful check and one written number.
+
+        Agreement still checks the readings below; a check never substitutes for their
+        agreement. A second accepted number anywhere on the labels prevents choosing one,
+        including when the organiser omitted that number from its candidates.
+        """
+        rule = self.profile.catalogue_number
+        if rule is None:
+            raise Refused("catalogue_rule_missing", "This profile has no catalogue-number rule.")
+        accepted = [result for result in self.checks if isinstance(result, checks.CatalogCheck)
+            and result.status == LookupStatus.SUCCESS and result.literal == answer.literal]
+        if not accepted or rule.read(answer.literal) is None:
+            raise Refused("catalogue_check_required", "Call check_catalog_number on exactly this "
+                "literal. Only a literal it accepts with status success may resolve the catalogue number.")
+        number = rule.read(answer.literal)
+        if (answer.value or answer.literal) != number or answer.authority_id:
+            raise Refused("catalogue_check_value", "Resolve with value set to the catalog_number "
+                "the check returned, and leave authority_id empty.")
+        if any(re.search(r"\b(?:uncatalogued|not cataloged)\b", text, re.IGNORECASE) for text in self.texts):
+            raise Refused("catalogue_uncatalogued", "A reading says this specimen is uncatalogued "
+                "or not cataloged. No catalogue number can resolve from these readings.")
+        for reading in self.readings:
+            for line in reading.text.splitlines():
+                if answer.literal not in line:
+                    continue
+                if re.search(r"\b(?:field|locality)\s*(?:no\.?|number|#)|"
+                        r"\b(?:count|date)\s*[:#]|\bno\.?\s+of\s+specimens\b|"
+                        r"\b\d+\s+(?:specimens|examples)\b", line, re.IGNORECASE):
+                    raise Refused("catalogue_other_number", "This literal is written with a field "
+                        "number, locality number, count or date marker. It cannot settle the catalogue number.")
+        found: set[str] = set()
+        for text in self.texts:
+            for line in text.splitlines():
+                words = list(re.finditer(r"[A-Za-z0-9.#]+", line))
+                spans: list[tuple[int, int, str]] = []
+                # The rule permits at most three words: FMNH, series, digits (or digits, series).
+                for first, word in enumerate(words):
+                    for last in words[first:first + 3]:
+                        literal = line[word.start():last.end()].strip(".,;:()[]{}\"'")
+                        if value := rule.read(literal):
+                            spans.append((word.start(), last.end(), value))
+                found.update(value for start, end, value in spans if not any(
+                    low <= start and end <= high and (low, high) != (start, end)
+                    for low, high, _ in spans))
+        if len(found) > 1:
+            raise Refused("catalogue_numbers_differ", "The readings write two different accepted "
+                "catalogue numbers. Answer several_possibilities with each number; never choose one.")
 
     @staticmethod
     def _validate_taxon(answer: FieldAnswer, cited: Sequence[SourceAnswer], whole: str) -> None:
@@ -714,6 +793,8 @@ class _Expert:
             raise Refused("too_few_options", "several_possibilities needs at least two different options.")
         names = {c.name for a in self.received for c in a.candidates}
         outputs = {v for result in self.checks for v in result.values}
+        if self.spec is not None and self.spec.kind == "text":
+            names, outputs = set(), set()
         for option in options:
             if not (
                 option in names
@@ -931,6 +1012,7 @@ def make_resolver(
     request_limit: int = REQUEST_LIMIT,
     tool_calls_limit: int = TOOL_CALLS_LIMIT,
     date_rules: Any = None,
+    profile: CollectionProfile | None = None,
 ) -> FieldResolver:
     """The resolver the step calls once per field, many at once.
 
@@ -947,9 +1029,16 @@ def make_resolver(
     requests runs out of time (timed_out), fails as a timeout; any other
     failure of the model fails it as a model_error.
     """
-    for key in FIELD_TOOLS:
-        # Every brief loads before the first record, not mid-run.
-        instructions(key)
+    declared = profile is not None and profile.declares_fields
+    if declared:
+        keys = tuple(spec.key for spec in profile.fields)
+        for key in keys:
+            instructions(key, profile)
+    else:
+        keys = FIELD_LABELS
+        for key in FIELD_TOOLS:
+            # Every brief loads before the first record, not mid-run.
+            instructions(key)
     limits = UsageLimits(request_limit=request_limit, tool_calls_limit=tool_calls_limit)
 
     async def resolve(
@@ -959,10 +1048,10 @@ def make_resolver(
         *,
         tools: SourceTools,
     ) -> FieldOutcome:
-        if task.key not in FIELD_LABELS:
+        if task.key not in keys:
             raise ValueError(f"no expert for field {task.key!r}")
         expert = _Expert(task, readings, tools, date_rules, request_limit=request_limit,
-                         tool_calls_limit=tool_calls_limit)
+                         tool_calls_limit=tool_calls_limit, profile=profile)
         model: MeteredModel | None = None
         answer: FieldAnswer | None = None
         failure: Failure | None = None
