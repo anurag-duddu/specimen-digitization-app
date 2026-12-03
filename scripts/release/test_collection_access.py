@@ -113,6 +113,20 @@ def test_each_readiness_disqualifier(reason):
     assert A.ready_keys(candidate) == ()
 
 
+def test_registry_refuses_a_second_cap_beside_the_insects_ledger():
+    """Readiness relies on this: every ready profile shares the one Insects ledger and its cap."""
+    base = published_registry({}, environ={})
+    def other_cap(p):
+        allowance = p.processing.program_allowance
+        return p.model_copy(update={'processing': p.processing.model_copy(update={'program_allowance':
+            allowance.model_copy(update={'allowance_micros': allowance.allowance_micros + 1})})})
+    extra = registry(A.ACCESS_KEYS[:1], other_cap)
+    with pytest.raises(ValueError, match='same program allowance'):
+        CollectionProfileRegistry(version='synthetic-access', nodes=base.nodes,
+                                  profiles=base.profiles + extra.profiles,
+                                  mappings=base.mappings + extra.mappings)
+
+
 def test_identity_and_collection_provenance_and_unhyphenated_uuids():
     scope = access()
     nodes = {node['key']: node for node in OWNER['hierarchy']['collections']}
