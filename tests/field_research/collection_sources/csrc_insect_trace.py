@@ -9,9 +9,11 @@ model named one: on main those ids are not approved sources, and they must stay 
 insect record.
 
 The committed trace, `insect_trace_main.json`, was made by running this module on
-origin/main before the collection sources existed (see test_csrc_insect_invariance.py);
-the test runs it again on this branch and requires the same trace. It imports only names
-that exist on that commit.
+origin/main before the collection sources existed (see test_csrc_seam.py); the test runs
+it again on this branch and requires the same trace. It imports only names that exist on
+that commit. Every bare SHA-256 in the trace (an evidence digest) is written as
+`sha256:<hex>`, on both sides alike, so the secrets scan does not read it as a key; the
+values compared are unchanged.
 
 Run: `python tests/field_research/collection_sources/csrc_insect_trace.py <out.json>`.
 """
@@ -20,6 +22,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -109,9 +112,23 @@ async def _run(root: Path) -> dict:
     return {"sources": list(tools.sources), "answers": answers}
 
 
+_DIGEST = re.compile(r"[0-9a-f]{64}")
+
+
+def tagged(value):
+    """The trace with every bare SHA-256 string written as `sha256:<hex>`."""
+    if isinstance(value, dict):
+        return {key: tagged(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [tagged(item) for item in value]
+    if isinstance(value, str) and _DIGEST.fullmatch(value):
+        return "sha256:" + value
+    return value
+
+
 def trace() -> dict:
     with tempfile.TemporaryDirectory() as root:
-        return asyncio.run(_run(Path(root)))
+        return tagged(asyncio.run(_run(Path(root))))
 
 
 if __name__ == "__main__":

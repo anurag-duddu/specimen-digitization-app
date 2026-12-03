@@ -12,7 +12,7 @@
     }
    ],
    "evidence": {
-    "digest": "7e7e274d2b279bfc945bf7218f8e3550e8f3fc6c6e5408c7969e08552276040e",
+    "digest": "sha256:7e7e274d2b279bfc945bf7218f8e3550e8f3fc6c6e5408c7969e08552276040e",
     "excerpt": "GBIF settles 'Apis mellifera' as Apis mellifera Linnaeus, 1758 at species rank; neither Catalogue of Life nor Global Names Verifier disagrees\nApis mellifera Linnaeus, 1758 | gbif:1341976 | SPECIES | ACCEPTED; Insecta > Hymenoptera > Apidae",
     "kind": "authority",
     "locator": "gbif:1341976",
@@ -59,7 +59,7 @@
     }
    ],
    "evidence": {
-    "digest": "7e7e274d2b279bfc945bf7218f8e3550e8f3fc6c6e5408c7969e08552276040e",
+    "digest": "sha256:7e7e274d2b279bfc945bf7218f8e3550e8f3fc6c6e5408c7969e08552276040e",
     "excerpt": "GBIF cannot settle 'Apis' (exact match, 1 candidate); Global Names Verifier disagrees\nApis mellifera Linnaeus, 1758 | gbif:1341976 | SPECIES | ACCEPTED; Insecta > Hymenoptera > Apidae",
     "kind": "authority",
     "locator": null,
@@ -117,7 +117,7 @@
     }
    ],
    "evidence": {
-    "digest": "64ce81273d34129b48321b4e2a7b50443e50dda3bc02a3e26c44ca450265a46c",
+    "digest": "sha256:64ce81273d34129b48321b4e2a7b50443e50dda3bc02a3e26c44ca450265a46c",
     "excerpt": "GEOLocate confirms 'Yepocapa': 2 of 2 match(es) agree within 10 km of each other\nYepocapa | geolocate:76853dedbc6ff5ce | - | GEOLocate matched YEPOCAPA in CHIMALTENANGO, Guatemala; precision High, score 83; 14.501946, -90.953956",
     "kind": "authority",
     "locator": "geolocate:76853dedbc6ff5ce",
@@ -174,7 +174,7 @@
     }
    ],
    "evidence": {
-    "digest": "40d6f1d0c2c4e7d4c9aecf0d790b3ad438f17cf8542a919d3c367a243bfccaf6",
+    "digest": "sha256:40d6f1d0c2c4e7d4c9aecf0d790b3ad438f17cf8542a919d3c367a243bfccaf6",
     "excerpt": "Getty TGN has 2 places for 'Chimaltenango'\nChimaltenango | tgn:1016636 | inhabited places, cities, department capitals | in Chimaltenango, Guatemala\nChimaltenango | tgn:1000565 | departments (political divisions), agricultural land, first level subdivisions (political entities) | in Guatemala",
     "kind": "authority",
     "locator": null,
@@ -207,7 +207,7 @@
   {
    "candidates": [],
    "evidence": {
-    "digest": "d5c0678e149dbd1dfa536dfef401251261437d0866e65fd6c7c056482cb0254a",
+    "digest": "sha256:d5c0678e149dbd1dfa536dfef401251261437d0866e65fd6c7c056482cb0254a",
     "excerpt": "Getty TGN has no place for 'Yepocapa'",
     "kind": "lookup",
     "locator": null,
@@ -245,7 +245,7 @@
     }
    ],
    "evidence": {
-    "digest": "248524ea8b4606535932d04343479d8f2884fe65ed19d7aebbc581094a04cbc3",
+    "digest": "sha256:248524ea8b4606535932d04343479d8f2884fe65ed19d7aebbc581094a04cbc3",
     "excerpt": "Wikidata has one place for 'Davao Province': Davao\nDavao | wikidata:Q15095071 | former province of the Philippines, province of the Philippines | in Philippines; valid from 1914-09-01 until 1967-05-08",
     "kind": "authority",
     "locator": "wikidata:Q15095071",
@@ -278,7 +278,7 @@
   {
    "candidates": [],
    "evidence": {
-    "digest": "2f497e506fe1aee95f4a51d5a75b5644982a670da342baae33b3cda0702d4cf5",
+    "digest": "sha256:2f497e506fe1aee95f4a51d5a75b5644982a670da342baae33b3cda0702d4cf5",
     "excerpt": "Wikidata has no place for 'Chimaltenago'",
     "kind": "lookup",
     "locator": null,
@@ -321,7 +321,7 @@
     }
    ],
    "evidence": {
-    "digest": "827762a0713da04f8a837713ec0b5a3050352d3d44e4a2139df7a087111d5dfe",
+    "digest": "sha256:827762a0713da04f8a837713ec0b5a3050352d3d44e4a2139df7a087111d5dfe",
     "excerpt": "NGA GEOnet Names Server has one place for 'Mount Talomo': Mount Talomo\nMount Talomo | nga:-2455935 | T.MT | in Davao, PH",
     "kind": "authority",
     "locator": "nga:-2455935",
@@ -393,7 +393,7 @@
     }
    ],
    "evidence": {
-    "digest": "a3cdb45a64eb727f8f55420a7c0643bdbf459fe8679fe167cb97147217384aa0",
+    "digest": "sha256:a3cdb45a64eb727f8f55420a7c0643bdbf459fe8679fe167cb97147217384aa0",
     "excerpt": "NGA GEOnet Names Server has 2 places for 'Yepocapa'\nYepocapa | nga:-1143758 | A.ADM2 | in Chimaltenango, GT\nYepocapa | nga:-1143757 | P.PPLA2 | in Chimaltenango, GT",
     "kind": "authority",
     "locator": null,
