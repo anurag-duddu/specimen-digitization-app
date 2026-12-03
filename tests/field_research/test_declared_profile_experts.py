@@ -304,3 +304,15 @@ def test_a_text_option_cannot_come_only_from_a_lookup_answer():
     with pytest.raises(ModelRetry, match="not text a reading contains"):
         made.validate(FieldAnswer(outcome="several_possibilities", options=["Alpha", GBIF_SUCCESS.candidates[0].name],
                                   explanation="One option is only a source's text."))
+
+
+@pytest.mark.parametrize(("text", "literal"), [("PE 12345", "12345"), ("PE12345PE23456", "PE12345")])
+def test_identifier_never_drops_a_written_series_or_cuts_another_token(text, literal):
+    profile = declared_profile(catalogue_number={"field": "catalogue_number", "prefixes": ["PE"], "bare": True,
+                                                "min_digits": 1, "max_digits": 7})
+    script = Script(call("check_catalog_number", literal=literal), answer(literal, value=profile.catalogue_number.read(literal)),
+                    {"outcome": "sources_cannot_resolve", "explanation": "The literal is only part of a number."})
+    outcome = run(script, profile, "catalogue_number", agreed(text), (("1A", literal), ("1B", literal)))
+    assert tool_returns(script.seen[1][0])[0]["status"] == "success"
+    assert "whole catalogue" in retries(script.seen[2][0])[0]
+    assert outcome.answer.outcome == "sources_cannot_resolve"

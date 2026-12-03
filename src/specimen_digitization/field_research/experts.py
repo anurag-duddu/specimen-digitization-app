@@ -748,6 +748,10 @@ class _Expert:
         if len(found) > 1:
             raise Refused("catalogue_numbers_differ", "The readings write two different accepted "
                 "catalogue numbers. Answer several_possibilities with each number; never choose one.")
+        if found != {number}:
+            raise Refused("catalogue_literal_not_whole", "The literal must be a whole catalogue "
+                "number of this collection as the readings write it, including its series. "
+                "Never take bare digits from a prefixed number or a number from inside another token.")
 
     @staticmethod
     def _validate_taxon(answer: FieldAnswer, cited: Sequence[SourceAnswer], whole: str) -> None:
