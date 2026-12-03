@@ -276,3 +276,56 @@ def test_preflight_uses_resolved_profile_formats(tmp_path, host_heic_decode, app
             assert body["decode"]["reason"] == "codec_disabled"
             assert body["status"] == "blocked"
         assert body["specimen_created"] is False
+
+
+INTAKE_ROOT = PREFIX + "/collections/" + SYNTHETIC_COLLECTION + "/intake"
+
+
+def stage_heic_draft(http, data):
+    """The app's bulk intake path: draft, item, bytes, save (bulk_intake.stage)."""
+    batch = http.post(INTAKE_ROOT + "/drafts", headers=HEADERS, json={"client_id": "heic-draft"})
+    assert batch.status_code == 200, batch.text
+    item = http.post(INTAKE_ROOT + f"/drafts/{batch.json()['id']}/items", headers=HEADERS, json={
+        "client_id": "heic-photo", "filename": "label.heic", "media_type": "image/heic",
+        "size_bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+        "photo_sensitive": False, "source": {"provider": "files"},
+    })
+    assert item.status_code == 200, item.text
+    item = item.json()
+    content = http.put(INTAKE_ROOT + f"/items/{item['id']}/content", headers=HEADERS, content=data)
+    assert content.status_code == 200, content.text
+    return http.post(INTAKE_ROOT + f"/items/{item['id']}/save", headers=HEADERS)
+
+
+@pytest.mark.parametrize("approved,resolved", [(True, True), (False, True), (True, False)])
+def test_bulk_intake_stage_uses_resolved_profile_formats(tmp_path, host_heic_decode, approved, resolved):
+    from specimen_digitization.application.domain import Principal
+    from specimen_digitization.application.workflow import OperationalBlock
+
+    app = published_codec_app(tmp_path, approved=approved, resolved=resolved)
+    # A refused HEIC never reaches the decoder, so those cases need no codec in the test environment.
+    data = heic() if approved and resolved else b"not decoded"
+    with TestClient(app) as http:
+        saved = stage_heic_draft(http, data)
+        assert saved.status_code == 200, saved.text
+        assert saved.json()["state"] == "checking"
+    # Outside synthetic mode the intake worker stages the saved bytes (intake_worker.py).
+    principal = Principal(user_id="codec-reviewer", role="reviewer",
+                          scope=Scope(organization_id=SYNTHETIC_ORG, collection_id=SYNTHETIC_COLLECTION))
+    if approved and resolved:
+        app.state.intake.stage(principal, saved.json()["id"])
+        assert app.state.intake.item(principal, saved.json()["id"])["state"] == "ready"
+        assert host_heic_decode[-1].enable_heic is True
+    else:
+        with pytest.raises(OperationalBlock, match="image_codec_codec_disabled"):
+            app.state.intake.stage(principal, saved.json()["id"])
+        assert [policy.enable_heic for policy in host_heic_decode] == [False]
+
+
+@pytest.mark.parametrize("approved,resolved", [(True, True), (False, True), (True, False)])
+def test_intake_service_codec_policy_follows_the_collection_profile(tmp_path, approved, resolved):
+    from types import SimpleNamespace
+
+    app = published_codec_app(tmp_path, approved=approved, resolved=resolved)
+    principal = SimpleNamespace(scope=Scope(organization_id=SYNTHETIC_ORG, collection_id=SYNTHETIC_COLLECTION))
+    assert app.state.intake.scope_codec_policy(principal).enable_heic is (approved and resolved)

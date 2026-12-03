@@ -218,6 +218,11 @@ def decode_image(
                         if key in os.environ
                     },
                     "OMP_NUM_THREADS": "1",
+                    # The runtime image's user has no passwd entry, so an import that asks for the home directory
+                    # fails without HOME; the child gets its own private directory. Telemetry plugins have no place
+                    # in the decoder (pydantic loads them at import).
+                    "HOME": directory,
+                    "PYDANTIC_DISABLE_PLUGINS": "__all__",
                 },
             )
         except subprocess.TimeoutExpired:

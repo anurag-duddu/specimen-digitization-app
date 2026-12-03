@@ -30,14 +30,19 @@ def problem(code, message, action='retry', retryable=True):
 class IntakeService:
     def __init__(self, repository, blobs, *, authorize, classify, queue_specimen,
                  dispatch_pipeline, dispatch_intake=None, sources=None, codec_policy=None,
-                 synthetic=False, clock=time.time, monotonic=time.monotonic):
+                 synthetic=False, clock=time.time, monotonic=time.monotonic, codec_policy_for_scope=None):
         self.repo, self.blobs = repository, blobs
         self.authorize, self.classify = authorize, classify
         self.queue_specimen, self.dispatch_pipeline = queue_specimen, dispatch_pipeline
         self.dispatch_intake, self.sources = dispatch_intake, sources
         self.codec_policy, self.synthetic, self.clock = codec_policy, synthetic, clock
         self.monotonic = monotonic
+        self.codec_policy_for_scope = codec_policy_for_scope
         self.selection = None
+
+    def scope_codec_policy(self, p):
+        """The collection's profile decides optional codecs (HEIC); without a resolver, the injected policy."""
+        return self.codec_policy_for_scope(p.scope) if self.codec_policy_for_scope else self.codec_policy
 
     def read(self, p, kind, id):
         doc = self.repo.document(p.scope, kind, id)
@@ -381,7 +386,7 @@ class IntakeService:
                         sha256=hashlib.sha256(content).hexdigest())
         if not 0 < len(content) <= 25_000_000:
             raise ValueError('Photo exceeds the 25 MB limit')
-        asset = verify_photo(content, dict(item, width=None, height=None), self.blobs, self.codec_policy)
+        asset = verify_photo(content, dict(item, width=None, height=None), self.blobs, self.scope_codec_policy(p))
         with Image.open(io.BytesIO(self.blobs.get(asset['view_derivative']['blob_ref']))) as image:
             image.thumbnail((512, 512))
             output = io.BytesIO()

@@ -1254,11 +1254,18 @@ The workflow has three jobs.
    longer refuses a moved tag. The job passes the image on by digest,
    `.../specimen-runtime/api@sha256:<digest>`, never by tag.
 
-   The API image installs the locked `heic` extra (pillow-heif 1.7.0), verified
-   offline by `scripts/ci/build_runtime_image.sh`. API preflight and upload
-   completion enable HEIC decoding per collection through its published
-   profile's `allowed_input_formats`; collections without HEIC in that list
-   retain the disabled-codec refusal.
+   The API image installs the locked `heic` extra (pillow-heif 1.7.0). The
+   image check in `scripts/ci/build_runtime_image.sh` decodes one synthetic
+   HEIC inside the built image, as its own user, read-only, at 1 GiB. Every
+   intake path (preflight, upload completion, bulk intake staging and source
+   preview) enables HEIC decoding per collection through its published
+   profile's `allowed_input_formats`; collections without HEIC in that list,
+   Insects among them, keep the disabled-codec refusal. The intake job runs the
+   API image, so it decodes the same way; the worker image does not decode
+   uploads and carries no codec. The pillow-heif wheel bundles GPL and LGPL
+   libraries; it runs only inside the private Cloud Run image, which is not
+   distributed. Removing `--extra heic` from `containers/api/Dockerfile` takes
+   it out again.
 
 3. **`release`** needs both jobs and runs in the `runtime-production`
    environment, as `specimen-runtime-release`.

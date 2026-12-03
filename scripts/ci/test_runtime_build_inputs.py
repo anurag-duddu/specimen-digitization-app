@@ -84,21 +84,23 @@ def test_image_check_qualifies_real_packages_and_refuses_missing_distribution(tm
             pass
         elif args[0] == "run":
             if "-c" in args and "pillow_heif" in args[args.index("-c") + 1]:
-                import importlib.metadata
+                # The real decode runs in the built image (runtime CI); here the shell's flags and failure
+                # propagation are checked, since the test environment need not carry the codec.
+                check = args[args.index("-c") + 1]
                 assert args[args.index("--network") + 1] == "none"
-                assert "--read-only" in args
+                assert "--read-only" in args and args[args.index("--tmpfs") + 1] == "/tmp"
+                assert args[args.index("--memory") + 1] == "1g"
                 assert args[args.index("--cap-drop") + 1] == "ALL"
                 assert args[args.index("--security-opt") + 1] == "no-new-privileges"
+                assert args[args.index("--entrypoint") + 1] == "python"
                 assert "--user" not in args
-                if os.environ["HEIF_VERSION"] != "1.7.0":
-                    def version(name):
-                        assert name == "pillow-heif"
-                        if os.environ["HEIF_VERSION"] == "missing":
-                            raise importlib.metadata.PackageNotFoundError(name)
-                        return os.environ["HEIF_VERSION"]
-                    importlib.metadata.version = version
+                assert 'assert version("pillow-heif") == "1.7.0"' in check
+                assert 'codec_policy_for(("HEIC",))' in check and "memory_limit_enforced" in check
                 Path(os.environ["HEIF_MARKER"]).write_text("started")
-                exec(args[args.index("-c") + 1])
+                if os.environ["HEIF_VERSION"] != "1.7.0":
+                    print("PackageNotFoundError" if os.environ["HEIF_VERSION"] == "missing" else "AssertionError",
+                          file=sys.stderr)
+                    sys.exit(1)
                 Path(os.environ["HEIF_MARKER"]).write_text("passed")
             elif "-c" in args and "qualify_packages" in args[args.index("-c") + 1]:
                 assert args[args.index("--network") + 1] == "none"
