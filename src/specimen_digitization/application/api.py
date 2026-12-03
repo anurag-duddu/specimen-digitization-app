@@ -1014,12 +1014,13 @@ def create_app(
         request: Request,
         user=Depends(identity),
     ):
-        from .image_codecs import CodecPolicy
+        from .image_codecs import codec_policy_for
         from .image_preflight import preflight_image
         from starlette.concurrency import run_in_threadpool
 
         principal(user, organization_id, collection_id, write=True)
-        policy = codec_policy or CodecPolicy()
+        profile = registry.resolve(collection_id).profile
+        policy = codec_policy_for(profile.allowed_input_formats if profile else (), codec_policy)
         content = bytearray()
         async for part in request.stream():
             if len(content) + len(part) > policy.limits.max_bytes:
@@ -1451,7 +1452,9 @@ def create_app(
         if hashlib.sha256(content).hexdigest() != doc["sha256"]:
             raise ValueError("Original checksum mismatch")
         from .intake_image import verify_photo
-        verified = verify_photo(content, doc, blobs, codec_policy)
+        from .image_codecs import codec_policy_for
+        profile = registry.resolve(p.scope.collection_id).profile
+        verified = verify_photo(content, doc, blobs, codec_policy_for(profile.allowed_input_formats if profile else (), codec_policy))
         dimensions = (verified["width"], verified["height"])
         doc.update(width=dimensions[0], height=dimensions[1])
         actual_type = verified["media_type"]

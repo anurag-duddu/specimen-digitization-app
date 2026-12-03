@@ -1253,6 +1253,13 @@ The workflow has three jobs.
    [Image registry cleanup](#image-registry-cleanup)), the registry itself no
    longer refuses a moved tag. The job passes the image on by digest,
    `.../specimen-runtime/api@sha256:<digest>`, never by tag.
+
+   The API image installs the locked `heic` extra (pillow-heif 1.7.0), verified
+   offline by `scripts/ci/build_runtime_image.sh`. API preflight and upload
+   completion enable HEIC decoding per collection through its published
+   profile's `allowed_input_formats`; collections without HEIC in that list
+   retain the disabled-codec refusal.
+
 3. **`release`** needs both jobs and runs in the `runtime-production`
    environment, as `specimen-runtime-release`.
    - `scripts/release/deploy_api.py` deploys that digest to the Cloud Run

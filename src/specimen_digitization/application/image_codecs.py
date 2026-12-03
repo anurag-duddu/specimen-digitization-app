@@ -12,7 +12,7 @@ import struct
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-from typing import Literal
+from typing import Iterable, Literal
 
 from PIL import Image, ImageOps
 from pydantic import Field
@@ -38,6 +38,15 @@ class CodecPolicy(FrozenRecord):
     memory_bytes: int = Field(default=1_500_000_000, ge=256_000_000, le=2_000_000_000)
     max_output_bytes: int = Field(default=25_000_000, ge=1024, le=25_000_000)
     require_memory_limit: bool = True
+
+
+def codec_policy_for(
+    formats: Iterable[str], base: CodecPolicy | None = None
+) -> CodecPolicy:
+    """Gate HEIC by profile and any injected policy; preserve all other limits."""
+    return (base or CodecPolicy()).model_copy(
+        update={"enable_heic": "HEIC" in formats and (base is None or base.enable_heic)}
+    )
 
 
 class CodecCapability(FrozenRecord):

@@ -2,6 +2,7 @@
 
 import hashlib
 import io
+import sys
 from uuid import uuid4
 
 import pytest
@@ -9,7 +10,8 @@ from fastapi.testclient import TestClient
 from PIL import Image
 from test_application import HEADERS, PREFIX, TOKEN, SYNTHETIC_COLLECTION
 from test_image_codecs import heic, dng
-from specimen_digitization.application.api import create_app, SYNTHETIC_TEXT
+from specimen_digitization.application.api import create_app, SYNTHETIC_TEXT, SYNTHETIC_ORG
+from specimen_digitization.application.collection_profiles import published_registry
 from specimen_digitization.application.image_codecs import CodecPolicy
 from specimen_digitization.application.collection_runtime import application_registry
 from specimen_digitization.application.storage import SQLiteRepository, LocalBlobs
@@ -21,6 +23,7 @@ def codec_app(root, enable=True):
     registry = application_registry(True)
     registry = registry.model_copy(
         update={
+            "bindings": {SYNTHETIC_COLLECTION: "insects"},
             "profiles": tuple(
                 profile.model_copy(
                     update={
@@ -146,3 +149,130 @@ def test_disabled_codec_retains_upload_without_specimen(tmp_path):
         )
         with app.state.workflow.repository.connect() as db:
             assert db.execute("SELECT count(*) FROM records").fetchone()[0] == 0
+
+
+def published_codec_app(root, *, approved=False, resolved=True, **kwargs):
+    registry = published_registry(
+        {SYNTHETIC_COLLECTION: "insects"} if resolved else {}, environ={}
+    )
+    insects = registry.resolve("insects").profile
+    assert insects.id == "zoology_insects_slides"
+    assert insects.allowed_input_formats == ("JPEG", "PNG")
+    if approved:
+        # A fixture profile; the published Insects policy remains unchanged.
+        registry = registry.model_copy(update={"profiles": tuple(
+            profile.model_copy(update={"allowed_input_formats": ("JPEG", "PNG", "HEIC")})
+            for profile in registry.profiles
+        )})
+    blobs = LocalBlobs(root / "blobs")
+    return create_app(
+        mode="emulator",
+        repository=SQLiteRepository(root / "state.db"),
+        blobs=blobs,
+        adapters=SyntheticAdapters(blobs, SYNTHETIC_TEXT),
+        identity_verifier=lambda *_: "codec-reviewer",
+        memberships=lambda _: [dict(organization_id=SYNTHETIC_ORG,
+            collection_id=SYNTHETIC_COLLECTION, role="reviewer", can_view_sensitive=True)],
+        profile_registry=registry,
+        **kwargs,
+    )
+
+
+@pytest.fixture
+def host_heic_decode(monkeypatch):
+    """Keep real child decoding; only macOS needs the existing RLIMIT_AS exception.
+
+    No codec policy is injected into the API. The strict default-policy test
+    below separately exercises memory enforcement on Linux.
+    """
+    from specimen_digitization.application import image_codecs, image_preflight
+
+    decode = image_codecs.decode_image
+    policies = []
+
+    def on_host(data, hint, policy):
+        policies.append(policy)
+        if sys.platform == "darwin":
+            policy = policy.model_copy(update={"require_memory_limit": False})
+        return decode(data, hint, policy)
+
+    monkeypatch.setattr(image_codecs, "decode_image", on_host)
+    monkeypatch.setattr(image_preflight, "decode_image", on_host)
+    return policies
+
+
+def assert_heic_upload(app, data):
+    with TestClient(app) as http:
+        response = upload_codec(http, data, "image/heic")
+        assert response.status_code == 200, response.text
+        scope = Scope(organization_id=SYNTHETIC_ORG, collection_id=SYNTHETIC_COLLECTION)
+        specimen = app.state.workflow.repository.get(scope, response.json()["specimen_id"])
+        assert specimen.asset.pixel_basis == "decoded_heif_primary_pixel_edges"
+        assert specimen.asset.processing_derivative["actual_format"] == "HEIC"
+
+
+def test_profile_approved_heic_upload_without_injected_policy(tmp_path, host_heic_decode):
+    assert_heic_upload(published_codec_app(tmp_path, approved=True), heic())
+    assert host_heic_decode == [CodecPolicy(enable_heic=True)]
+
+
+@pytest.mark.skipif(sys.platform == "darwin", reason="macOS cannot enforce RLIMIT_AS")
+def test_profile_approved_heic_upload_with_strict_runtime_defaults(tmp_path):
+    assert_heic_upload(published_codec_app(tmp_path, approved=True), heic())
+
+
+@pytest.mark.parametrize("resolved", [True, False])
+def test_published_insects_or_unresolved_heic_keeps_exact_refusal(tmp_path, resolved):
+    with TestClient(published_codec_app(tmp_path, resolved=resolved)) as http:
+        response = upload_codec(http, heic(), "image/heic")
+        assert response.status_code == 503, response.text
+        assert response.json()["error"]["message"] == "image_codec_codec_disabled"
+        with http.app.state.workflow.repository.connect() as db:
+            assert db.execute("SELECT count(*) FROM records").fetchone()[0] == 0
+
+
+@pytest.mark.parametrize("approved,enabled,resolved", [
+    (True, False, True), (False, True, True), (True, True, False),
+])
+def test_upload_and_preflight_require_both_profile_and_injected_approval(
+    tmp_path, approved, enabled, resolved
+):
+    app = published_codec_app(tmp_path, approved=approved, resolved=resolved,
+        codec_policy=CodecPolicy(enable_heic=enabled, require_memory_limit=False))
+    with TestClient(app) as http:
+        response = upload_codec(http, b"not decoded", "image/heic")
+        assert response.status_code == 503
+        assert response.json()["error"]["message"] == "image_codec_codec_disabled"
+        preflight = http.post(
+            PREFIX + "/images/preflight?collection_id=" + SYNTHETIC_COLLECTION,
+            headers={**HEADERS, "Content-Type": "image/heic"}, content=b"not decoded",
+        )
+        assert preflight.status_code == 200
+        assert preflight.json()["decode"]["reason"] == "codec_disabled"
+
+
+@pytest.mark.parametrize("family", ["JPEG", "PNG"])
+def test_published_insects_raster_upload_unchanged(tmp_path, family):
+    output = io.BytesIO()
+    Image.new("RGB", (96, 64), "green").save(output, format=family)
+    with TestClient(published_codec_app(tmp_path)) as http:
+        response = upload_codec(http, output.getvalue(), "image/" + family.lower())
+        assert response.status_code == 200, response.text
+
+
+@pytest.mark.parametrize("approved,resolved", [(True, True), (False, True), (True, False)])
+def test_preflight_uses_resolved_profile_formats(tmp_path, host_heic_decode, approved, resolved):
+    with TestClient(published_codec_app(tmp_path, approved=approved, resolved=resolved)) as http:
+        response = http.post(
+            PREFIX + "/images/preflight?collection_id=" + SYNTHETIC_COLLECTION,
+            headers={**HEADERS, "Content-Type": "image/heic"}, content=heic(),
+        )
+        assert response.status_code == 200, response.text
+        body = response.json()
+        if approved and resolved:
+            assert body["decode"]["status"] == "decoded", body
+            assert body["actual_format"] == "HEIC"
+        else:
+            assert body["decode"]["reason"] == "codec_disabled"
+            assert body["status"] == "blocked"
+        assert body["specimen_created"] is False

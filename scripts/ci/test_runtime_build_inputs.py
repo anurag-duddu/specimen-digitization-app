@@ -8,6 +8,16 @@ import tomllib
 import pytest
 
 
+def test_api_image_installs_locked_heic_extra():
+    root = Path(__file__).parents[2]
+    dockerfile = (root / "containers/api/Dockerfile").read_text()
+    assert "uv sync --frozen --no-dev --no-editable --extra heic" in dockerfile
+    project = tomllib.loads((root / "pyproject.toml").read_text())
+    assert project["project"]["optional-dependencies"]["heic"] == ["pillow-heif==1.7.0"]
+    lock = tomllib.loads((root / "uv.lock").read_text())
+    assert [p["version"] for p in lock["package"] if p["name"] == "pillow-heif"] == ["1.7.0"]
+
+
 @pytest.mark.parametrize("target", ["api", "worker", "sam"])
 def test_missing_integrated_image_input_fails_before_docker(tmp_path, target):
     source = Path(__file__).with_name("build_runtime_image.sh")
@@ -35,7 +45,8 @@ def test_all_qualified_packages_are_pinned_runtime_dependencies():
 @pytest.mark.parametrize("target,missing", [
     ("api", False), ("worker", False), ("api", True), ("worker", True), ("sam", True),
 ])
-def test_image_check_qualifies_real_packages_and_refuses_missing_distribution(tmp_path, target, missing):
+@pytest.mark.parametrize("heif_version", ["1.7.0", "missing", "0.0.0"])
+def test_image_check_qualifies_real_packages_and_refuses_missing_distribution(tmp_path, target, missing, heif_version):
     """Run the real shell and qualifier through a local Docker command adapter.
 
     This proves shell admission/failure propagation, not an installed image;
@@ -72,7 +83,24 @@ def test_image_check_qualifies_real_packages_and_refuses_missing_distribution(tm
         elif args[0] == "volume":
             pass
         elif args[0] == "run":
-            if "-c" in args and "qualify_packages" in args[args.index("-c") + 1]:
+            if "-c" in args and "pillow_heif" in args[args.index("-c") + 1]:
+                import importlib.metadata
+                assert args[args.index("--network") + 1] == "none"
+                assert "--read-only" in args
+                assert args[args.index("--cap-drop") + 1] == "ALL"
+                assert args[args.index("--security-opt") + 1] == "no-new-privileges"
+                assert "--user" not in args
+                if os.environ["HEIF_VERSION"] != "1.7.0":
+                    def version(name):
+                        assert name == "pillow-heif"
+                        if os.environ["HEIF_VERSION"] == "missing":
+                            raise importlib.metadata.PackageNotFoundError(name)
+                        return os.environ["HEIF_VERSION"]
+                    importlib.metadata.version = version
+                Path(os.environ["HEIF_MARKER"]).write_text("started")
+                exec(args[args.index("-c") + 1])
+                Path(os.environ["HEIF_MARKER"]).write_text("passed")
+            elif "-c" in args and "qualify_packages" in args[args.index("-c") + 1]:
                 assert args[args.index("--network") + 1] == "none"
                 assert "--read-only" in args
                 assert args[args.index("--cap-drop") + 1] == "ALL"
@@ -98,14 +126,22 @@ def test_image_check_qualifies_real_packages_and_refuses_missing_distribution(tm
     '''))
     docker.chmod(0o755)
     marker = tmp_path / "qualified"
+    heif_marker = tmp_path / "heif-qualified"
     result = subprocess.run(
         ["bash", str(script), target],
         env=dict(os.environ, PATH=f"{commands}{os.pathsep}{os.environ['PATH']}",
                  GITHUB_SHA="a" * 40, MISSING_EVALS=str(int(missing)),
+                 HEIF_VERSION=heif_version, HEIF_MARKER=str(heif_marker),
                  QUALIFICATION_MARKER=str(marker)),
         text=True, capture_output=True,
     )
-    if target == "sam":
+    if target == "api" and heif_version != "1.7.0":
+        assert result.returncode != 0
+        assert heif_marker.read_text() == "started"
+        error = "PackageNotFoundError" if heif_version == "missing" else "AssertionError"
+        assert error in result.stderr
+        assert "Built and CLI-smoked" not in result.stdout
+    elif target == "sam":
         assert result.returncode == 0, result.stderr
         assert not marker.exists()
     elif missing:
@@ -117,3 +153,7 @@ def test_image_check_qualifies_real_packages_and_refuses_missing_distribution(tm
     else:
         assert result.returncode == 0, result.stderr
         assert marker.read_text() == "passed"
+    if target == "api" and heif_version == "1.7.0":
+        assert heif_marker.read_text() == "passed"
+    elif target != "api":
+        assert not heif_marker.exists()

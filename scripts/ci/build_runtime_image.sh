@@ -30,6 +30,10 @@ revision="$(docker image inspect "$image" --format '{{index .Config.Labels "org.
 [[ "$revision" == "$source_sha" ]] || { printf 'Image source label mismatch.\n' >&2; exit 1; }
 docker run --rm --platform linux/amd64 --network none --read-only --cap-drop ALL --security-opt no-new-privileges "$image" --help
 if [[ "$target" == "api" ]]; then
+  # Intake decoding is profile-gated, but every API image must carry its pinned codec.
+  docker run --rm --platform linux/amd64 --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+    --entrypoint python "$image" -c \
+    'from importlib.metadata import version; import pillow_heif; assert version("pillow-heif") == "1.7.0"'
   docker run --rm --platform linux/amd64 --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
     --entrypoint python "$image" -c \
     'import importlib.resources,json,sys; p=importlib.resources.files("specimen_digitization.application").joinpath("_build.json"); assert json.loads(p.read_text())["source_sha"] == sys.argv[1]' "$source_sha"
