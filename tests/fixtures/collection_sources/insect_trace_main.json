@@ -1,0 +1,574 @@
+{
+ "answers": [
+  {
+   "candidates": [
+    {
+     "authority_id": "gbif:1341976",
+     "detail": "ACCEPTED; Insecta > Hymenoptera > Apidae",
+     "iso_code": null,
+     "kind": "SPECIES",
+     "name": "Apis mellifera Linnaeus, 1758",
+     "parents": []
+    }
+   ],
+   "evidence": {
+    "digest": "7e7e274d2b279bfc945bf7218f8e3550e8f3fc6c6e5408c7969e08552276040e",
+    "excerpt": "GBIF settles 'Apis mellifera' as Apis mellifera Linnaeus, 1758 at species rank; neither Catalogue of Life nor Global Names Verifier disagrees\nApis mellifera Linnaeus, 1758 | gbif:1341976 | SPECIES | ACCEPTED; Insecta > Hymenoptera > Apidae",
+    "kind": "authority",
+    "locator": "gbif:1341976",
+    "source": "gbif",
+    "stored": "{\"usage\":{\"key\":\"1341976\",\"name\":\"Apis mellifera Linnaeus, 1758\",\"canonicalName\":\"Apis mellifera\",\"authorship\":\"Linnaeus, 1758\",\"rank\":\"SPECIES\",\"status\":\"ACCEPTED\"},\"classification\":[{\"rank\":\"KINGDOM\",\"name\":\"Animalia\"},{\"rank\":\"CLASS\",\"name\":\"Insecta\"},{\"rank\":\"ORDER\",\"name\":\"Hymenoptera\"},{\"rank\":\"FAMILY\",\"name\":\"Apidae\"}],\"diagnostics\":{\"matchType\":\"EXACT\",\"confidence\":97,\"alternatives\":[]}}"
+   },
+   "field_key": "taxon",
+   "note": "GBIF settles 'Apis mellifera' as Apis mellifera Linnaeus, 1758 at species rank; neither Catalogue of Life nor Global Names Verifier disagrees",
+   "query": "Apis mellifera",
+   "requests": [
+    {
+     "body": "",
+     "method": "GET",
+     "url": "https://api.gbif.org/v2/species/match?scientificName=Apis+mellifera&taxonRank=SPECIES&kingdom=Animalia&class=Insecta&checklistKey=7ddf754f-d193-4cc9-b351-99906754a03b&verbose=true"
+    },
+    {
+     "body": "",
+     "method": "GET",
+     "url": "https://api.gbif.org/v2/species/match/metadata"
+    },
+    {
+     "body": "",
+     "method": "GET",
+     "url": "https://verifier.globalnames.org/api/v1/verifications/Apis%20mellifera?data_sources=1%7C11"
+    },
+    {
+     "body": "",
+     "method": "GET",
+     "url": "https://api.checklistbank.org/dataset/316321/match/nameusage?q=Apis+mellifera"
+    }
+   ],
+   "source": "gbif",
+   "status": "success"
+  },
+  {
+   "candidates": [
+    {
+     "authority_id": "gbif:1341976",
+     "detail": "ACCEPTED; Insecta > Hymenoptera > Apidae",
+     "iso_code": null,
+     "kind": "SPECIES",
+     "name": "Apis mellifera Linnaeus, 1758",
+     "parents": []
+    }
+   ],
+   "evidence": {
+    "digest": "7e7e274d2b279bfc945bf7218f8e3550e8f3fc6c6e5408c7969e08552276040e",
+    "excerpt": "GBIF cannot settle 'Apis' (exact match, 1 candidate); Global Names Verifier disagrees\nApis mellifera Linnaeus, 1758 | gbif:1341976 | SPECIES | ACCEPTED; Insecta > Hymenoptera > Apidae",
+    "kind": "authority",
+    "locator": null,
+    "source": "gbif",
+    "stored": "{\"usage\":{\"key\":\"1341976\",\"name\":\"Apis mellifera Linnaeus, 1758\",\"canonicalName\":\"Apis mellifera\",\"authorship\":\"Linnaeus, 1758\",\"rank\":\"SPECIES\",\"status\":\"ACCEPTED\"},\"classification\":[{\"rank\":\"KINGDOM\",\"name\":\"Animalia\"},{\"rank\":\"CLASS\",\"name\":\"Insecta\"},{\"rank\":\"ORDER\",\"name\":\"Hymenoptera\"},{\"rank\":\"FAMILY\",\"name\":\"Apidae\"}],\"diagnostics\":{\"matchType\":\"EXACT\",\"confidence\":97,\"alternatives\":[]}}"
+   },
+   "field_key": "taxon",
+   "note": "GBIF cannot settle 'Apis' (exact match, 1 candidate); Global Names Verifier disagrees",
+   "query": "Apis",
+   "requests": [
+    {
+     "body": "",
+     "method": "GET",
+     "url": "https://api.gbif.org/v2/species/match?scientificName=Apis&taxonRank=GENUS&kingdom=Animalia&class=Insecta&checklistKey=7ddf754f-d193-4cc9-b351-99906754a03b&verbose=true"
+    },
+    {
+     "body": "",
+     "method": "GET",
+     "url": "https://api.gbif.org/v2/species/match/metadata"
+    },
+    {
+     "body": "",
+     "method": "GET",
+     "url": "https://verifier.globalnames.org/api/v1/verifications/Apis?data_sources=1%7C11"
+    },
+    {
+     "body": "",
+     "method": "GET",
+     "url": "https://api.checklistbank.org/dataset/316321/match/nameusage?q=Apis"
+    }
+   ],
+   "source": "gbif",
+   "status": "ambiguous"
+  },
+  {
+   "candidates": [
+    {
+     "authority_id": "geolocate:76853dedbc6ff5ce",
+     "detail": "GEOLocate matched YEPOCAPA in CHIMALTENANGO, Guatemala; precision High, score 83; 14.501946, -90.953956",
+     "iso_code": null,
+     "kind": null,
+     "name": "Yepocapa",
+     "parents": [
+      [
+       "CHIMALTENANGO",
+       null,
+       null
+      ],
+      [
+       "Guatemala",
+       null,
+       null
+      ]
+     ]
+    }
+   ],
+   "evidence": {
+    "digest": "64ce81273d34129b48321b4e2a7b50443e50dda3bc02a3e26c44ca450265a46c",
+    "excerpt": "GEOLocate confirms 'Yepocapa': 2 of 2 match(es) agree within 10 km of each other\nYepocapa | geolocate:76853dedbc6ff5ce | - | GEOLocate matched YEPOCAPA in CHIMALTENANGO, Guatemala; precision High, score 83; 14.501946, -90.953956",
+    "kind": "authority",
+    "locator": "geolocate:76853dedbc6ff5ce",
+    "source": "geolocate",
+    "stored": "{\n\"engineVersion\" : \"GLC:9.4|U:1.01374|eng:1.0\",\n\"numResults\" : 2,\n\"executionTimems\" : 62.5103,\n\"resultSet\" : { \"type\": \"FeatureCollection\",\n\"features\": [\n{ \"type\": \"Feature\",\n\"geometry\": {\"type\": \"Point\", \"coordinates\": [-90.953956, 14.501946]},\n\"properties\": {\n\"parsePattern\" : \"YEPOCAPA\",\n\"precision\" : \"High\",\n\"score\" : 83,\n\"uncertaintyRadiusMeters\" : \"Unavailable\",\n\"uncertaintyPolygon\" : \"Unavailable\",\n\"displacedDistanceMiles\" : 0,\n\"displacedHeadingDegrees\" : 0,\n\"debug\" : \":GazPartMatch=False|:inAdm=True|:Adm=CHIMALTENANGO|:NP=YEPOCAPA|:KFID=|YEPOCAPA\"\n}\n},\n{ \"type\": \"Feature\",\n\"geometry\": {\"type\": \"Point\", \"coordinates\": [-90.974157, 14.467246]},\n\"properties\": {\n\"parsePattern\" : \"YEPOCAPA\",\n\"precision\" : \"High\",\n\"score\" : 83,\n\"uncertaintyRadiusMeters\" : \"Unavailable\",\n\"uncertaintyPolygon\" : \"Unavailable\",\n\"displacedDistanceMiles\" : 0,\n\"displacedHeadingDegrees\" : 0,\n\"debug\" : \":GazPartMatch=False|:inAdm=True|:Adm=CHIMALTENANGO|:NP=YEPOCAPA|:KFID=|YEPOCAPA\"\n}\n}\n ],\n\"crs\": { \"type\" : \"EPSG\", \"properties\" : { \"code\" : 4326 }}\n}\n}\n"
+   },
+   "field_key": "city",
+   "note": "GEOLocate confirms 'Yepocapa': 2 of 2 match(es) agree within 10 km of each other",
+   "query": "Yepocapa, Chimaltenango, Guatemala",
+   "requests": [
+    {
+     "body": "",
+     "method": "GET",
+     "url": "https://geo-locate.org/webservices/geolocatesvcv2/glcwrap.aspx?Country=Guatemala&State=Chimaltenango&County=&Locality=Yepocapa&hwyX=false&enableH2O=false&doUncert=true&doPoly=false&displacePoly=false&languageKey=0&fmt=json"
+    }
+   ],
+   "source": "geolocate",
+   "status": "success"
+  },
+  {
+   "candidates": [
+    {
+     "authority_id": "tgn:1016636",
+     "detail": "in Chimaltenango, Guatemala",
+     "iso_code": null,
+     "kind": "inhabited places, cities, department capitals",
+     "name": "Chimaltenango",
+     "parents": [
+      [
+       "Chimaltenango",
+       "tgn:1000565",
+       null
+      ],
+      [
+       "Guatemala",
+       "tgn:7005493",
+       null
+      ]
+     ]
+    },
+    {
+     "authority_id": "tgn:1000565",
+     "detail": "in Guatemala",
+     "iso_code": null,
+     "kind": "departments (political divisions), agricultural land, first level subdivisions (political entities)",
+     "name": "Chimaltenango",
+     "parents": [
+      [
+       "Guatemala",
+       "tgn:7005493",
+       null
+      ]
+     ]
+    }
+   ],
+   "evidence": {
+    "digest": "40d6f1d0c2c4e7d4c9aecf0d790b3ad438f17cf8542a919d3c367a243bfccaf6",
+    "excerpt": "Getty TGN has 2 places for 'Chimaltenango'\nChimaltenango | tgn:1016636 | inhabited places, cities, department capitals | in Chimaltenango, Guatemala\nChimaltenango | tgn:1000565 | departments (political divisions), agricultural land, first level subdivisions (political entities) | in Guatemala",
+    "kind": "authority",
+    "locator": null,
+    "source": "tgn",
+    "stored": "{\"exchanges\":[{\"http_status\":200,\"raw_ref\":\"9edd7660afe200314fc6d9e55b6bb8129f2d00ddbfad425a29e4ef7f97cec872\",\"sha256\":\"9edd7660afe200314fc6d9e55b6bb8129f2d00ddbfad425a29e4ef7f97cec872\",\"url\":\"https://services.getty.edu/vocab/reconcile/?queries=%7B%22q0%22%3A+%7B%22query%22%3A+%22Chimaltenango%22%2C+%22type%22%3A+%22%2Ftgn%22%2C+%22limit%22%3A+10%7D%7D\"},{\"http_status\":200,\"raw_ref\":\"65ff9cf10587029a6b750776bc3831006c1826b58595c4fd4fb59dfb034889ad\",\"sha256\":\"65ff9cf10587029a6b750776bc3831006c1826b58595c4fd4fb59dfb034889ad\",\"url\":\"https://vocab.getty.edu/sparql.json?query=PREFIX+gvp%3A+%3Chttp%3A%2F%2Fvocab.getty.edu%2Fontology%23%3E%0APREFIX+xl%3A+%3Chttp%3A%2F%2Fwww.w3.org%2F2008%2F05%2Fskos-xl%23%3E%0APREFIX+dct%3A+%3Chttp%3A%2F%2Fpurl.org%2Fdc%2Fterms%2F%3E%0APREFIX+foaf%3A+%3Chttp%3A%2F%2Fxmlns.com%2Ffoaf%2F0.1%2F%3E%0APREFIX+wgs%3A+%3Chttp%3A%2F%2Fwww.w3.org%2F2003%2F01%2Fgeo%2Fwgs84_pos%23%3E%0APREFIX+tgn%3A+%3Chttp%3A%2F%2Fvocab.getty.edu%2Ftgn%2F%3E%0ASELECT+%3Fplace+%3Fname+%3Ftype+%3FtypeName+%3FpreferredType+%3Flat+%3Flong+%3Fparent%0A+++++++%3Fancestor+%3FancestorName+%3FancestorType+%3FancestorParent%0AWHERE+%7B%0A++VALUES+%3Fplace+%7B+tgn%3A1016636+tgn%3A1000565+%7D%0A++%7B+%3Fplace+gvp%3AprefLabelGVP%2Fxl%3AliteralForm+%3Fname+.+%7D%0A++UNION+%7B+%3Fplace+gvp%3AplaceType+%3Ftype+.+%3Ftype+gvp%3AprefLabelGVP%2Fxl%3AliteralForm+%3FtypeName+.+%7D%0A++UNION+%7B+%3Fplace+gvp%3AplaceTypePreferred+%3FpreferredType+.+%7D%0A++UNION+%7B+%3Fplace+foaf%3Afocus+%3Ffocus+.+%3Ffocus+wgs%3Alat+%3Flat+%3B+wgs%3Along+%3Flong+.+%7D%0A++UNION+%7B+%3Fplace+gvp%3AbroaderPreferred+%3Fparent+.+%7D%0A++UNION+%7B%0A++++%3Fplace+gvp%3AbroaderPreferredExtended+%3Fancestor+.%0A++++FILTER%28%3Fancestor+%21%3D+%3Fplace%29%0A++++%3Fancestor+gvp%3AprefLabelGVP%2Fxl%3AliteralForm+%3FancestorName+.%0A++++OPTIONAL+%7B+%3Fancestor+gvp%3AplaceTypePreferred+%3FancestorType+.+%7D%0A++++OPTIONAL+%7B+%3Fancestor+gvp%3AbroaderPreferred+%3FancestorParent+.+%7D%0A++%7D%0A%7D\"},{\"http_status\":200,\"raw_ref\":\"dfd6739b78251349fc4cd384024a8bb10c62532eb467d164926921a26bf0c757\",\"sha256\":\"dfd6739b78251349fc4cd384024a8bb10c62532eb467d164926921a26bf0c757\",\"url\":\"https://vocab.getty.edu/sparql.json?query=PREFIX+gvp%3A+%3Chttp%3A%2F%2Fvocab.getty.edu%2Fontology%23%3E%0APREFIX+xl%3A+%3Chttp%3A%2F%2Fwww.w3.org%2F2008%2F05%2Fskos-xl%23%3E%0APREFIX+dct%3A+%3Chttp%3A%2F%2Fpurl.org%2Fdc%2Fterms%2F%3E%0APREFIX+foaf%3A+%3Chttp%3A%2F%2Fxmlns.com%2Ffoaf%2F0.1%2F%3E%0APREFIX+wgs%3A+%3Chttp%3A%2F%2Fwww.w3.org%2F2003%2F01%2Fgeo%2Fwgs84_pos%23%3E%0APREFIX+tgn%3A+%3Chttp%3A%2F%2Fvocab.getty.edu%2Ftgn%2F%3E%0ASELECT+%3Fplace+%3Fname+%3Flanguage+%3Fpreferred%0AWHERE+%7B%0A++VALUES+%3Fplace+%7B+tgn%3A1016636+tgn%3A1000565+%7D%0A++%7B+%3Fplace+xl%3AprefLabel+%3Fterm+.+BIND%28true+AS+%3Fpreferred%29+%7D%0A++UNION+%7B+%3Fplace+xl%3AaltLabel+%3Fterm+.+BIND%28false+AS+%3Fpreferred%29+%7D%0A++%3Fterm+xl%3AliteralForm+%3Fname+.%0A++OPTIONAL+%7B+%3Fterm+dct%3Alanguage+%3Flanguage+.+%7D%0A%7D\"}],\"query\":\"Chimaltenango\",\"searched\":\"Chimaltenango\",\"source\":\"tgn\",\"status\":\"ambiguous\"}"
+   },
+   "field_key": "city",
+   "note": "Getty TGN has 2 places for 'Chimaltenango'",
+   "query": "Chimaltenango",
+   "requests": [
+    {
+     "body": "",
+     "method": "GET",
+     "url": "https://services.getty.edu/vocab/reconcile/?queries=%7B%22q0%22%3A+%7B%22query%22%3A+%22Chimaltenango%22%2C+%22type%22%3A+%22%2Ftgn%22%2C+%22limit%22%3A+10%7D%7D"
+    },
+    {
+     "body": "",
+     "method": "GET",
+     "url": "https://vocab.getty.edu/sparql.json?query=PREFIX+gvp%3A+%3Chttp%3A%2F%2Fvocab.getty.edu%2Fontology%23%3E%0APREFIX+xl%3A+%3Chttp%3A%2F%2Fwww.w3.org%2F2008%2F05%2Fskos-xl%23%3E%0APREFIX+dct%3A+%3Chttp%3A%2F%2Fpurl.org%2Fdc%2Fterms%2F%3E%0APREFIX+foaf%3A+%3Chttp%3A%2F%2Fxmlns.com%2Ffoaf%2F0.1%2F%3E%0APREFIX+wgs%3A+%3Chttp%3A%2F%2Fwww.w3.org%2F2003%2F01%2Fgeo%2Fwgs84_pos%23%3E%0APREFIX+tgn%3A+%3Chttp%3A%2F%2Fvocab.getty.edu%2Ftgn%2F%3E%0ASELECT+%3Fplace+%3Fname+%3Ftype+%3FtypeName+%3FpreferredType+%3Flat+%3Flong+%3Fparent%0A+++++++%3Fancestor+%3FancestorName+%3FancestorType+%3FancestorParent%0AWHERE+%7B%0A++VALUES+%3Fplace+%7B+tgn%3A1016636+tgn%3A1000565+%7D%0A++%7B+%3Fplace+gvp%3AprefLabelGVP%2Fxl%3AliteralForm+%3Fname+.+%7D%0A++UNION+%7B+%3Fplace+gvp%3AplaceType+%3Ftype+.+%3Ftype+gvp%3AprefLabelGVP%2Fxl%3AliteralForm+%3FtypeName+.+%7D%0A++UNION+%7B+%3Fplace+gvp%3AplaceTypePreferred+%3FpreferredType+.+%7D%0A++UNION+%7B+%3Fplace+foaf%3Afocus+%3Ffocus+.+%3Ffocus+wgs%3Alat+%3Flat+%3B+wgs%3Along+%3Flong+.+%7D%0A++UNION+%7B+%3Fplace+gvp%3AbroaderPreferred+%3Fparent+.+%7D%0A++UNION+%7B%0A++++%3Fplace+gvp%3AbroaderPreferredExtended+%3Fancestor+.%0A++++FILTER%28%3Fancestor+%21%3D+%3Fplace%29%0A++++%3Fancestor+gvp%3AprefLabelGVP%2Fxl%3AliteralForm+%3FancestorName+.%0A++++OPTIONAL+%7B+%3Fancestor+gvp%3AplaceTypePreferred+%3FancestorType+.+%7D%0A++++OPTIONAL+%7B+%3Fancestor+gvp%3AbroaderPreferred+%3FancestorParent+.+%7D%0A++%7D%0A%7D"
+    },
+    {
+     "body": "",
+     "method": "GET",
+     "url": "https://vocab.getty.edu/sparql.json?query=PREFIX+gvp%3A+%3Chttp%3A%2F%2Fvocab.getty.edu%2Fontology%23%3E%0APREFIX+xl%3A+%3Chttp%3A%2F%2Fwww.w3.org%2F2008%2F05%2Fskos-xl%23%3E%0APREFIX+dct%3A+%3Chttp%3A%2F%2Fpurl.org%2Fdc%2Fterms%2F%3E%0APREFIX+foaf%3A+%3Chttp%3A%2F%2Fxmlns.com%2Ffoaf%2F0.1%2F%3E%0APREFIX+wgs%3A+%3Chttp%3A%2F%2Fwww.w3.org%2F2003%2F01%2Fgeo%2Fwgs84_pos%23%3E%0APREFIX+tgn%3A+%3Chttp%3A%2F%2Fvocab.getty.edu%2Ftgn%2F%3E%0ASELECT+%3Fplace+%3Fname+%3Flanguage+%3Fpreferred%0AWHERE+%7B%0A++VALUES+%3Fplace+%7B+tgn%3A1016636+tgn%3A1000565+%7D%0A++%7B+%3Fplace+xl%3AprefLabel+%3Fterm+.+BIND%28true+AS+%3Fpreferred%29+%7D%0A++UNION+%7B+%3Fplace+xl%3AaltLabel+%3Fterm+.+BIND%28false+AS+%3Fpreferred%29+%7D%0A++%3Fterm+xl%3AliteralForm+%3Fname+.%0A++OPTIONAL+%7B+%3Fterm+dct%3Alanguage+%3Flanguage+.+%7D%0A%7D"
+    }
+   ],
+   "source": "tgn",
+   "status": "ambiguous"
+  },
+  {
+   "candidates": [],
+   "evidence": {
+    "digest": "d5c0678e149dbd1dfa536dfef401251261437d0866e65fd6c7c056482cb0254a",
+    "excerpt": "Getty TGN has no place for 'Yepocapa'",
+    "kind": "lookup",
+    "locator": null,
+    "source": "tgn",
+    "stored": "{\"exchanges\":[{\"http_status\":200,\"raw_ref\":\"dd4865ac52e148f00e697217d047ae3a891f02b6faa31f3d6800bc6df8283ebd\",\"sha256\":\"dd4865ac52e148f00e697217d047ae3a891f02b6faa31f3d6800bc6df8283ebd\",\"url\":\"https://services.getty.edu/vocab/reconcile/?queries=%7B%22q0%22%3A+%7B%22query%22%3A+%22Yepocapa%22%2C+%22type%22%3A+%22%2Ftgn%22%2C+%22limit%22%3A+10%7D%7D\"}],\"query\":\"Yepocapa\",\"searched\":\"Yepocapa\",\"source\":\"tgn\",\"status\":\"no_match\"}"
+   },
+   "field_key": "city",
+   "note": "Getty TGN has no place for 'Yepocapa'",
+   "query": "Yepocapa",
+   "requests": [
+    {
+     "body": "",
+     "method": "GET",
+     "url": "https://services.getty.edu/vocab/reconcile/?queries=%7B%22q0%22%3A+%7B%22query%22%3A+%22Yepocapa%22%2C+%22type%22%3A+%22%2Ftgn%22%2C+%22limit%22%3A+10%7D%7D"
+    }
+   ],
+   "source": "tgn",
+   "status": "no_match"
+  },
+  {
+   "candidates": [
+    {
+     "authority_id": "wikidata:Q15095071",
+     "detail": "in Philippines; valid from 1914-09-01 until 1967-05-08",
+     "iso_code": null,
+     "kind": "former province of the Philippines, province of the Philippines",
+     "name": "Davao",
+     "parents": [
+      [
+       "Philippines",
+       "wikidata:Q928",
+       null
+      ]
+     ]
+    }
+   ],
+   "evidence": {
+    "digest": "248524ea8b4606535932d04343479d8f2884fe65ed19d7aebbc581094a04cbc3",
+    "excerpt": "Wikidata has one place for 'Davao Province': Davao\nDavao | wikidata:Q15095071 | former province of the Philippines, province of the Philippines | in Philippines; valid from 1914-09-01 until 1967-05-08",
+    "kind": "authority",
+    "locator": "wikidata:Q15095071",
+    "source": "wikidata",
+    "stored": "{\"exchanges\":[{\"http_status\":200,\"raw_ref\":\"923d7d2932746cc9daefd8f9c5e645e1ac826476b0d42872642995869e3234d9\",\"sha256\":\"923d7d2932746cc9daefd8f9c5e645e1ac826476b0d42872642995869e3234d9\",\"url\":\"https://www.wikidata.org/w/api.php?action=wbsearchentities&search=Davao+Province&language=en&uselang=en&type=item&limit=7&format=json\"},{\"http_status\":200,\"raw_ref\":\"5503b31fdd959b299a061193a47cc85770562d0b9fbc050aecfeb8bbe3707c68\",\"sha256\":\"5503b31fdd959b299a061193a47cc85770562d0b9fbc050aecfeb8bbe3707c68\",\"url\":\"https://www.wikidata.org/w/api.php?action=wbgetentities&ids=Q15095071&props=labels%7Caliases%7Cdescriptions%7Cclaims&languages=en%7Ces%7Cmul&format=json\"},{\"http_status\":200,\"raw_ref\":\"d92c2393e5f8eae7a7607f684f201aee967f9cb11ba8b0a7800c68023fddcc00\",\"sha256\":\"d92c2393e5f8eae7a7607f684f201aee967f9cb11ba8b0a7800c68023fddcc00\",\"url\":\"https://www.wikidata.org/w/api.php?action=wbgetentities&ids=Q112918617%7CQ13792%7CQ13794%7CQ13806%7CQ1548354%7CQ24746%7CQ928&props=labels&languages=en%7Cmul&format=json\"}],\"query\":\"Davao Province\",\"searched\":\"Davao Province\",\"source\":\"wikidata\",\"status\":\"success\"}"
+   },
+   "field_key": "city",
+   "note": "Wikidata has one place for 'Davao Province': Davao",
+   "query": "Davao Province",
+   "requests": [
+    {
+     "body": "",
+     "method": "GET",
+     "url": "https://www.wikidata.org/w/api.php?action=wbsearchentities&search=Davao+Province&language=en&uselang=en&type=item&limit=7&format=json"
+    },
+    {
+     "body": "",
+     "method": "GET",
+     "url": "https://www.wikidata.org/w/api.php?action=wbgetentities&ids=Q15095071&props=labels%7Caliases%7Cdescriptions%7Cclaims&languages=en%7Ces%7Cmul&format=json"
+    },
+    {
+     "body": "",
+     "method": "GET",
+     "url": "https://www.wikidata.org/w/api.php?action=wbgetentities&ids=Q112918617%7CQ13792%7CQ13794%7CQ13806%7CQ1548354%7CQ24746%7CQ928&props=labels&languages=en%7Cmul&format=json"
+    }
+   ],
+   "source": "wikidata",
+   "status": "success"
+  },
+  {
+   "candidates": [],
+   "evidence": {
+    "digest": "2f497e506fe1aee95f4a51d5a75b5644982a670da342baae33b3cda0702d4cf5",
+    "excerpt": "Wikidata has no place for 'Chimaltenago'",
+    "kind": "lookup",
+    "locator": null,
+    "source": "wikidata",
+    "stored": "{\"exchanges\":[{\"http_status\":200,\"raw_ref\":\"88883fd1e15f0e0e807523a3e3501e6aa9798f7e4e4abe9dae21d4e11970a54c\",\"sha256\":\"88883fd1e15f0e0e807523a3e3501e6aa9798f7e4e4abe9dae21d4e11970a54c\",\"url\":\"https://www.wikidata.org/w/api.php?action=wbsearchentities&search=Chimaltenago&language=en&uselang=en&type=item&limit=7&format=json\"}],\"query\":\"Chimaltenago\",\"searched\":\"Chimaltenago\",\"source\":\"wikidata\",\"status\":\"no_match\"}"
+   },
+   "field_key": "city",
+   "note": "Wikidata has no place for 'Chimaltenago'",
+   "query": "Chimaltenago",
+   "requests": [
+    {
+     "body": "",
+     "method": "GET",
+     "url": "https://www.wikidata.org/w/api.php?action=wbsearchentities&search=Chimaltenago&language=en&uselang=en&type=item&limit=7&format=json"
+    }
+   ],
+   "source": "wikidata",
+   "status": "no_match"
+  },
+  {
+   "candidates": [
+    {
+     "authority_id": "nga:-2455935",
+     "detail": "in Davao, PH",
+     "iso_code": null,
+     "kind": "T.MT",
+     "name": "Mount Talomo",
+     "parents": [
+      [
+       "Davao",
+       null,
+       null
+      ],
+      [
+       "PH",
+       null,
+       "PH"
+      ]
+     ]
+    }
+   ],
+   "evidence": {
+    "digest": "827762a0713da04f8a837713ec0b5a3050352d3d44e4a2139df7a087111d5dfe",
+    "excerpt": "NGA GEOnet Names Server has one place for 'Mount Talomo': Mount Talomo\nMount Talomo | nga:-2455935 | T.MT | in Davao, PH",
+    "kind": "authority",
+    "locator": "nga:-2455935",
+    "source": "nga",
+    "stored": "{\"exchanges\":[{\"http_status\":200,\"raw_ref\":\"694ade3b2bc703ac6f5440ee9424c735c8b02faae1b15682bec5ed2fdbe1634b\",\"sha256\":\"694ade3b2bc703ac6f5440ee9424c735c8b02faae1b15682bec5ed2fdbe1634b\",\"url\":\"https://geonames.nga.mil/geon-ags/rest/services/RESEARCH/GIS_OUTPUT/MapServer/0/query?where=UPPER%28full_name%29+%3D+UPPER%28%27Mount+Talomo%27%29+OR+UPPER%28full_nm_nd%29+%3D+UPPER%28%27Mount+Talomo%27%29&outFields=ufi%2Cuni%2Cfull_name%2Cfull_nm_nd%2Cnt%2Cfc%2Cdesig_cd%2Cadm1%2Clat_dd%2Clong_dd%2Cterm_dt_f%2Cname_rank&returnGeometry=false&orderByFields=ufi%2Cuni&f=json\"},{\"http_status\":200,\"raw_ref\":\"694ade3b2bc703ac6f5440ee9424c735c8b02faae1b15682bec5ed2fdbe1634b\",\"sha256\":\"694ade3b2bc703ac6f5440ee9424c735c8b02faae1b15682bec5ed2fdbe1634b\",\"url\":\"https://geonames.nga.mil/geon-ags/rest/services/RESEARCH/GIS_OUTPUT/MapServer/0/query?where=ufi+IN+%28-2455935%29&outFields=ufi%2Cuni%2Cfull_name%2Cfull_nm_nd%2Cnt%2Cfc%2Cdesig_cd%2Cadm1%2Clat_dd%2Clong_dd%2Cterm_dt_f%2Cname_rank&returnGeometry=false&orderByFields=ufi%2Cuni&f=json\"},{\"http_status\":200,\"raw_ref\":\"a8229cff93545dc8dea9020c21554fa26e11954c070c5b94b5c7bcaea88545a9\",\"sha256\":\"a8229cff93545dc8dea9020c21554fa26e11954c070c5b94b5c7bcaea88545a9\",\"url\":\"https://geonames.nga.mil/geon-ags/rest/services/RESEARCH/GIS_OUTPUT/MapServer/1/query?where=adm1+IN+%28%27PH-DVC%27%29&outFields=adm1%2Cadm1_name&orderByFields=adm1&f=json\"}],\"query\":\"Mount Talomo\",\"searched\":\"Mount Talomo\",\"source\":\"nga\",\"status\":\"success\"}"
+   },
+   "field_key": "city",
+   "note": "NGA GEOnet Names Server has one place for 'Mount Talomo': Mount Talomo",
+   "query": "Mount Talomo",
+   "requests": [
+    {
+     "body": "",
+     "method": "GET",
+     "url": "https://geonames.nga.mil/geon-ags/rest/services/RESEARCH/GIS_OUTPUT/MapServer/0/query?where=UPPER%28full_name%29+%3D+UPPER%28%27Mount+Talomo%27%29+OR+UPPER%28full_nm_nd%29+%3D+UPPER%28%27Mount+Talomo%27%29&outFields=ufi%2Cuni%2Cfull_name%2Cfull_nm_nd%2Cnt%2Cfc%2Cdesig_cd%2Cadm1%2Clat_dd%2Clong_dd%2Cterm_dt_f%2Cname_rank&returnGeometry=false&orderByFields=ufi%2Cuni&f=json"
+    },
+    {
+     "body": "",
+     "method": "GET",
+     "url": "https://geonames.nga.mil/geon-ags/rest/services/RESEARCH/GIS_OUTPUT/MapServer/0/query?where=ufi+IN+%28-2455935%29&outFields=ufi%2Cuni%2Cfull_name%2Cfull_nm_nd%2Cnt%2Cfc%2Cdesig_cd%2Cadm1%2Clat_dd%2Clong_dd%2Cterm_dt_f%2Cname_rank&returnGeometry=false&orderByFields=ufi%2Cuni&f=json"
+    },
+    {
+     "body": "",
+     "method": "GET",
+     "url": "https://geonames.nga.mil/geon-ags/rest/services/RESEARCH/GIS_OUTPUT/MapServer/1/query?where=adm1+IN+%28%27PH-DVC%27%29&outFields=adm1%2Cadm1_name&orderByFields=adm1&f=json"
+    }
+   ],
+   "source": "nga",
+   "status": "success"
+  },
+  {
+   "candidates": [
+    {
+     "authority_id": "nga:-1143758",
+     "detail": "in Chimaltenango, GT",
+     "iso_code": null,
+     "kind": "A.ADM2",
+     "name": "Yepocapa",
+     "parents": [
+      [
+       "Chimaltenango",
+       null,
+       null
+      ],
+      [
+       "GT",
+       null,
+       "GT"
+      ]
+     ]
+    },
+    {
+     "authority_id": "nga:-1143757",
+     "detail": "in Chimaltenango, GT",
+     "iso_code": null,
+     "kind": "P.PPLA2",
+     "name": "Yepocapa",
+     "parents": [
+      [
+       "Chimaltenango",
+       null,
+       null
+      ],
+      [
+       "GT",
+       null,
+       "GT"
+      ]
+     ]
+    }
+   ],
+   "evidence": {
+    "digest": "a3cdb45a64eb727f8f55420a7c0643bdbf459fe8679fe167cb97147217384aa0",
+    "excerpt": "NGA GEOnet Names Server has 2 places for 'Yepocapa'\nYepocapa | nga:-1143758 | A.ADM2 | in Chimaltenango, GT\nYepocapa | nga:-1143757 | P.PPLA2 | in Chimaltenango, GT",
+    "kind": "authority",
+    "locator": null,
+    "source": "nga",
+    "stored": "{\"exchanges\":[{\"http_status\":200,\"raw_ref\":\"137e06c483f8e4a9b10ea9374fd35908c137a5333e5e5938051830d2da7ff37e\",\"sha256\":\"137e06c483f8e4a9b10ea9374fd35908c137a5333e5e5938051830d2da7ff37e\",\"url\":\"https://geonames.nga.mil/geon-ags/rest/services/RESEARCH/GIS_OUTPUT/MapServer/0/query?where=UPPER%28full_name%29+%3D+UPPER%28%27Yepocapa%27%29+OR+UPPER%28full_nm_nd%29+%3D+UPPER%28%27Yepocapa%27%29&outFields=ufi%2Cuni%2Cfull_name%2Cfull_nm_nd%2Cnt%2Cfc%2Cdesig_cd%2Cadm1%2Clat_dd%2Clong_dd%2Cterm_dt_f%2Cname_rank&returnGeometry=false&orderByFields=ufi%2Cuni&f=json\"},{\"http_status\":200,\"raw_ref\":\"6b5742aae2cd86e9a90a35e3487ad86dab93a55669c8c35b98ce479fc66e52b0\",\"sha256\":\"6b5742aae2cd86e9a90a35e3487ad86dab93a55669c8c35b98ce479fc66e52b0\",\"url\":\"https://geonames.nga.mil/geon-ags/rest/services/RESEARCH/GIS_OUTPUT/MapServer/0/query?where=ufi+IN+%28-1143758%2C+-1143757%29&outFields=ufi%2Cuni%2Cfull_name%2Cfull_nm_nd%2Cnt%2Cfc%2Cdesig_cd%2Cadm1%2Clat_dd%2Clong_dd%2Cterm_dt_f%2Cname_rank&returnGeometry=false&orderByFields=ufi%2Cuni&f=json\"},{\"http_status\":200,\"raw_ref\":\"c38c94234c5705f9379d9458d35659d81447ec9478fb7b3f69ed997d1d177098\",\"sha256\":\"c38c94234c5705f9379d9458d35659d81447ec9478fb7b3f69ed997d1d177098\",\"url\":\"https://geonames.nga.mil/geon-ags/rest/services/RESEARCH/GIS_OUTPUT/MapServer/1/query?where=adm1+IN+%28%27GT-04%27%29&outFields=adm1%2Cadm1_name&orderByFields=adm1&f=json\"}],\"query\":\"Yepocapa\",\"searched\":\"Yepocapa\",\"source\":\"nga\",\"status\":\"ambiguous\"}"
+   },
+   "field_key": "city",
+   "note": "NGA GEOnet Names Server has 2 places for 'Yepocapa'",
+   "query": "Yepocapa",
+   "requests": [
+    {
+     "body": "",
+     "method": "GET",
+     "url": "https://geonames.nga.mil/geon-ags/rest/services/RESEARCH/GIS_OUTPUT/MapServer/0/query?where=UPPER%28full_name%29+%3D+UPPER%28%27Yepocapa%27%29+OR+UPPER%28full_nm_nd%29+%3D+UPPER%28%27Yepocapa%27%29&outFields=ufi%2Cuni%2Cfull_name%2Cfull_nm_nd%2Cnt%2Cfc%2Cdesig_cd%2Cadm1%2Clat_dd%2Clong_dd%2Cterm_dt_f%2Cname_rank&returnGeometry=false&orderByFields=ufi%2Cuni&f=json"
+    },
+    {
+     "body": "",
+     "method": "GET",
+     "url": "https://geonames.nga.mil/geon-ags/rest/services/RESEARCH/GIS_OUTPUT/MapServer/0/query?where=ufi+IN+%28-1143758%2C+-1143757%29&outFields=ufi%2Cuni%2Cfull_name%2Cfull_nm_nd%2Cnt%2Cfc%2Cdesig_cd%2Cadm1%2Clat_dd%2Clong_dd%2Cterm_dt_f%2Cname_rank&returnGeometry=false&orderByFields=ufi%2Cuni&f=json"
+    },
+    {
+     "body": "",
+     "method": "GET",
+     "url": "https://geonames.nga.mil/geon-ags/rest/services/RESEARCH/GIS_OUTPUT/MapServer/1/query?where=adm1+IN+%28%27GT-04%27%29&outFields=adm1%2Cadm1_name&orderByFields=adm1&f=json"
+    }
+   ],
+   "source": "nga",
+   "status": "ambiguous"
+  },
+  {
+   "candidates": [],
+   "evidence": null,
+   "field_key": "taxon",
+   "note": "'geolex' is not an approved source for this record; nothing was sent",
+   "query": "Jeffersonville",
+   "requests": [],
+   "source": "geolex",
+   "status": "policy_blocked"
+  },
+  {
+   "candidates": [],
+   "evidence": null,
+   "field_key": "taxon",
+   "note": "'time_scale' is not an approved source for this record; nothing was sent",
+   "query": "Jeffersonville",
+   "requests": [],
+   "source": "time_scale",
+   "status": "policy_blocked"
+  },
+  {
+   "candidates": [],
+   "evidence": null,
+   "field_key": "taxon",
+   "note": "'paleobiodb' is not an approved source for this record; nothing was sent",
+   "query": "Jeffersonville",
+   "requests": [],
+   "source": "paleobiodb",
+   "status": "policy_blocked"
+  },
+  {
+   "candidates": [],
+   "evidence": null,
+   "field_key": "taxon",
+   "note": "'fossiilid' is not an approved source for this record; nothing was sent",
+   "query": "Jeffersonville",
+   "requests": [],
+   "source": "fossiilid",
+   "status": "policy_blocked"
+  },
+  {
+   "candidates": [],
+   "evidence": null,
+   "field_key": "taxon",
+   "note": "'worms' is not an approved source for this record; nothing was sent",
+   "query": "Jeffersonville",
+   "requests": [],
+   "source": "worms",
+   "status": "policy_blocked"
+  },
+  {
+   "candidates": [],
+   "evidence": null,
+   "field_key": "taxon",
+   "note": "'mindat' is not an approved source for this record; nothing was sent",
+   "query": "Jeffersonville",
+   "requests": [],
+   "source": "mindat",
+   "status": "policy_blocked"
+  },
+  {
+   "candidates": [],
+   "evidence": null,
+   "field_key": "taxon",
+   "note": "'weblex' is not an approved source for this record; nothing was sent",
+   "query": "Jeffersonville",
+   "requests": [],
+   "source": "weblex",
+   "status": "policy_blocked"
+  },
+  {
+   "candidates": [],
+   "evidence": null,
+   "field_key": "taxon",
+   "note": "'geolex' is not an approved source for this record; nothing was sent",
+   "query": "Coronura diurus",
+   "requests": [],
+   "source": "geolex",
+   "status": "policy_blocked"
+  },
+  {
+   "candidates": [],
+   "evidence": null,
+   "field_key": "taxon",
+   "note": "'time_scale' is not an approved source for this record; nothing was sent",
+   "query": "Coronura diurus",
+   "requests": [],
+   "source": "time_scale",
+   "status": "policy_blocked"
+  },
+  {
+   "candidates": [],
+   "evidence": null,
+   "field_key": "taxon",
+   "note": "'paleobiodb' is not an approved source for this record; nothing was sent",
+   "query": "Coronura diurus",
+   "requests": [],
+   "source": "paleobiodb",
+   "status": "policy_blocked"
+  },
+  {
+   "candidates": [],
+   "evidence": null,
+   "field_key": "taxon",
+   "note": "'fossiilid' is not an approved source for this record; nothing was sent",
+   "query": "Coronura diurus",
+   "requests": [],
+   "source": "fossiilid",
+   "status": "policy_blocked"
+  },
+  {
+   "candidates": [],
+   "evidence": null,
+   "field_key": "taxon",
+   "note": "'worms' is not an approved source for this record; nothing was sent",
+   "query": "Coronura diurus",
+   "requests": [],
+   "source": "worms",
+   "status": "policy_blocked"
+  },
+  {
+   "candidates": [],
+   "evidence": null,
+   "field_key": "taxon",
+   "note": "'mindat' is not an approved source for this record; nothing was sent",
+   "query": "Coronura diurus",
+   "requests": [],
+   "source": "mindat",
+   "status": "policy_blocked"
+  },
+  {
+   "candidates": [],
+   "evidence": null,
+   "field_key": "taxon",
+   "note": "'weblex' is not an approved source for this record; nothing was sent",
+   "query": "Coronura diurus",
+   "requests": [],
+   "source": "weblex",
+   "status": "policy_blocked"
+  }
+ ],
+ "sources": [
+  "gbif",
+  "geolocate",
+  "tgn",
+  "wikidata",
+  "nga"
+ ]
+}
