@@ -149,6 +149,87 @@ class DateRules(FrozenRecord):
     roman_numeral_months: bool = False
 
 
+# The fields of the insect profile that a profile declaring its own fields may
+# also carry: each keeps the evidence rules written against its key (place
+# levels, dates, collectors). The insect catalogue number and its Parties IRN
+# are the insect profile's alone, and so is its Habitat, whose rules read a
+# host as the Habitat because the specimen is an insect.
+SHARED_FIELD_KEYS = frozenset({
+    "country", "province_state", "county", "city", "precise_location",
+    "elevation_from_m", "elevation_to_m", "elevation_from_ft", "elevation_to_ft",
+    "collection_method", "date_visited_from", "date_visited_to", "collectors",
+    "verbatim_dts", "taxon", "date_identified",
+})
+# Keys only the insect profile carries (domain.MANDATORY without the shared ones).
+INSECT_ONLY_FIELD_KEYS = frozenset({"fmnh_ins_number", "collection_code", "habitat", "identified_by_irn"})
+
+
+class FieldSpec(FrozenRecord):
+    """One field of a profile that declares its own fields (collections program,
+    2026-12-03; grounding: label-inventory.md).
+
+    `kind` says which rules settle it: "identifier" is the profile's catalogue
+    number (CatalogueNumberRule); "text" is the label's own wording, copied and
+    never interpreted; "shared" is a key of SHARED_FIELD_KEYS, settled by the
+    rules the insect profile's field of that key has. `meaning` is what the
+    field holds, in a sentence a model's instructions carry; `headings` are the
+    printed headings this collection's labels put before it, exactly as printed.
+    `group` is where the record screen shows it."""
+
+    key: str = Field(pattern=r"^[a-z][a-z0-9_]{0,63}$")
+    label: str = Field(min_length=1, max_length=80)
+    kind: Literal["identifier", "text", "shared"]
+    meaning: str = Field(min_length=1, max_length=600)
+    headings: tuple[str, ...] = ()
+    group: Literal["ids", "collection", "date", "taxa", "other"] = "other"
+
+    @model_validator(mode="after")
+    def kind_fits_key(self):
+        if (self.kind == "shared") != (self.key in SHARED_FIELD_KEYS):
+            raise ValueError("a shared field is one of the shared keys, and only those are shared")
+        if self.key in INSECT_ONLY_FIELD_KEYS:
+            raise ValueError("an insect-only key cannot be declared by another profile")
+        if any(not heading.strip() or len(heading) > 80 for heading in self.headings):
+            raise ValueError("a heading is one to 80 characters")
+        return self
+
+
+class CatalogueNumberRule(FrozenRecord):
+    """How a collection writes its catalogue number (label-inventory.md): the
+    series letters before the digits ("PE", "P", "UC"), or none.
+
+    A number is: an optional museum lead-in ("FMNH"), then one of `prefixes`
+    (letters in any case, a full stop allowed after each: "U.C."), then
+    `min_digits` to `max_digits` digits; with `prefix_after`, the series may
+    follow the digits instead ("56649 UC"). With `bare`, the digits alone are
+    a number too. Nothing else may stand in the literal. The value is the
+    series in capitals, one space, and the digits as written; a bare number's
+    is its digits. Leading zeros are kept."""
+
+    version: Literal["catalogue-number-v1"] = "catalogue-number-v1"
+    # The profile's identifier field.
+    field: str = Field(pattern=r"^[a-z][a-z0-9_]{0,63}$")
+    prefixes: tuple[str, ...] = ()
+    prefix_after: bool = False
+    bare: bool = False
+    min_digits: int = Field(ge=1, le=12)
+    max_digits: int = Field(ge=1, le=12)
+
+    @model_validator(mode="after")
+    def a_number_has_a_form(self):
+        if self.min_digits > self.max_digits:
+            raise ValueError("the digit range must not be empty")
+        if any(not (1 <= len(p) <= 6 and p.isascii() and p.isalpha() and p.isupper()) for p in self.prefixes):
+            raise ValueError("a series prefix is one to six capital letters")
+        if len(set(self.prefixes)) != len(self.prefixes):
+            raise ValueError("a series prefix is named once")
+        if not self.prefixes and not self.bare:
+            raise ValueError("a catalogue number needs a series prefix or the bare form")
+        if self.prefix_after and not self.prefixes:
+            raise ValueError("only a series prefix can follow the digits")
+        return self
+
+
 class ImageTokens(FrozenRecord):
     """A route's documented image-token rule (LANE.md T2b; PLAN 4.3)."""
 
@@ -331,6 +412,41 @@ class CollectionProfile(FrozenRecord):
     date_rules: DateRules | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
+    # What a profile that declares its own fields carries (collections program,
+    # 2026-12-03). The insect profile carries none of them, so its bytes, its
+    # digest and every run pinned to it are unchanged, and each stage reads
+    # `declares_fields` to keep the insect path as it is.
+    # The collection's name as a model's instructions say it ("Fossil Invertebrates").
+    collection_name: str | None = Field(
+        default=None, min_length=1, max_length=80, exclude_if=lambda value: value is None
+    )
+    # What one specimen of it is called there ("fossil invertebrate specimen").
+    specimen_term: str | None = Field(
+        default=None, min_length=1, max_length=80, exclude_if=lambda value: value is None
+    )
+    # One entry per mandatory and optional field, in the profile's field order.
+    fields: tuple[FieldSpec, ...] = Field(default=(), exclude_if=lambda value: not value)
+    catalogue_number: CatalogueNumberRule | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    # The optional fields that may clear as "not on the label" (owner decision A,
+    # 2026-10-09: "clearing as not on the label is fine"); never the identifier.
+    # A profile that declares its fields pins its list here; the insect
+    # profile's stays in field_research.contracts.NOT_ON_LABEL, keyed by its id
+    # and version, because its pinned snapshots cannot gain a key.
+    not_on_label_fields: tuple[str, ...] = Field(
+        default=(), exclude_if=lambda value: not value
+    )
+
+    @property
+    def declares_fields(self) -> bool:
+        """Whether the profile declares its own fields (`fields`); the insect
+        profile does not, and every stage then works as it did before."""
+        return bool(self.fields)
+
+    def field_spec(self, key: str) -> FieldSpec | None:
+        """The declared field `key`, or None (always None on the insect profile)."""
+        return next((spec for spec in self.fields if spec.key == key), None)
 
     @model_serializer(mode="wrap")
     def preserve_legacy_serialization(self, handler):
@@ -383,7 +499,35 @@ class CollectionProfile(FrozenRecord):
             raise ValueError(
                 "the price list must give the context length of every route that reads crops"
             )
+        self._validate_declared_fields()
         return self
+
+    def _validate_declared_fields(self) -> None:
+        """A profile declares its own fields whole or not at all."""
+        declared = (self.collection_name, self.specimen_term, self.catalogue_number)
+        if not self.fields:
+            if any(value is not None for value in declared) or self.not_on_label_fields:
+                raise ValueError("only a profile that declares its fields carries their rules")
+            return
+        if any(value is None for value in declared):
+            raise ValueError(
+                "a profile that declares its fields names its collection, its specimen "
+                "and its catalogue number"
+            )
+        active = self.mandatory_fields + self.optional_fields
+        if tuple(spec.key for spec in self.fields) != active:
+            raise ValueError(
+                "the declared fields are the mandatory then the optional fields, in order"
+            )
+        identifiers = [spec.key for spec in self.fields if spec.kind == "identifier"]
+        if identifiers != [self.catalogue_number.field]:
+            raise ValueError("the catalogue number's field is the profile's one identifier")
+        if not set(self.not_on_label_fields) <= set(self.optional_fields) - set(identifiers):
+            raise ValueError(
+                "only an optional field that is not the identifier may clear as not on the label"
+            )
+        if len(set(self.not_on_label_fields)) != len(self.not_on_label_fields):
+            raise ValueError("a field is named once")
 
 
 class ResolvedProfileRules(FrozenRecord):
@@ -579,6 +723,31 @@ def insects_registry(*, synthetic: bool = False) -> CollectionProfileRegistry:
 
 
 PUBLISHED_PROFILES = Path(__file__).with_name("profiles") / "published.json"
+
+
+def preview_registry(registry: CollectionProfileRegistry) -> CollectionProfileRegistry:
+    """`registry` with every profile in state "testing" selectable, for local
+    measurement only (the collections program's rig): each such profile is
+    treated as active and mapped to its own collection, unless that collection
+    already has a mapping. The API never calls this: a testing profile is not
+    selected for any collection it serves (resolve: "missing_mapping")."""
+    mapped = {mapping.collection_id for mapping in registry.mappings}
+    preview = [p for p in registry.profiles if p.state == "testing" and p.collection_id not in mapped]
+    if len({p.collection_id for p in preview}) != len(preview):
+        raise ValueError("two testing profiles share a collection")
+    chosen = {(p.id, p.version) for p in preview}
+    profiles = tuple(
+        p.model_copy(update={"state": "active"}) if (p.id, p.version) in chosen else p
+        for p in registry.profiles
+    )
+    mappings = registry.mappings + tuple(
+        ProfileMapping(collection_id=p.collection_id, profile_id=p.id, profile_version=p.version)
+        for p in preview
+    )
+    return CollectionProfileRegistry(
+        version=registry.version, nodes=registry.nodes, profiles=profiles, mappings=mappings,
+        bindings=dict(registry.bindings),
+    )
 
 
 def published_registry(
