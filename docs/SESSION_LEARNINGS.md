@@ -27068,3 +27068,19 @@ approvals were requested together; cloud setup remained unapplied when recorded.
 - Change: `api.unknown_outcome_run_replaceable`: an administrator may `reprocess` (Start new run) a run blocked `external_outcome_unknown` once it is cancelled and holds no live lease. The cancelled run is kept in `previous_runs` with its blocker and unknown spend; retry, resume and reconcile stay refused.
 - Recovery of #105526325: an administrator opens the record, Review details > Processing, "Start new run" with a reason. It starts paid model work, so it waits for the owner's own yes. Not confirmed here: whether the record holds human field locks or a reprocess hold, which still refuse a new run.
 - Learning: in this nested worktree, pytest imports the main checkout's `src` unless `PYTHONPATH=$PWD/src:$PWD/tests` and `--rootdir`/`-c` point at the worktree; an import error on the new name was the first sign.
+
+## 2026-11-30 - NVIDIA readers stage on again: Nemotron as reader C
+
+- Task: follow-up to the 2026-11-24 NVIDIA entries and the 2026-11-26 routes entry above. Branch `claude/nvidia-readers-on-again`.
+- Owner decision, typed in the session that restored reading, 2026-11-30, answering "Turn Nemotron back on as reader C now that it works on Baseten?": "Yes, turn it on". Stages: readers only, as the 2026-11-24 "Yes, readers only"; first pass and field research stay on GLM and DeepSeek.
+- Evidence before the change: a real production run on #CAP_06EF5FBD (2026-11-30, switch off) read every label with Qwen and Muse on DeepInfra and finished the first pass on Baseten and field research on DeepInfra; DeepInfra and Baseten each answered some calls with HTTP 429 that retries absorbed. A router probe on 2026-11-26 read one label image with Nemotron BF16 on Baseten.
+- Change: `SPECIMEN_NVIDIA_STAGES=readers` in the API (intake copies it) and worker env, the same change as PR #468; the runtime settings test pins it.
+- Not measured: Nemotron reader C on the units path against two readers since WP 2.6 (2026-11-15), where criterion 2 failed in repeat 2. Nemotron on Baseten adds load to a provider that already returns 429s for the first pass.
+
+## 2026-11-30 - NVIDIA logo as the reader mark for Nemotron readings
+
+- Task: the owner's typed request of 2026-12-01, "lol I meant look at their brand guidelines you will find the exact logo". Branch `claude/nvidia-reader-mark`.
+- Change: `ReaderBrand.nvidia` (`assets/reader-brands/nvidia.png`, 68 wide) matches recorded `NVIDIA-Nemotron-3.5-Super-VL` identifiers (BF16 and NVFP4) and nothing else from NVIDIA. The PNG is NVIDIA's unmodified horizontal SVG rendered by headless Chrome and cropped to the logo plus clear space of the wordmark's letter height; provenance, hashes and NVIDIA's binding rules are in `assets/reader-brands/README.md`.
+- Change: new `UiColor.markPlate` token in `specimen_ui`, white in both themes. The black wordmark may not be recoloured and needs 10:1 contrast, so `ReaderHeading` draws a plated mark on it in light and dark.
+- Validation: `flutter analyze` clean (app and specimen_ui); `flutter test` passed in the app (4119, 7 skipped) and in specimen_ui. No golden changed: the three-reader goldens use `nvidia/nemotron-nano-vl`, which has no mark.
+- Learning: NVIDIA's page gives no numeric minimum size and offers no reversed logo for dark backgrounds; a theme-independent light plate is the only compliant way to show it on the dark theme.

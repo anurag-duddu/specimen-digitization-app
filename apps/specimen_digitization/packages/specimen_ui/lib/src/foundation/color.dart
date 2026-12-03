@@ -356,6 +356,7 @@ class UiColor {
     required this.accent,
     required this.onAccent,
     required this.focusRing,
+    required this.markPlate,
     required this.status,
   });
 
@@ -408,6 +409,15 @@ class UiColor {
   /// part of this system and clears 3:1 on every surface and every field.
   final Color focusRing;
 
+  /// The plain light surface behind a third-party mark that is published only
+  /// for light backgrounds, in both modes.
+  ///
+  /// NVIDIA's logo usage page forbids recolouring the logo and asks for a
+  /// contrast of at least 10:1 against its background, so its black wordmark
+  /// cannot sit on the dark ground. The plate is white in both columns, which
+  /// keeps the mark identical in light and dark.
+  final Color markPlate;
+
   /// The status and evidence triples.
   final UiStatusColors status;
 
@@ -434,6 +444,7 @@ class UiColor {
     accent: AccentPalette.accent,
     onAccent: AccentPalette.onAccent,
     focusRing: GroundPalette.inkLight,
+    markPlate: GroundPalette.white,
     status: UiStatusColors.light,
   );
 
@@ -460,6 +471,7 @@ class UiColor {
     accent: AccentPalette.accent,
     onAccent: AccentPalette.onAccent,
     focusRing: GroundPalette.inkDark,
+    markPlate: GroundPalette.white,
     status: UiStatusColors.dark,
   );
 
