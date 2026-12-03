@@ -157,6 +157,13 @@ SHARED_FIELD_KEYS = frozenset({
     "country", "province_state", "county", "city", "precise_location",
     "date_visited_from", "date_visited_to", "collectors",
 })
+# Shared keys whose rules read one another (a place's parents, an end date
+# given from its start): a profile that carries one key of a group carries
+# the whole group.
+SHARED_FIELD_GROUPS = (
+    frozenset({"country", "province_state", "county", "city", "precise_location"}),
+    frozenset({"date_visited_from", "date_visited_to"}),
+)
 # Keys only the insect profile carries (domain.MANDATORY without the shared
 # ones). Their rules are written for an insect slide: the catalogue number's
 # form and its Parties IRN, a Habitat that reads a host, a taxon looked up
@@ -561,6 +568,8 @@ class CollectionProfile(FrozenRecord):
             )
         if len(set(self.not_on_label_fields)) != len(self.not_on_label_fields):
             raise ValueError("a field is named once")
+        if any(group & set(active) not in (group, frozenset()) for group in SHARED_FIELD_GROUPS):
+            raise ValueError("the place fields come together, and so do the two collecting dates")
 
 
 class ResolvedProfileRules(FrozenRecord):
