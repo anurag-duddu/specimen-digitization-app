@@ -71,6 +71,37 @@ def ready_keys(registry):
     return tuple(ready)
 
 
+def served_keys(keys, registry, deployed):
+    """Keep the ready keys whose profile the serving API already has.
+
+    The data release runs before the runtime release of the same commit, so the API still serves the previous
+    registry while this step runs. ``deployed`` is the published.json content of the commit the API reports.
+    A key counts only if that file maps it to the same profile id and version and carries an identical profile
+    entry; published versions cannot be replaced, so equal entries mean the API serves this exact profile.
+    """
+    mappings = deployed.get('mappings') if isinstance(deployed, dict) else None
+    entries = deployed.get('profiles') if isinstance(deployed, dict) else None
+    if not isinstance(mappings, list) or not isinstance(entries, list):
+        return ()
+    served = []
+    for key in keys:
+        profile = registry.resolve(key).profile
+        if profile is None:
+            continue
+        mapping = {'collection_id': key, 'profile_id': profile.id, 'profile_version': profile.version}
+        entry = [e for e in entries if isinstance(e, dict)
+                 and (e.get('id'), e.get('version')) == (profile.id, profile.version)]
+        if mappings.count(mapping) != 1 or len(entry) != 1:
+            continue
+        try:
+            same = type(profile).model_validate(entry[0]).model_dump(mode='json') == profile.model_dump(mode='json')
+        except ValueError:
+            same = False
+        if same:
+            served.append(key)
+    return tuple(served)
+
+
 def variables(owner_payload, intake_encoded, worker, prepared, keys):
     """Regenerate the artifact before trusting any private identity or hierarchy row."""
     keys = tuple(keys)

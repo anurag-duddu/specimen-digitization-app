@@ -4,6 +4,7 @@ from copy import deepcopy
 from dataclasses import replace
 import json
 import re
+import subprocess
 
 import pytest
 
@@ -77,6 +78,7 @@ def test_allowlist_names_only_existing_non_department_non_insects_nodes():
 
 def test_real_published_registry_is_not_ready_and_release_performs_no_io(monkeypatch, capsys):
     assert A.ready_keys(published_registry({}, environ={})) == ()
+    monkeypatch.setattr(D, 'deployed_profiles', lambda: pytest.fail('No network read before readiness'))
     class NoIO:
         def call(self, *_args, **_kwargs):
             pytest.fail('No private reads or writes before readiness')
@@ -192,7 +194,13 @@ def test_equal_memberships_are_retained_and_absent_memberships_alone_inserted(wh
     request = A.missing_request(scope, state)
     assert request['query'].count('collectionMember_insert') == 5
     assert f'insert0_{who}:' not in request['query']
-    assert f'm0_{who}: collectionMember' in request['query']
+    expected = A.wanted(who)
+    # The equal row keeps an equality guard, so a revocation after planning aborts every insert.
+    guard = (f'  m0_{who}: collectionMember(key: {{organizationId: $org, collectionId: $c0, uid: ${who}}})\n'
+             f'      @check(expr: "this.active == true && this.role == \'{expected["role"]}\' '
+             f'&& this.canViewSensitive == {str(expected["canViewSensitive"]).lower()}")')
+    assert request['query'].count(guard) == 1
+    assert request['query'].count('@check(expr: "this == null")') == 5
     assert A.missing_request(scope, live(scope, True)) is None
 
 
@@ -285,12 +293,115 @@ class Api:
         return {'data': {}}
 
 
+def content(candidate):
+    """A registry as its published.json would hold it."""
+    return {'version': candidate.version, 'nodes': [],
+            'profiles': [p.model_dump(mode='json') for p in candidate.profiles],
+            'mappings': [m.model_dump(mode='json') for m in candidate.mappings]}
+
+
 @pytest.fixture
 def ready(monkeypatch):
     def published(bindings, *, environ):
         assert bindings == {} and environ == {}
         return registry(A.ACCESS_KEYS[:2])
     monkeypatch.setattr(D, 'published_registry', published)
+    monkeypatch.setattr(D, 'deployed_profiles', lambda: content(registry(A.ACCESS_KEYS[:2])))
+
+
+def test_served_keys_need_the_identical_mapping_and_profile_in_the_serving_commit():
+    here = registry(A.ACCESS_KEYS[:3])
+    assert A.served_keys(A.ACCESS_KEYS[:3], here, content(here)) == A.ACCESS_KEYS[:3]
+    # The API still serves the previous commit, which lacks the third profile.
+    assert A.served_keys(A.ACCESS_KEYS[:3], here, content(registry(A.ACCESS_KEYS[:2]))) == A.ACCESS_KEYS[:2]
+    changed = content(here)
+    changed['profiles'][1]['harness_route'] = None
+    changed['profiles'][1]['institutional_policy_approved'] = False
+    assert A.served_keys(A.ACCESS_KEYS[:3], here, changed) == (A.ACCESS_KEYS[0], A.ACCESS_KEYS[2])
+    invalid = content(here)
+    invalid['profiles'][2]['processing'] = 'not a policy'
+    assert A.served_keys(A.ACCESS_KEYS[:3], here, invalid) == A.ACCESS_KEYS[:2]
+    remapped = content(here)
+    remapped['mappings'][1]['profile_version'] = '9.9.9'
+    assert A.served_keys(A.ACCESS_KEYS[:3], here, remapped) == (A.ACCESS_KEYS[0], A.ACCESS_KEYS[2])
+    for malformed in (None, [], {}, {'profiles': {}, 'mappings': []}, {'profiles': [], 'mappings': None}):
+        assert A.served_keys(A.ACCESS_KEYS[:3], here, malformed) == ()
+
+
+def test_profiles_not_yet_served_wait_without_private_reads(ready, monkeypatch, capsys):
+    monkeypatch.setattr(D, 'deployed_profiles', lambda: content(registry(A.ACCESS_KEYS[2:3])))
+    class NoIO:
+        def call(self, *_args, **_kwargs):
+            pytest.fail('No private reads or writes before the API serves the profile')
+    D.grant_collection_access(NoIO(), OWNER, ENCODED)
+    output = capsys.readouterr().out
+    assert 'waits until the API serves these profiles: ' + ', '.join(A.ACCESS_KEYS[:2]) in output
+    assert '::warning::' not in output
+
+
+def test_one_served_profile_is_granted_while_the_other_waits(ready, monkeypatch, capsys):
+    monkeypatch.setattr(D, 'deployed_profiles', lambda: content(registry(A.ACCESS_KEYS[:1])))
+    api = Api()
+    D.grant_collection_access(api, OWNER, ENCODED)
+    output = capsys.readouterr().out
+    assert len(api.writes) == 1 and 'waits until the API serves these profiles: ' + A.ACCESS_KEYS[1] in output
+    assert api.writes[0]['query'].count('collectionMember_insert') == 3
+    assert api.writes[0]['variables']['c0'] and 'c1' not in api.writes[0]['variables']
+
+
+@pytest.mark.parametrize('failure', [OSError('unreachable'), ValueError('unexpected API version'),
+                                     subprocess.CalledProcessError(128, 'git')])
+def test_unconfirmed_serving_profiles_warn_and_write_nothing(ready, monkeypatch, capsys, failure):
+    def deployed():
+        raise failure
+    monkeypatch.setattr(D, 'deployed_profiles', deployed)
+    class NoIO:
+        def call(self, *_args, **_kwargs):
+            pytest.fail('No private reads or writes when the serving profiles are unconfirmed')
+    D.grant_collection_access(NoIO(), OWNER, ENCODED)
+    output = capsys.readouterr().out
+    assert "::warning::bootstrap: the serving API's profiles are unconfirmed; collection access skipped: " \
+        + ', '.join(A.ACCESS_KEYS[:2]) in output
+    assert str(failure) not in output
+
+
+class Response:
+    def __init__(self, body):
+        self.body = body
+    def __enter__(self):
+        return self
+    def __exit__(self, *_):
+        return False
+    def read(self, limit):
+        return self.body[:limit]
+
+
+SHA = 'a' * 40
+
+
+def test_deployed_profiles_reads_the_served_commit_from_the_public_repository():
+    urls, commands = [], []
+    def open_url(url, timeout):
+        urls.append((url, timeout))
+        return Response(json.dumps({'source_sha': SHA, 'mode': 'production'}).encode())
+    def run(command, **kwargs):
+        commands.append(command)
+        assert kwargs['check'] and kwargs['capture_output'] and kwargs['timeout']
+        return subprocess.CompletedProcess(command, 0, stdout=b'{"mappings": [], "profiles": []}')
+    assert D.deployed_profiles(open_url, run) == {'mappings': [], 'profiles': []}
+    assert urls == [('https://specimen-api-716045864126.us-east4.run.app/version', 30)]
+    assert commands[0][-6:] == ['fetch', '--quiet', '--no-tags', '--depth=1', 'origin', SHA]
+    assert commands[1][-2:] == ['show', f'{SHA}:{D.PUBLISHED_PATH}']
+    assert (D.ROOT / D.PUBLISHED_PATH).is_file()
+
+
+@pytest.mark.parametrize('version', [{'source_sha': SHA, 'mode': 'development'}, {'source_sha': 'HEAD', 'mode': 'production'},
+                                     {'source_sha': SHA.upper(), 'mode': 'production'}, {'mode': 'production'}])
+def test_deployed_profiles_refuses_an_unexpected_version(version):
+    def run(*_args, **_kwargs):
+        pytest.fail('No git call for an unexpected version')
+    with pytest.raises((ValueError, KeyError)):
+        D.deployed_profiles(lambda *_a, **_k: Response(json.dumps(version).encode()), run)
 
 
 def test_rerun_writes_nothing_and_success_logs_only_counts_and_keys(ready, capsys):

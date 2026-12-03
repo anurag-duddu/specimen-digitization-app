@@ -98,3 +98,53 @@ def test_real_precondition_race_rolls_back_every_other_insert(lab):
     assert before['m1_worker'] == A.OPERATOR
     assert all(before[f'm{i}_{who}'] is None for i in range(2) for who in scope.identities
                if (i, who) != (1, 'worker'))
+
+
+def test_real_later_insert_failure_rolls_back_earlier_inserts(lab):
+    """Prove @transaction itself: every precondition passes, earlier inserts run, then the last one fails."""
+    scope, raw, read = lab
+    request = A.missing_request(scope, read())
+    guard = ('  m1_worker: collectionMember(key: {organizationId: $org, collectionId: $c1, uid: $worker})\n'
+             '      @check(expr: "this == null")')
+    assert request['query'].count(guard) == 1
+    # Drop only the last row's guard, so the redacted query passes and the failure comes from the last insert.
+    tampered = dict(request, query=request['query'].replace(
+        guard, '  m1_worker: collectionMember(key: {organizationId: $org, collectionId: $c1, uid: $worker})'))
+    assert tampered['query'].index('insert1_worker:') > tampered['query'].index('insert0_owner:')
+    race = '''mutation Race($org: UUID!, $c1: UUID!, $worker: String!) {
+      collectionMember_insert(data: {organizationId: $org, collectionId: $c1, uid: $worker,
+        active: true, role: "operator", canViewSensitive: false})
+    }'''
+    used = set(re.findall(r'\$(\w+)', race))
+    assert not raw(race, {key: value for key, value in scope.values.items() if key in used}).get('errors')
+    before = deepcopy(read())
+    result = raw(**tampered)
+    assert result.get('errors'), result
+    assert read() == before
+    assert all(before[f'm{i}_{who}'] is None for i in range(2) for who in scope.identities
+               if (i, who) != (1, 'worker'))
+
+
+def test_real_revocation_of_a_matching_row_aborts_every_grant(lab):
+    scope, raw, read = lab
+    seed = '''mutation Seed($org: UUID!, $c0: UUID!, $owner: String!) {
+      collectionMember_insert(data: {organizationId: $org, collectionId: $c0, uid: $owner,
+        active: true, role: "admin", canViewSensitive: true})
+    }'''
+    pick = lambda text: {key: value for key, value in scope.values.items() if key in set(re.findall(r'\$(\w+)', text))}
+    assert not raw(seed, pick(seed)).get('errors')
+    planned = read()
+    assert planned['m0_owner'] == A.ADMIN
+    request = A.missing_request(scope, planned)
+    assert 'insert0_owner:' not in request['query'] and 'insert1_owner:' in request['query']
+    # An administrator revokes the matching row after planning.
+    revoke = '''mutation Revoke($org: UUID!, $c0: UUID!, $owner: String!) {
+      collectionMember_update(key: {organizationId: $org, collectionId: $c0, uid: $owner}, data: {active: false})
+    }'''
+    assert not raw(revoke, pick(revoke)).get('errors')
+    before = deepcopy(read())
+    assert before['m0_owner']['active'] is False
+    result = raw(**request)
+    assert result.get('errors'), result
+    assert read() == before
+    assert all(before[f'm{i}_{who}'] is None for i in range(2) for who in scope.identities if (i, who) != (0, 'owner'))

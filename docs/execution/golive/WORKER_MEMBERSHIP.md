@@ -159,7 +159,8 @@ This authorizes the further collections named in
 `scripts/release/collection_access.py` by `ACCESS_KEYS` for the same processing
 worker and the owner's administrator sign-ins. The protected data release
 waits for each published processing profile, its harness route or approved
-institutional policy, and its shared Insects program allowance. It validates
+institutional policy, and its shared Insects program allowance, and until the
+API serves that profile. It validates
 the bootstrap hierarchy and mirrors exact active Insects memberships. The
 optional second sign-in also needs active organization membership and the
 owner's exact Insects admin/sensitive row. The worker remains an operator

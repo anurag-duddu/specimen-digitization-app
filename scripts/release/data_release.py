@@ -28,6 +28,7 @@ import schema_gate  # noqa: E402
 import intake_e2e_bootstrap as intake_e2e  # noqa: E402
 import owner_collection_access as owner_access  # noqa: E402
 import collection_access  # noqa: E402
+import runtime_settings  # noqa: E402
 from specimen_digitization.application.collection_profiles import published_registry  # noqa: E402
 
 PROJECT, REGION = "specimen-digitization", "us-east4"
@@ -489,6 +490,27 @@ def restore_owner_collection_access(api, owner, encoded, owner_encoded):
         raise Failure(f"bootstrap: {error}") from None
 
 
+API_VERSION_URL = f"https://specimen-api-{runtime_settings.PROJECT_NUMBER}.{REGION}.run.app/version"
+PUBLISHED_PATH = "src/specimen_digitization/application/profiles/published.json"
+
+
+def deployed_profiles(open_url=None, run=subprocess.run):
+    """The published profiles of the commit the public API reports it serves (public reads only)."""
+    from urllib.request import urlopen
+
+    with (open_url or urlopen)(API_VERSION_URL, timeout=30) as response:
+        version = json.loads(response.read(4097)[:4096])
+    sha = version["source_sha"]
+    if version.get("mode") != "production" or not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{40}", sha):
+        raise ValueError("unexpected API version")
+    # The repository is public: fetching one commit needs no credential, and git checks the content by its id.
+    run(["git", "-C", str(ROOT), "fetch", "--quiet", "--no-tags", "--depth=1", "origin", sha],
+        check=True, capture_output=True, timeout=180)
+    shown = run(["git", "-C", str(ROOT), "show", f"{sha}:{PUBLISHED_PATH}"],
+                check=True, capture_output=True, timeout=60)
+    return json.loads(shown.stdout)
+
+
 def grant_collection_access(api, owner_payload, intake_encoded):
     """Extend only ready allow-listed scopes, after all existing bootstrap steps."""
     keys = collection_access.ACCESS_KEYS
@@ -500,6 +522,18 @@ def grant_collection_access(api, owner_payload, intake_encoded):
         if not ready:
             return
         keys = ready
+        try:
+            deployed = deployed_profiles()
+        except Exception:
+            return say("::warning::bootstrap: the serving API's profiles are unconfirmed; collection access skipped: "
+                       + ", ".join(keys))
+        served = collection_access.served_keys(ready, published_registry({}, environ={}), deployed)
+        waiting = tuple(key for key in ready if key not in served)
+        if waiting:
+            say("bootstrap: collection access waits until the API serves these profiles: " + ", ".join(waiting))
+        if not served:
+            return
+        keys = ready = served
         worker = base64.b64decode(api.call("GET", WORKER_UID_URL, private=True)["payload"]["data"]).decode().strip()
         access = collection_access.variables(owner_payload, intake_encoded, worker, reviewed.B._prepared, ready)
         state = graphql(api, "executeGraphqlRead", collection_access.read_request(access), "the collection access read")

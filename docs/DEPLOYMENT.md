@@ -1100,6 +1100,14 @@ script refuses to run outside GitHub Actions.
    - The final bounded collection-access step uses `collection_access.ACCESS_KEYS`.
      A key waits for a selected published profile with processing, a harness
      route or approved institutional policy. Its program allowance must name Insects.
+     It also waits until the API serves that profile. This data release runs
+     before the runtime release of the same commit, so the step reads the
+     public `/version`, fetches that commit's `published.json` from the public
+     repository, and grants only keys whose mapping and profile entry are
+     identical there. A new collection is therefore granted by the first data
+     release after its runtime release. If `/version` or the fetch fails, the
+     step warns and writes nothing. Rolling the API back past a granted
+     profile brings back the session blocker until the profile is redeployed.
      It mirrors the original owner's live Insects admin/sensitive grant and
      the worker's operator/non-sensitive grant. An optional intake tester is
      included only in the same scope with active organization membership and
@@ -1234,7 +1242,7 @@ prints the completion line and succeeds.
   Retain it until readback succeeds so an incomplete release can be retried.
 - The bounded collection-access step needs no new secret. It runs after the
   existing bootstrap steps only when the bootstrap artifact is present and
-  allow-listed profiles are ready. It revalidates the artifact against the tree,
+  allow-listed profiles are ready and already served by the API. It revalidates the artifact against the tree,
   derives the original owner there and the optional second sign-in from the
   intake artifact, and checks their active organization and exact Insects
   memberships alongside the existing worker. Conflicts warn without changing
