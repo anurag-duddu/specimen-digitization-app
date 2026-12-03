@@ -72,32 +72,22 @@ def ready_keys(registry):
 
 
 def served_keys(keys, registry, deployed):
-    """Keep the ready keys whose profile the serving API already has.
+    """Keep the ready keys whose profile the serving API already resolves.
 
     The data release runs before the runtime release of the same commit, so the API still serves the previous
     registry while this step runs. ``deployed`` is the published.json content of the commit the API reports.
-    A key counts only if that file maps it to the same profile id and version and carries an identical profile
-    entry; published versions cannot be replaced, so equal entries mean the API serves this exact profile.
+    It is loaded and resolved exactly as the API resolves it (an ambiguous or missing mapping selects nothing),
+    and a key counts only when both registries select an identical profile.
     """
-    mappings = deployed.get('mappings') if isinstance(deployed, dict) else None
-    entries = deployed.get('profiles') if isinstance(deployed, dict) else None
-    if not isinstance(mappings, list) or not isinstance(entries, list):
+    try:
+        serving = type(registry).model_validate(deployed)
+    except (ValueError, TypeError):
         return ()
     served = []
     for key in keys:
-        profile = registry.resolve(key).profile
-        if profile is None:
-            continue
-        mapping = {'collection_id': key, 'profile_id': profile.id, 'profile_version': profile.version}
-        entry = [e for e in entries if isinstance(e, dict)
-                 and (e.get('id'), e.get('version')) == (profile.id, profile.version)]
-        if mappings.count(mapping) != 1 or len(entry) != 1:
-            continue
-        try:
-            same = type(profile).model_validate(entry[0]).model_dump(mode='json') == profile.model_dump(mode='json')
-        except ValueError:
-            same = False
-        if same:
+        here, there = registry.resolve(key), serving.resolve(key)
+        if (here.status == there.status == 'selected' and here.profile is not None and there.profile is not None
+                and here.profile.model_dump(mode='json') == there.profile.model_dump(mode='json')):
             served.append(key)
     return tuple(served)
 

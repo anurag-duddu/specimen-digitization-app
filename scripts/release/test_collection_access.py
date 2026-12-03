@@ -295,7 +295,7 @@ class Api:
 
 def content(candidate):
     """A registry as its published.json would hold it."""
-    return {'version': candidate.version, 'nodes': [],
+    return {'version': candidate.version, 'nodes': [n.model_dump(mode='json') for n in candidate.nodes],
             'profiles': [p.model_dump(mode='json') for p in candidate.profiles],
             'mappings': [m.model_dump(mode='json') for m in candidate.mappings]}
 
@@ -320,12 +320,26 @@ def test_served_keys_need_the_identical_mapping_and_profile_in_the_serving_commi
     assert A.served_keys(A.ACCESS_KEYS[:3], here, changed) == (A.ACCESS_KEYS[0], A.ACCESS_KEYS[2])
     invalid = content(here)
     invalid['profiles'][2]['processing'] = 'not a policy'
-    assert A.served_keys(A.ACCESS_KEYS[:3], here, invalid) == A.ACCESS_KEYS[:2]
+    # One invalid entry makes the whole serving registry unreadable, so nothing counts as served.
+    assert A.served_keys(A.ACCESS_KEYS[:3], here, invalid) == ()
     remapped = content(here)
     remapped['mappings'][1]['profile_version'] = '9.9.9'
     assert A.served_keys(A.ACCESS_KEYS[:3], here, remapped) == (A.ACCESS_KEYS[0], A.ACCESS_KEYS[2])
     for malformed in (None, [], {}, {'profiles': {}, 'mappings': []}, {'profiles': [], 'mappings': None}):
         assert A.served_keys(A.ACCESS_KEYS[:3], here, malformed) == ()
+
+
+def test_an_ambiguous_mapping_in_the_serving_commit_is_not_served():
+    """The API refuses a collection with two mappings, even when one of them names this exact profile."""
+    here = registry(A.ACCESS_KEYS[:2])
+    first = here.profiles[0]
+    second = first.model_copy(update={'version': first.version + '-next'})
+    serving = here.model_copy(update={
+        'profiles': here.profiles + (second,),
+        'mappings': here.mappings + (ProfileMapping(collection_id=first.collection_id, profile_id=second.id,
+                                                    profile_version=second.version),)})
+    assert serving.resolve(A.ACCESS_KEYS[0]).reason == 'ambiguous_mapping'
+    assert A.served_keys(A.ACCESS_KEYS[:2], here, content(serving)) == A.ACCESS_KEYS[1:2]
 
 
 def test_profiles_not_yet_served_wait_without_private_reads(ready, monkeypatch, capsys):
@@ -350,7 +364,7 @@ def test_one_served_profile_is_granted_while_the_other_waits(ready, monkeypatch,
 
 
 @pytest.mark.parametrize('failure', [OSError('unreachable'), ValueError('unexpected API version'),
-                                     subprocess.CalledProcessError(128, 'git')])
+                                     subprocess.CalledProcessError(128, 'git'), subprocess.TimeoutExpired('curl', 45)])
 def test_unconfirmed_serving_profiles_warn_and_write_nothing(ready, monkeypatch, capsys, failure):
     def deployed():
         raise failure
@@ -365,43 +379,65 @@ def test_unconfirmed_serving_profiles_warn_and_write_nothing(ready, monkeypatch,
     assert str(failure) not in output
 
 
-class Response:
-    def __init__(self, body):
-        self.body = body
-    def __enter__(self):
-        return self
-    def __exit__(self, *_):
-        return False
-    def read(self, limit):
-        return self.body[:limit]
-
-
 SHA = 'a' * 40
 
 
-def test_deployed_profiles_reads_the_served_commit_from_the_public_repository():
-    urls, commands = [], []
-    def open_url(url, timeout):
-        urls.append((url, timeout))
-        return Response(json.dumps({'source_sha': SHA, 'mode': 'production'}).encode())
+def answers(version, published=b'{"mappings": [], "profiles": []}'):
+    commands = []
+
     def run(command, **kwargs):
-        commands.append(command)
+        commands.append((command, kwargs))
         assert kwargs['check'] and kwargs['capture_output'] and kwargs['timeout']
-        return subprocess.CompletedProcess(command, 0, stdout=b'{"mappings": [], "profiles": []}')
-    assert D.deployed_profiles(open_url, run) == {'mappings': [], 'profiles': []}
-    assert urls == [('https://specimen-api-716045864126.us-east4.run.app/version', 30)]
-    assert commands[0][-6:] == ['fetch', '--quiet', '--no-tags', '--depth=1', 'origin', SHA]
-    assert commands[1][-2:] == ['show', f'{SHA}:{D.PUBLISHED_PATH}']
+        out = json.dumps(version).encode() if command[0] == 'curl' else published
+        return subprocess.CompletedProcess(command, 0, stdout=out)
+    return run, commands
+
+
+def test_deployed_profiles_reads_the_served_commit_from_the_public_repository():
+    run, commands = answers({'source_sha': SHA, 'mode': 'production'})
+    assert D.deployed_profiles(run) == {'mappings': [], 'profiles': []}
+    (curl, curl_kwargs), (fetch, _), (show, _) = commands
+    assert curl[0] == 'curl' and curl[-1] == 'https://specimen-api-716045864126.us-east4.run.app/version'
+    # One bound for the whole exchange, no redirects, https only, a small body.
+    for flag, value in (('--max-time', '30'), ('--max-redirs', '0'), ('--proto', '=https'), ('--max-filesize', '4096')):
+        assert curl[curl.index(flag) + 1] == value
+    assert '--location' not in curl and '-L' not in curl and '--fail' in curl
+    assert curl_kwargs['timeout'] == D.VERSION_DEADLINE_SECONDS
+    assert fetch[-6:] == ['fetch', '--quiet', '--no-tags', '--depth=1', 'origin', SHA]
+    assert show[-2:] == ['show', f'{SHA}:{D.PUBLISHED_PATH}']
     assert (D.ROOT / D.PUBLISHED_PATH).is_file()
+
+
+def test_a_trickled_version_answer_is_cut_off_by_the_overall_deadline(monkeypatch):
+    """A real child that keeps sending a byte at a time is killed at the deadline."""
+    import sys
+    import time
+    monkeypatch.setattr(D, 'VERSION_DEADLINE_SECONDS', 1)
+    trickle = 'import sys, time\nwhile True:\n    sys.stdout.write("{"); sys.stdout.flush(); time.sleep(0.1)'
+
+    def run(command, **kwargs):
+        assert command[0] == 'curl'
+        return subprocess.run([sys.executable, '-c', trickle], **kwargs)
+    started = time.monotonic()
+    with pytest.raises(subprocess.TimeoutExpired):
+        D.deployed_profiles(run)
+    assert time.monotonic() - started < 10
+
+
+def test_an_oversized_version_answer_is_refused():
+    run, commands = answers({'source_sha': SHA, 'mode': 'production', 'padding': 'x' * 5000})
+    with pytest.raises(ValueError):
+        D.deployed_profiles(run)
+    assert [command[0] for command, _ in commands] == ['curl']
 
 
 @pytest.mark.parametrize('version', [{'source_sha': SHA, 'mode': 'development'}, {'source_sha': 'HEAD', 'mode': 'production'},
                                      {'source_sha': SHA.upper(), 'mode': 'production'}, {'mode': 'production'}])
 def test_deployed_profiles_refuses_an_unexpected_version(version):
-    def run(*_args, **_kwargs):
-        pytest.fail('No git call for an unexpected version')
+    run, commands = answers(version)
     with pytest.raises((ValueError, KeyError)):
-        D.deployed_profiles(lambda *_a, **_k: Response(json.dumps(version).encode()), run)
+        D.deployed_profiles(run)
+    assert [command[0] for command, _ in commands] == ['curl']  # No git call for an unexpected version.
 
 
 def test_rerun_writes_nothing_and_success_logs_only_counts_and_keys(ready, capsys):

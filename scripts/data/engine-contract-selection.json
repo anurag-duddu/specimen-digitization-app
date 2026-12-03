@@ -12,7 +12,9 @@
     "tests/engine_sqlconnect_authorization_contract.py::test_v3_failed_write_rolls_back_snapshot_receipt_audit_outbox",
     "tests/engine_sqlconnect_authorization_contract.py::test_v3_revocation_blocks_read_write",
     "scripts/release/test_collection_access_engine.py::test_real_grant_exact_rows_and_idempotent_rerun",
-    "scripts/release/test_collection_access_engine.py::test_real_precondition_race_rolls_back_every_other_insert"
+    "scripts/release/test_collection_access_engine.py::test_real_precondition_race_rolls_back_every_other_insert",
+    "scripts/release/test_collection_access_engine.py::test_real_later_insert_failure_rolls_back_earlier_inserts",
+    "scripts/release/test_collection_access_engine.py::test_real_revocation_of_a_matching_row_aborts_every_grant"
   ],
   "connector_groups": [
     "connector.01",
@@ -165,5 +167,5 @@
     "tests/test_active_graph.py::test_multilabel_graph_beyond_old_cap_restarts_and_preserves_hash_history[sql]",
     "tests/test_model_runtime.py::test_hard_model_factories_independent_observations_extraction_and_restart[sql]"
   ],
-  "scope_note": "The original nine mandatory nodes are preserved. Two additive collection-access transaction nodes prove exact grants and rollback on a precondition race; 17 further opt-in SQL Connect nodes remain residual coverage. No existing default node or assertion is removed or newly skipped."
+  "scope_note": "The original nine mandatory nodes are preserved. Four additive collection-access transaction nodes prove exact grants, abort on a precondition race, rollback of earlier inserts when a later insert fails, and abort when a matching row is revoked after planning; 17 further opt-in SQL Connect nodes remain residual coverage. No existing default node or assertion is removed or newly skipped."
 }

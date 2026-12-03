@@ -494,12 +494,21 @@ API_VERSION_URL = f"https://specimen-api-{runtime_settings.PROJECT_NUMBER}.{REGI
 PUBLISHED_PATH = "src/specimen_digitization/application/profiles/published.json"
 
 
-def deployed_profiles(open_url=None, run=subprocess.run):
-    """The published profiles of the commit the public API reports it serves (public reads only)."""
-    from urllib.request import urlopen
+VERSION_DEADLINE_SECONDS = 45
 
-    with (open_url or urlopen)(API_VERSION_URL, timeout=30) as response:
-        version = json.loads(response.read(4097)[:4096])
+
+def deployed_profiles(run=subprocess.run):
+    """The published profiles of the commit the public API reports it serves (public reads only).
+
+    curl bounds the whole exchange (connection, headers and body) and follows no redirect; each subprocess
+    timeout is a second, outer bound, so a trickled answer cannot hold the release open.
+    """
+    answer = run(["curl", "--silent", "--show-error", "--fail", "--proto", "=https", "--max-redirs", "0",
+                  "--max-time", "30", "--max-filesize", "4096", API_VERSION_URL],
+                 check=True, capture_output=True, timeout=VERSION_DEADLINE_SECONDS)
+    if len(answer.stdout) > 4096:
+        raise ValueError("unexpected API version")
+    version = json.loads(answer.stdout)
     sha = version["source_sha"]
     if version.get("mode") != "production" or not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise ValueError("unexpected API version")

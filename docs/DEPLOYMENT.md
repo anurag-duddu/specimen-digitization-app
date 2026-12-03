@@ -219,10 +219,10 @@ It is a dependency of the existing `Python tests` aggregate in both full and
 dormant focused scopes; it adds no required check context. Hosting still needs
 exactly `repository-checks`, `python`, `flutter` and `mobile`.
 
-The tier records the eleven Python calls, 19 connector group IDs, 13 Storage
+The tier records the thirteen Python calls, 19 connector group IDs, 13 Storage
 assertion IDs and complete SQL/Storage lifecycle in
 `scripts/data/engine-contract-selection.json`. The three existing opt-in SQL
-calls remain separately accounted for in default shard discovery. Two added
+calls remain separately accounted for in default shard discovery. Four added
 collection-access calls prove exact grants and transaction rollback. The other
 17 opt-in SQL calls are explicitly catalogued residual coverage. This tier
 does not establish comprehensive projection coverage or cloud parity.
@@ -1102,11 +1102,12 @@ script refuses to run outside GitHub Actions.
      route or approved institutional policy. Its program allowance must name Insects.
      It also waits until the API serves that profile. This data release runs
      before the runtime release of the same commit, so the step reads the
-     public `/version`, fetches that commit's `published.json` from the public
-     repository, and grants only keys whose mapping and profile entry are
-     identical there. A new collection is therefore granted by the first data
-     release after its runtime release. If `/version` or the fetch fails, the
-     step warns and writes nothing. Rolling the API back past a granted
+     public `/version` (curl, 30 s for the whole answer, no redirects), fetches
+     that commit's `published.json` from the public repository, resolves it as
+     the API does, and grants only keys for which it selects the identical
+     profile. A new collection is therefore granted by the first data release
+     after its runtime release. If `/version` or the fetch fails, the step warns
+     and writes nothing. Rolling the API back past a granted
      profile brings back the session blocker until the profile is redeployed.
      It mirrors the original owner's live Insects admin/sensitive grant and
      the worker's operator/non-sensitive grant. An optional intake tester is
