@@ -1,0 +1,12 @@
+{
+ "name": "jefferson",
+ "method": "GET",
+ "url": "https://ngmdb.usgs.gov/connect/apiv1/geolex/units/?units_in=Jefferson&format=json",
+ "form": null,
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":8979,\"unit_name\":\"Jefferson\",\"age_description\":[\"Middle to Late Devonian*\"],\"usages\":[{\"usage\":\"Jefferson Formation\",\"states\":[\"ID\",\"MT\",\"UT\",\"WY\"]},{\"usage\":\"Jefferson Dolomite\",\"states\":[\"ID\",\"MT\",\"UT\",\"WY\"]},{\"usage\":\"Jefferson Dolostone\",\"states\":[\"ID\",\"MT\",\"UT\",\"WY\"]},{\"usage\":\"Jefferson Limestone\",\"states\":[\"ID\",\"MT\",\"UT\",\"WY\"]},{\"usage\":\"Jefferson Group (subsurface of MT*,ND*,SD*,WY*)\",\"states\":[]}],\"nomenclature_remarks\":[],\"url\":\"https://ngmdb.usgs.gov/Geolex/Units/Jefferson_8979.html\",\"details\":\"https://ngmdb.usgs.gov/connect/apiv1/geolex/units/8979/?format=json\"}]}",
+ "recorded": "2026-12-03T23:08:01Z"
+}
