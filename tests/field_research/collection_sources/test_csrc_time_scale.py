@@ -244,7 +244,12 @@ def test_gsa_hierarchy_and_consecutive_ages_have_no_gaps_or_overlaps():
             assert older["top_ma"] == younger["base_ma"], (younger["name"], older["name"])
     # The footnote resolves the graphic's grouped Calabrian cell and rounded 0.012.
     assert (by_name["Calabrian"]["base_ma"], by_name["Calabrian"]["top_ma"]) == (1.8, .774)
-    assert (by_name["Late"]["base_ma"], by_name["Late"]["top_ma"]) == (.129, .0117)
+    # GSA prints this age as "Late" under the Pleistocene; the row carries that context.
+    late = by_name["Late Pleistocene"]
+    assert (late["id"], late["parent"], late["base_ma"], late["top_ma"]) == (
+        "gsa-v6.0/late-pleistocene", "Pleistocene", .129, .0117,
+    )
+    assert not any(row["name"].casefold() in {"early", "middle", "late", "lower", "upper"} for row in DATA["intervals"])
     assert (by_name["Holocene"]["base_ma"], by_name["Pleistocene"]["top_ma"]) == (.0117, .0117)
     assert {row["name"] for row in GSA if row["parent"] == "Holocene"} == {
         "Greenlandian", "Northgrippian", "Meghalayan",
@@ -354,5 +359,15 @@ def test_gsa_cross_check_against_recorded_macrostrat():
             differences.add(row["name"])
         else:
             assert all(abs(left - right) <= .5 for left, right in zip(ages, comparison)), row["name"]
-    assert len(checked) == 162
+    assert len(checked) == 163
     assert differences == set(MACROSTRAT_DIFFERENCES)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("query", ["Late", "Early", "Middle", "Upper", "Lower"])
+async def test_a_bare_qualifier_decides_no_interval(query):
+    """A label's "Late" alone names no period; it must not settle as the Late Pleistocene."""
+    replay = csrc_replay.Replay()
+    outcome = await time_scale.lookup(query, replay)
+    assert outcome.status is LookupStatus.NO_MATCH and outcome.candidates == ()
+    assert replay.urls == []

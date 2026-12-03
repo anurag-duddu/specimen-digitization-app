@@ -218,8 +218,8 @@
   },
   {
    "base_ma": 0.129,
-   "id": "gsa-v6.0/late",
-   "name": "Late",
+   "id": "gsa-v6.0/late-pleistocene",
+   "name": "Late Pleistocene",
    "origin": "gsa-v6.0",
    "parent": "Pleistocene",
    "rank": "age",

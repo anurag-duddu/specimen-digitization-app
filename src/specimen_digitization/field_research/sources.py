@@ -1229,8 +1229,11 @@ class ApprovedSources:
         """One collection source's lookup: its adapter builds the requests and reads
         the answers (collection_sources.base); this sends them under the source's
         policy (_response: its allow-list, 15 s, ATTEMPTS with backoff, no redirect,
-        every 200 body stored once), and keeps one record naming every exchange, or
-        for a bundled table its version and the rows matched, as the evidence.
+        every 200 body stored once), and keeps one record naming every request it
+        sent and the final answer to each, or for a bundled table its version and the
+        rows matched, as the evidence. As for the insect sources, an attempt retried
+        after a timeout, a 429 or a server error is not an exchange of its own: the
+        record names the request once, with the answer it finally read.
 
         A refusal (401, 403), a redirect or any other status outside
         collection_sources.ANSWER_CODES ends the lookup with no evidence, as

@@ -166,7 +166,7 @@ COLLECTION_SOURCE_READINESS = {
     "time_scale": {
         "qualification_state": "searched",
         "qualification_receipt": _ORIGIN + "#COLLECTION_SOURCE_READINESS.time_scale",
-        "schema_digest": "04b650c215d8dd7ce06d522073a958673291a43b3086fdf82f497a299783337d",  # pragma: allowlist secret
+        "schema_digest": "1e0b730035d10f26a331bd28e902c2b683422d0bbfdd5307e846675f25209436",  # pragma: allowlist secret
         "source_release": "time-scale-2026-12-03",
     },
 }

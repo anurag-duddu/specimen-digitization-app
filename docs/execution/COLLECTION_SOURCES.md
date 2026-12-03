@@ -56,7 +56,7 @@ What each one does with a label's value:
   epochs, and nothing else is matched loosely. It is the only source that sends no request: its
   readiness row pins the table's SHA-256, so a changed table is not ready until that row changes
   with it. The transcription is checked against the GeoWhen original line by line, and against a
-  recording of Macrostrat's international intervals for all 162 names they share.
+  recording of Macrostrat's international intervals for all 163 names they share.
 - PBDB and fossiilid.info take a genus or a species. When a species is absent, one more request
   asks for its genus. A genus found comes back as a fallback, its detail starting `FALLBACK`, and
   the answer stays not found.
@@ -84,8 +84,10 @@ separate from `SOURCE_READINESS`, which the committed pins read.
 allow-list, a 15 s bound and three attempts with backoff, and never follows a redirect. Each
 network source has its own pacer, at most one request a second for the process
 (`COLLECTION_PACER`), apart from GEOLocate's. Every 200 body is stored once. One stored record
-names every exchange of the lookup, with its URL, HTTP status, stored body and SHA-256, and that
-record is the answer's evidence. For the bundled time scale, the record holds the table's version,
+names every request the lookup sent and the final answer to each, with its URL, HTTP status,
+stored body and SHA-256, and that record is the answer's evidence. As for the insect sources, an
+attempt retried after a timeout, a rate limit or a server error is not recorded on its own: the
+request appears once, with the answer finally read. For the bundled time scale, the record holds the table's version,
 its SHA-256 and the rows matched.
 
 The answer's status is one of:
