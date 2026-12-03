@@ -1396,6 +1396,11 @@ def pinned_prompt(run, name: PromptName) -> dict:
     """The prompt `name` as a run pins it (run.dependencies["prompts"]): resolved for the run's
     profile (prompts.resolve_prompt), with the ontology's rules for its model where it is a
     reader's or the organiser's (prompts.with_rules)."""
+    from ..prompts import declared_prompt
+    from .reading_units import declared_profile_for_run
+
+    if profile := declared_profile_for_run(run):
+        return declared_prompt(name, profile).model_dump(mode="json")
     inputs = CollectionPromptInputs(
         collection_profile_id=run.profile.id,
         collection_name="Insects",

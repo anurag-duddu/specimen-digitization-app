@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import os
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
 import logfire
 from pydantic import BaseModel, ConfigDict, Field
+
+if TYPE_CHECKING:
+    from .application.collection_profiles import CollectionProfile
 
 
 class PromptName(StrEnum):
@@ -174,6 +178,102 @@ def units_ontology() -> str:
     from .ontology import render, render_instructions
 
     return render(brief=True) + "\n" + render_instructions("first_pass")
+
+
+def _declared_extraction(profile: CollectionProfile) -> str:
+    """The organiser's general evidence rules, limited to the declared field schema."""
+    keys = {field.key for field in profile.fields}
+    kinds = ["an identifier under the identifier field the profile defines"]
+    if any(field.kind == "text" for field in profile.fields):
+        kinds.append("the label's wording under the text field's printed heading")
+    place_levels = {
+        "country": "a country is a nation",
+        "province_state": "a province_state is a first-level unit such as a state, province or department",
+        "county": "a county is a second-level unit such as a county or district",
+        "city": "a city is an inhabited place",
+    }
+    if keys & {*place_levels, "precise_location"}:
+        kinds.append("a place name under a place field")
+    if "collectors" in keys:
+        kinds.append("a person's name under collectors")
+    if keys & {"date_visited_from", "date_visited_to"}:
+        kinds.append("a date under a date field")
+    field_advice = "  Put text only under the kind of field it is: " + "; ".join(kinds)
+    field_advice += "; a code, number or mark that is none of these under none.\n"
+    levels = [description for key, description in place_levels.items() if key in keys]
+    if levels:
+        field_advice += "  For places, keep the administrative level: " + "; ".join(levels) + ".\n"
+    if {"country", "province_state"} <= keys:
+        field_advice += "  Do not shift a state into country just because the label omits the country.\n"
+    # Keep the shared candidate, reading and quote contract word for word.
+    typed = _STRUCTURED_EXTRACTION_DEFAULT.index("Put text only under")
+    each = _STRUCTURED_EXTRACTION_DEFAULT.index("- Where a field is stated")
+    special = _STRUCTURED_EXTRACTION_DEFAULT.index("- An elevation literal")
+    return (
+        _STRUCTURED_EXTRACTION_DEFAULT[:typed]
+        + field_advice.lstrip()
+        + _STRUCTURED_EXTRACTION_DEFAULT[each:special]
+        + "- A text field's literal is the label's wording under its heading, exactly as written.\n"
+        + "- Never infer a value from the place or what you know of the specimen, and never invent\n"
+        + "  a value for any field. Every value needs a quote.\n"
+        + "Return the requested structured output."
+    )
+
+
+def declared_prompt(name: PromptName, profile: CollectionProfile) -> ResolvedPrompt:
+    """Build a prompt wholly from a profile's declared schema, without a managed variable."""
+    from .ontology import render_instructions, render_profile
+
+    if not profile.declares_fields:
+        raise ValueError("a declared prompt needs a profile that declares its fields")
+    keys = tuple(field.key for field in profile.fields)
+    models = {
+        PromptName.LITERAL_TRANSCRIPTION: "reader",
+        PromptName.STRUCTURED_EXTRACTION: "organiser",
+        PromptName.FIRST_PASS_UNITS: "first_pass",
+    }
+    if name is PromptName.LITERAL_TRANSCRIPTION:
+        text = _LITERAL_TRANSCRIPTION_DEFAULT.replace(
+            "dates, names, taxonomy, geography, elevations, or collection codes",
+            "dates, names, geography, or collection codes",
+        )
+    elif name is PromptName.STRUCTURED_EXTRACTION:
+        text = _declared_extraction(profile)
+    elif name is PromptName.FIRST_PASS_UNITS:
+        text = _FIRST_PASS_UNITS_DEFAULT.replace(
+            "specimen from {{collection_name}}: locality, elevation, collecting date,\n"
+            "collector, taxon name, catalogue and slide codes, handwritten or typed.",
+            "{{specimen_term}} from {{collection_name}}: "
+            + ", ".join(field.label for field in profile.fields) + ", handwritten or typed.",
+        )
+        role = ""
+        if set(keys) & {"date_visited_from", "date_visited_to"}:
+            role = "- role: day, month or year, only when the unit is\n  that part of a value alone.\n"
+        text = text.replace(
+            "- role: genus, species, author, day, month or year, only when the unit is\n"
+            "  that part of a value alone.\n", role,
+        ).replace("{{ontology}}", "")
+    else:
+        raise ValueError(f"no declared prompt {name!r}")
+    # Render before appending the field schema so printed headings remain literal.
+    for key, value in {
+        "collection_name": profile.collection_name,
+        "collection_profile_id": profile.id,
+        "schema_version": profile.schema_version,
+        "specimen_term": profile.specimen_term,
+    }.items():
+        text = text.replace("{{" + key + "}}", value)
+    text = text.rstrip()
+    if name is not PromptName.FIRST_PASS_UNITS:
+        text += f"\n\nThe label belongs to one {profile.specimen_term}."
+    text += "\n\n" + render_profile(profile.fields)
+    rules = render_instructions(models[name], keys=keys).strip()
+    if rules:
+        text += "\n\n" + rules
+    return ResolvedPrompt(
+        name=name, text=text, requested_label="profile", served_label=None, version=None,
+        resolution_reason="built_from_profile",
+    )
 
 
 # The pinned prompts that, on a units-path run, carry the instructions of the ontology's

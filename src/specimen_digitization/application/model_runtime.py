@@ -20,7 +20,8 @@ from .domain import (
 )
 from .field_resolution import Reading
 from .organiser import extraction_readings
-from .reading_units import ReadingUnits
+from .reading_units import ReadingUnits, declared_profile_for_run
+from .reading_units import problems as unit_problems
 from .reliability import (
     AdapterFailure,
     ReadingStopped,
@@ -80,6 +81,12 @@ def _model_child(payload):
             profile=Profile.model_validate(payload["profile"]),
             dependencies=payload["dependencies"],
         )
+        if "profile_snapshot" in payload:
+            run.profile_snapshot = payload["profile_snapshot"]
+            if profile := declared_profile_for_run(run):
+                run.field_groups = {key: "mandatory" for key in profile.mandatory_fields} | {
+                    key: "optional" for key in profile.optional_fields
+                }
         specimen = SimpleNamespace(
             asset=Asset.model_validate(payload["asset"]), run=run
         )
@@ -196,6 +203,8 @@ def invoke_model(
             if k in run.dependencies
         },
     }
+    if operation in {"first_pass", "extract"} and declared_profile_for_run(run) is not None:
+        payload["profile_snapshot"] = run.profile_snapshot
     step = operation
     if operation == "transcribe":
         payload.update(region=region.model_dump(mode="json"), route=route)
@@ -296,6 +305,11 @@ def invoke_model(
             units.label != region.id
             or decision.selected_observation_id is not None
             or any(d.verdict != "uncertain" for d in decision.differences)
+        ):
+            raise OperationalBlock("external_outcome_unknown")
+        profile = declared_profile_for_run(run)
+        if profile is not None and unit_problems(
+            units, {o.id: o.literal_text for o in readings}, profile=profile
         ):
             raise OperationalBlock("external_outcome_unknown")
         return decision, units

@@ -49,9 +49,11 @@ from .reading_units import (
     ReadingUnit,
     ReadingUnits,
     UnitText,
-    problems as unit_problems,
+    declared_profile_for_run,
+    part_roles,
     splits_a_range,
 )
+from .reading_units import problems as unit_problems
 
 _TOKEN = re.compile(r"\w+|[^\w\s]")
 SYNTHETIC_RATIONALE = "Synthetic fixture: no visual evidence."
@@ -648,9 +650,14 @@ def _last(unit: UnitAnswer) -> int:
     return unit.first if unit.last is None else unit.last
 
 
-def units_output_problems(output: UnitsOutput, letters, segments) -> list[str]:
-    """Why a units answer cannot be used, phrased for the model's one output retry."""
+def units_output_problems(output: UnitsOutput, letters, segments, *, profile=None) -> list[str]:
+    """Why a units answer cannot be used, phrased for the model's one output retry.
+
+    A declared run passes its pinned CollectionProfile to limit fields and part roles.
+    """
     found = []
+    declared = profile is not None and profile.declares_fields
+    keys = tuple(field.key for field in profile.fields) if declared else MANDATORY
     expected = 1
     for number, unit in enumerate(output.units, 1):
         if unit.first != expected or _last(unit) < unit.first:
@@ -674,8 +681,13 @@ def units_output_problems(output: UnitsOutput, letters, segments) -> list[str]:
             found.append(
                 f"unit {number}: image must be one of {sorted(ids)}, {UNCERTAIN!r} or {NOT_VISIBLE!r}"
             )
-        if unknown := [key for key in unit.fields if key not in MANDATORY]:
+        if unknown := [key for key in unit.fields if key not in keys]:
             found.append(f"unit {number}: {', '.join(unknown)} is not a field key")
+        if declared and unit.role:
+            roles = part_roles(profile)
+            allowed = {role for key in (unit.fields or keys) for role in roles.get(key, ())}
+            if unit.role not in allowed:
+                found.append(f"unit {number}: {unit.role} is not a part role for its fields")
         if len(set(unit.fields)) != len(unit.fields):
             found.append(f"unit {number} names a field twice")
     return found
@@ -802,10 +814,15 @@ def first_pass_units_direct(adapter, specimen, region, readings):
 
     @agent.output_validator
     def complete(output: UnitsOutput) -> UnitsOutput:
-        found = units_output_problems(output, letters, segments)
+        found = units_output_problems(
+            output, letters, segments, profile=declared_profile_for_run(specimen.run)
+        )
         if not found:
             try:
-                found = unit_problems(units_from_output(region.id, output, letters, segments), texts)
+                found = unit_problems(
+                    units_from_output(region.id, output, letters, segments), texts,
+                    profile=declared_profile_for_run(specimen.run),
+                )
             except ValidationError as error:
                 found = [str(item["msg"]) for item in error.errors()]
         if found:
