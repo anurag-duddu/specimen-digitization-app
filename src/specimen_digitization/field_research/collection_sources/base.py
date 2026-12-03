@@ -30,8 +30,10 @@ from specimen_digitization.field_research.contracts import SourceCandidate
 Fetch = Callable[[str, Mapping[str, str]], Awaitable[tuple[int, bytes]]]
 
 # The HTTP statuses an adapter reads as an answer. WoRMS answers 204 with no body
-# for a name it does not hold; a source may answer 404 for a record id it lacks.
-ANSWER_CODES = frozenset({200, 204, 404})
+# for a name it does not hold; no other source answers 204, and its adapter reads one
+# as an unreadable answer. A 404 is never an answer: a moved endpoint must read as
+# unavailable, never as "the source holds no such name".
+ANSWER_CODES = frozenset({200, 204})
 
 # The most candidates one answer lists.
 MAX_CANDIDATES = 10
@@ -44,9 +46,9 @@ class Candidate:
     `record_id` is the source's own id for the record ("2232", "txn:21502"), and `url`
     the record's canonical public page, so a value can settle by its authority id.
     `accepted_name` and `accepted_id` are set when the source says the name is not the
-    accepted one and names the one it accepts. `fallback` marks a record for a broader
-    name than the one asked (a genus for a species the source does not hold): it never
-    decides the name asked."""
+    one it uses and points to another (PBDB's accepted name, WoRMS's valid name).
+    `fallback` marks a record for a broader name than the one asked (a genus for a
+    species the source does not hold): it never decides the name asked."""
 
     name: str
     record_id: str
@@ -60,13 +62,13 @@ class Candidate:
     def source_candidate(self, prefix: str) -> SourceCandidate:
         """The candidate as an expert sees it: authority id `<prefix>:<record_id>`,
         and a detail that starts with the record's URL, then says whether it is a
-        fallback and which name the source accepts, then the adapter's detail."""
+        fallback and which name the source points to instead, then the adapter's detail."""
         parts = [self.url]
         if self.fallback:
             parts.append("FALLBACK: a broader name than the one asked; it does not confirm that name")
         if self.accepted_name:
             accepted = f" ({prefix}:{self.accepted_id})" if self.accepted_id else ""
-            parts.append(f"not the accepted name; accepted: {self.accepted_name}{accepted}")
+            parts.append(f"not the name the source uses; it points to {self.accepted_name}{accepted}")
         if self.detail:
             parts.append(self.detail)
         return SourceCandidate(

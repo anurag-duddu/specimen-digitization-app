@@ -1,0 +1,1895 @@
+{
+ "origin": "https://macrostrat.org/api/v2/defs/intervals?all",
+ "retrieved": "2026-12-03T23:01:27Z",
+ "license": "CC-BY 4.0",
+ "note": "Test-only cross-check of the bundled GSA table; Macrostrat is not a source the museum named.",
+ "intervals": [
+  {
+   "int_id": 1038,
+   "name": "Meghalayan",
+   "int_type": "age",
+   "t_age": 0,
+   "b_age": 0.0042,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 3,
+   "name": "Holocene",
+   "int_type": "epoch",
+   "t_age": 0,
+   "b_age": 0.0117,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 421,
+   "name": "Quaternary",
+   "int_type": "period",
+   "t_age": 0,
+   "b_age": 2.58,
+   "timescales": [
+    "international intervals",
+    "international intervals covering all time",
+    "international periods"
+   ]
+  },
+  {
+   "int_id": 275,
+   "name": "Phanerozoic",
+   "int_type": "eon",
+   "t_age": 0,
+   "b_age": 538.8,
+   "timescales": [
+    "international eons",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 1,
+   "name": "Cenozoic",
+   "int_type": "era",
+   "t_age": 0,
+   "b_age": 66,
+   "timescales": [
+    "international eras",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 1039,
+   "name": "Northgrippian",
+   "int_type": "age",
+   "t_age": 0.0042,
+   "b_age": 0.0082,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 1040,
+   "name": "Greenlandian",
+   "int_type": "age",
+   "t_age": 0.0082,
+   "b_age": 0.0117,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 4,
+   "name": "Pleistocene",
+   "int_type": "epoch",
+   "t_age": 0.0117,
+   "b_age": 2.58,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 492,
+   "name": "Late Pleistocene",
+   "int_type": "age",
+   "t_age": 0.0117,
+   "b_age": 0.129,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 1688,
+   "name": "Chibanian",
+   "int_type": "age",
+   "t_age": 0.129,
+   "b_age": 0.774,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 276,
+   "name": "Calabrian",
+   "int_type": "age",
+   "t_age": 0.774,
+   "b_age": 1.8,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 219,
+   "name": "Gelasian",
+   "int_type": "age",
+   "t_age": 1.8,
+   "b_age": 2.58,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 10,
+   "name": "Pliocene",
+   "int_type": "epoch",
+   "t_age": 2.58,
+   "b_age": 5.333,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 2,
+   "name": "Neogene",
+   "int_type": "period",
+   "t_age": 2.58,
+   "b_age": 23.04,
+   "timescales": [
+    "international intervals",
+    "international intervals covering all time",
+    "international periods"
+   ]
+  },
+  {
+   "int_id": 11,
+   "name": "Piacenzian",
+   "int_type": "age",
+   "t_age": 2.58,
+   "b_age": 3.6,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 12,
+   "name": "Zanclean",
+   "int_type": "age",
+   "t_age": 3.6,
+   "b_age": 5.333,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 14,
+   "name": "Messinian",
+   "int_type": "age",
+   "t_age": 5.333,
+   "b_age": 7.246,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 13,
+   "name": "Miocene",
+   "int_type": "epoch",
+   "t_age": 5.333,
+   "b_age": 23.04,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 15,
+   "name": "Tortonian",
+   "int_type": "age",
+   "t_age": 7.246,
+   "b_age": 11.63,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 16,
+   "name": "Serravallian",
+   "int_type": "age",
+   "t_age": 11.63,
+   "b_age": 13.82,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 17,
+   "name": "Langhian",
+   "int_type": "age",
+   "t_age": 13.82,
+   "b_age": 15.98,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 18,
+   "name": "Burdigalian",
+   "int_type": "age",
+   "t_age": 15.98,
+   "b_age": 20.45,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 19,
+   "name": "Aquitanian",
+   "int_type": "age",
+   "t_age": 20.45,
+   "b_age": 23.04,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 22,
+   "name": "Chattian",
+   "int_type": "age",
+   "t_age": 23.04,
+   "b_age": 27.3,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 20,
+   "name": "Paleogene",
+   "int_type": "period",
+   "t_age": 23.04,
+   "b_age": 66,
+   "timescales": [
+    "international intervals",
+    "international intervals covering all time",
+    "international periods"
+   ]
+  },
+  {
+   "int_id": 21,
+   "name": "Oligocene",
+   "int_type": "epoch",
+   "t_age": 23.04,
+   "b_age": 33.9,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 23,
+   "name": "Rupelian",
+   "int_type": "age",
+   "t_age": 27.3,
+   "b_age": 33.9,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 24,
+   "name": "Eocene",
+   "int_type": "epoch",
+   "t_age": 33.9,
+   "b_age": 56,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 25,
+   "name": "Priabonian",
+   "int_type": "age",
+   "t_age": 33.9,
+   "b_age": 37.71,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 26,
+   "name": "Bartonian",
+   "int_type": "age",
+   "t_age": 37.71,
+   "b_age": 41.03,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 27,
+   "name": "Lutetian",
+   "int_type": "age",
+   "t_age": 41.03,
+   "b_age": 48.07,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 28,
+   "name": "Ypresian",
+   "int_type": "age",
+   "t_age": 48.07,
+   "b_age": 56,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 30,
+   "name": "Thanetian",
+   "int_type": "age",
+   "t_age": 56,
+   "b_age": 59.24,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 29,
+   "name": "Paleocene",
+   "int_type": "epoch",
+   "t_age": 56,
+   "b_age": 66,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 273,
+   "name": "Selandian",
+   "int_type": "age",
+   "t_age": 59.24,
+   "b_age": 61.66,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 31,
+   "name": "Danian",
+   "int_type": "age",
+   "t_age": 61.66,
+   "b_age": 66,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 35,
+   "name": "Maastrichtian",
+   "int_type": "age",
+   "t_age": 66,
+   "b_age": 72.2,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 34,
+   "name": "Late Cretaceous",
+   "int_type": "epoch",
+   "t_age": 66,
+   "b_age": 100.5,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 33,
+   "name": "Cretaceous",
+   "int_type": "period",
+   "t_age": 66,
+   "b_age": 143.1,
+   "timescales": [
+    "international intervals",
+    "international intervals covering all time",
+    "international periods"
+   ]
+  },
+  {
+   "int_id": 32,
+   "name": "Mesozoic",
+   "int_type": "era",
+   "t_age": 66,
+   "b_age": 251.902,
+   "timescales": [
+    "international eras",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 36,
+   "name": "Campanian",
+   "int_type": "age",
+   "t_age": 72.2,
+   "b_age": 83.6,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 37,
+   "name": "Santonian",
+   "int_type": "age",
+   "t_age": 83.6,
+   "b_age": 85.7,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 38,
+   "name": "Coniacian",
+   "int_type": "age",
+   "t_age": 85.7,
+   "b_age": 89.8,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 39,
+   "name": "Turonian",
+   "int_type": "age",
+   "t_age": 89.8,
+   "b_age": 93.9,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 40,
+   "name": "Cenomanian",
+   "int_type": "age",
+   "t_age": 93.9,
+   "b_age": 100.5,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 41,
+   "name": "Early Cretaceous",
+   "int_type": "epoch",
+   "t_age": 100.5,
+   "b_age": 143.1,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 42,
+   "name": "Albian",
+   "int_type": "age",
+   "t_age": 100.5,
+   "b_age": 113.2,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 43,
+   "name": "Aptian",
+   "int_type": "age",
+   "t_age": 113.2,
+   "b_age": 121.4,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 44,
+   "name": "Barremian",
+   "int_type": "age",
+   "t_age": 121.4,
+   "b_age": 125.77,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 45,
+   "name": "Hauterivian",
+   "int_type": "age",
+   "t_age": 125.77,
+   "b_age": 132.6,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 46,
+   "name": "Valanginian",
+   "int_type": "age",
+   "t_age": 132.6,
+   "b_age": 137.05,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 47,
+   "name": "Berriasian",
+   "int_type": "age",
+   "t_age": 137.05,
+   "b_age": 143.1,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 48,
+   "name": "Jurassic",
+   "int_type": "period",
+   "t_age": 143.1,
+   "b_age": 201.4,
+   "timescales": [
+    "international intervals",
+    "international intervals covering all time",
+    "international periods"
+   ]
+  },
+  {
+   "int_id": 49,
+   "name": "Late Jurassic",
+   "int_type": "epoch",
+   "t_age": 143.1,
+   "b_age": 161.5,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 50,
+   "name": "Tithonian",
+   "int_type": "age",
+   "t_age": 143.1,
+   "b_age": 149.2,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 51,
+   "name": "Kimmeridgian",
+   "int_type": "age",
+   "t_age": 149.2,
+   "b_age": 154.8,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 52,
+   "name": "Oxfordian",
+   "int_type": "age",
+   "t_age": 154.8,
+   "b_age": 161.5,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 53,
+   "name": "Middle Jurassic",
+   "int_type": "epoch",
+   "t_age": 161.5,
+   "b_age": 174.7,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 54,
+   "name": "Callovian",
+   "int_type": "age",
+   "t_age": 161.5,
+   "b_age": 165.3,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 55,
+   "name": "Bathonian",
+   "int_type": "age",
+   "t_age": 165.3,
+   "b_age": 168.2,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 56,
+   "name": "Bajocian",
+   "int_type": "age",
+   "t_age": 168.2,
+   "b_age": 170.9,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 57,
+   "name": "Aalenian",
+   "int_type": "age",
+   "t_age": 170.9,
+   "b_age": 174.7,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 58,
+   "name": "Early Jurassic",
+   "int_type": "epoch",
+   "t_age": 174.7,
+   "b_age": 201.4,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 59,
+   "name": "Toarcian",
+   "int_type": "age",
+   "t_age": 174.7,
+   "b_age": 184.2,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 60,
+   "name": "Pliensbachian",
+   "int_type": "age",
+   "t_age": 184.2,
+   "b_age": 192.9,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 61,
+   "name": "Sinemurian",
+   "int_type": "age",
+   "t_age": 192.9,
+   "b_age": 199.5,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 62,
+   "name": "Hettangian",
+   "int_type": "age",
+   "t_age": 199.5,
+   "b_age": 201.4,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 65,
+   "name": "Rhaetian",
+   "int_type": "age",
+   "t_age": 201.4,
+   "b_age": 205.7,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 63,
+   "name": "Triassic",
+   "int_type": "period",
+   "t_age": 201.4,
+   "b_age": 251.902,
+   "timescales": [
+    "international intervals",
+    "international intervals covering all time",
+    "international periods"
+   ]
+  },
+  {
+   "int_id": 64,
+   "name": "Late Triassic",
+   "int_type": "epoch",
+   "t_age": 201.4,
+   "b_age": 237,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 66,
+   "name": "Norian",
+   "int_type": "age",
+   "t_age": 205.7,
+   "b_age": 227.3,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 67,
+   "name": "Carnian",
+   "int_type": "age",
+   "t_age": 227.3,
+   "b_age": 237,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 68,
+   "name": "Middle Triassic",
+   "int_type": "epoch",
+   "t_age": 237,
+   "b_age": 246.7,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 69,
+   "name": "Ladinian",
+   "int_type": "age",
+   "t_age": 237,
+   "b_age": 241.464,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 70,
+   "name": "Anisian",
+   "int_type": "age",
+   "t_age": 241.464,
+   "b_age": 246.7,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 213,
+   "name": "Early Triassic",
+   "int_type": "epoch",
+   "t_age": 246.7,
+   "b_age": 251.902,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 72,
+   "name": "Olenekian",
+   "int_type": "age",
+   "t_age": 246.7,
+   "b_age": 249.9,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 73,
+   "name": "Induan",
+   "int_type": "age",
+   "t_age": 249.9,
+   "b_age": 251.902,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 74,
+   "name": "Paleozoic",
+   "int_type": "era",
+   "t_age": 251.902,
+   "b_age": 538.8,
+   "timescales": [
+    "international eras",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 75,
+   "name": "Permian",
+   "int_type": "period",
+   "t_age": 251.902,
+   "b_age": 298.9,
+   "timescales": [
+    "international intervals",
+    "international intervals covering all time",
+    "international periods"
+   ]
+  },
+  {
+   "int_id": 221,
+   "name": "Changhsingian",
+   "int_type": "age",
+   "t_age": 251.902,
+   "b_age": 254.14,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 223,
+   "name": "Lopingian",
+   "int_type": "epoch",
+   "t_age": 251.902,
+   "b_age": 259.51,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 222,
+   "name": "Wuchiapingian",
+   "int_type": "age",
+   "t_age": 254.14,
+   "b_age": 259.51,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 134,
+   "name": "Guadalupian",
+   "int_type": "epoch",
+   "t_age": 259.51,
+   "b_age": 274.4,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 224,
+   "name": "Capitanian",
+   "int_type": "age",
+   "t_age": 259.51,
+   "b_age": 264.28,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 225,
+   "name": "Wordian",
+   "int_type": "age",
+   "t_age": 264.28,
+   "b_age": 266.9,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 226,
+   "name": "Roadian",
+   "int_type": "age",
+   "t_age": 266.9,
+   "b_age": 274.4,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 79,
+   "name": "Kungurian",
+   "int_type": "age",
+   "t_age": 274.4,
+   "b_age": 283.3,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 227,
+   "name": "Cisuralian",
+   "int_type": "epoch",
+   "t_age": 274.4,
+   "b_age": 298.9,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 81,
+   "name": "Artinskian",
+   "int_type": "age",
+   "t_age": 283.3,
+   "b_age": 290.1,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 82,
+   "name": "Sakmarian",
+   "int_type": "age",
+   "t_age": 290.1,
+   "b_age": 293.52,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 83,
+   "name": "Asselian",
+   "int_type": "age",
+   "t_age": 293.52,
+   "b_age": 298.9,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 85,
+   "name": "Pennsylvanian",
+   "int_type": "epoch",
+   "t_age": 298.9,
+   "b_age": 323.4,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 86,
+   "name": "Gzhelian",
+   "int_type": "age",
+   "t_age": 298.9,
+   "b_age": 303.7,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 84,
+   "name": "Carboniferous",
+   "int_type": "period",
+   "t_age": 298.9,
+   "b_age": 358.86,
+   "timescales": [
+    "international intervals",
+    "international intervals covering all time",
+    "international periods"
+   ]
+  },
+  {
+   "int_id": 87,
+   "name": "Kasimovian",
+   "int_type": "age",
+   "t_age": 303.7,
+   "b_age": 307,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 88,
+   "name": "Moscovian",
+   "int_type": "age",
+   "t_age": 307,
+   "b_age": 315.2,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 89,
+   "name": "Bashkirian",
+   "int_type": "age",
+   "t_age": 315.2,
+   "b_age": 323.4,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 90,
+   "name": "Mississippian",
+   "int_type": "epoch",
+   "t_age": 323.4,
+   "b_age": 358.86,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 91,
+   "name": "Serpukhovian",
+   "int_type": "age",
+   "t_age": 323.4,
+   "b_age": 330.3,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 92,
+   "name": "Visean",
+   "int_type": "age",
+   "t_age": 330.3,
+   "b_age": 346.7,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 93,
+   "name": "Tournaisian",
+   "int_type": "age",
+   "t_age": 346.7,
+   "b_age": 358.86,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 95,
+   "name": "Late Devonian",
+   "int_type": "epoch",
+   "t_age": 358.86,
+   "b_age": 382.31,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 96,
+   "name": "Famennian",
+   "int_type": "age",
+   "t_age": 358.86,
+   "b_age": 372.15,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 94,
+   "name": "Devonian",
+   "int_type": "period",
+   "t_age": 358.86,
+   "b_age": 419.62,
+   "timescales": [
+    "international intervals",
+    "international intervals covering all time",
+    "international periods"
+   ]
+  },
+  {
+   "int_id": 97,
+   "name": "Frasnian",
+   "int_type": "age",
+   "t_age": 372.15,
+   "b_age": 382.31,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 99,
+   "name": "Givetian",
+   "int_type": "age",
+   "t_age": 382.31,
+   "b_age": 387.95,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 98,
+   "name": "Middle Devonian",
+   "int_type": "epoch",
+   "t_age": 382.31,
+   "b_age": 393.47,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 100,
+   "name": "Eifelian",
+   "int_type": "age",
+   "t_age": 387.95,
+   "b_age": 393.47,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 101,
+   "name": "Early Devonian",
+   "int_type": "epoch",
+   "t_age": 393.47,
+   "b_age": 419.62,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 102,
+   "name": "Emsian",
+   "int_type": "age",
+   "t_age": 393.47,
+   "b_age": 410.62,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 228,
+   "name": "Pragian",
+   "int_type": "age",
+   "t_age": 410.62,
+   "b_age": 413.02,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 229,
+   "name": "Lochkovian",
+   "int_type": "age",
+   "t_age": 413.02,
+   "b_age": 419.62,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 105,
+   "name": "Silurian",
+   "int_type": "period",
+   "t_age": 419.62,
+   "b_age": 443.1,
+   "timescales": [
+    "international intervals",
+    "international intervals covering all time",
+    "international periods"
+   ]
+  },
+  {
+   "int_id": 107,
+   "name": "Pridoli",
+   "int_type": "epoch",
+   "t_age": 419.62,
+   "b_age": 422.7,
+   "timescales": [
+    "international ages",
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 230,
+   "name": "Ludfordian",
+   "int_type": "age",
+   "t_age": 422.7,
+   "b_age": 425,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 108,
+   "name": "Ludlow",
+   "int_type": "epoch",
+   "t_age": 422.7,
+   "b_age": 426.7,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 231,
+   "name": "Gorstian",
+   "int_type": "age",
+   "t_age": 425,
+   "b_age": 426.7,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 232,
+   "name": "Homerian",
+   "int_type": "age",
+   "t_age": 426.7,
+   "b_age": 430.6,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 109,
+   "name": "Wenlock",
+   "int_type": "epoch",
+   "t_age": 426.7,
+   "b_age": 432.9,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 233,
+   "name": "Sheinwoodian",
+   "int_type": "age",
+   "t_age": 430.6,
+   "b_age": 432.9,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 111,
+   "name": "Llandovery",
+   "int_type": "epoch",
+   "t_age": 432.9,
+   "b_age": 443.1,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 234,
+   "name": "Telychian",
+   "int_type": "age",
+   "t_age": 432.9,
+   "b_age": 438.6,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 235,
+   "name": "Aeronian",
+   "int_type": "age",
+   "t_age": 438.6,
+   "b_age": 440.5,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 236,
+   "name": "Rhuddanian",
+   "int_type": "age",
+   "t_age": 440.5,
+   "b_age": 443.1,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 113,
+   "name": "Late Ordovician",
+   "int_type": "epoch",
+   "t_age": 443.1,
+   "b_age": 458.2,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 112,
+   "name": "Ordovician",
+   "int_type": "period",
+   "t_age": 443.1,
+   "b_age": 486.85,
+   "timescales": [
+    "international intervals",
+    "international intervals covering all time",
+    "international periods"
+   ]
+  },
+  {
+   "int_id": 237,
+   "name": "Hirnantian",
+   "int_type": "age",
+   "t_age": 443.1,
+   "b_age": 445.2,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 238,
+   "name": "Katian",
+   "int_type": "age",
+   "t_age": 445.2,
+   "b_age": 452.8,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 239,
+   "name": "Sandbian",
+   "int_type": "age",
+   "t_age": 452.8,
+   "b_age": 458.2,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 240,
+   "name": "Darriwilian",
+   "int_type": "age",
+   "t_age": 458.2,
+   "b_age": 469.4,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 116,
+   "name": "Middle Ordovician",
+   "int_type": "epoch",
+   "t_age": 458.2,
+   "b_age": 471.3,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 241,
+   "name": "Dapingian",
+   "int_type": "age",
+   "t_age": 469.4,
+   "b_age": 471.3,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 119,
+   "name": "Early Ordovician",
+   "int_type": "epoch",
+   "t_age": 471.3,
+   "b_age": 486.85,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 242,
+   "name": "Floian",
+   "int_type": "age",
+   "t_age": 471.3,
+   "b_age": 477.1,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 121,
+   "name": "Tremadocian",
+   "int_type": "age",
+   "t_age": 477.1,
+   "b_age": 486.85,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 243,
+   "name": "Furongian",
+   "int_type": "epoch",
+   "t_age": 486.85,
+   "b_age": 497,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 247,
+   "name": "Stage 10",
+   "int_type": "age",
+   "t_age": 486.85,
+   "b_age": 491,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 122,
+   "name": "Cambrian",
+   "int_type": "period",
+   "t_age": 486.85,
+   "b_age": 538.8,
+   "timescales": [
+    "international intervals",
+    "international intervals covering all time",
+    "international periods"
+   ]
+  },
+  {
+   "int_id": 248,
+   "name": "Jiangshanian",
+   "int_type": "age",
+   "t_age": 491,
+   "b_age": 494.2,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 249,
+   "name": "Paibian",
+   "int_type": "age",
+   "t_age": 494.2,
+   "b_age": 497,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 500,
+   "name": "Miaolingian",
+   "int_type": "epoch",
+   "t_age": 497,
+   "b_age": 506.5,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 250,
+   "name": "Guzhangian",
+   "int_type": "age",
+   "t_age": 497,
+   "b_age": 500.5,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 251,
+   "name": "Drumian",
+   "int_type": "age",
+   "t_age": 500.5,
+   "b_age": 504.5,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 252,
+   "name": "Wuliuan",
+   "int_type": "age",
+   "t_age": 504.5,
+   "b_age": 506.5,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 501,
+   "name": "Series 2",
+   "int_type": "epoch",
+   "t_age": 506.5,
+   "b_age": 521,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 253,
+   "name": "Stage 4",
+   "int_type": "age",
+   "t_age": 506.5,
+   "b_age": 514.5,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 254,
+   "name": "Stage 3",
+   "int_type": "age",
+   "t_age": 514.5,
+   "b_age": 521,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 246,
+   "name": "Terreneuvian",
+   "int_type": "epoch",
+   "t_age": 521,
+   "b_age": 538.8,
+   "timescales": [
+    "international epochs",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 255,
+   "name": "Stage 2",
+   "int_type": "age",
+   "t_age": 521,
+   "b_age": 529,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 256,
+   "name": "Fortunian",
+   "int_type": "age",
+   "t_age": 529,
+   "b_age": 538.8,
+   "timescales": [
+    "international ages",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 257,
+   "name": "Neoproterozoic",
+   "int_type": "era",
+   "t_age": 538.8,
+   "b_age": 1000,
+   "timescales": [
+    "international eras",
+    "international intervals",
+    "international intervals covering all time"
+   ]
+  },
+  {
+   "int_id": 131,
+   "name": "Proterozoic",
+   "int_type": "eon",
+   "t_age": 538.8,
+   "b_age": 2500,
+   "timescales": [
+    "international eons",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 263,
+   "name": "Ediacaran",
+   "int_type": "period",
+   "t_age": 538.8,
+   "b_age": 635,
+   "timescales": [
+    "international intervals",
+    "international periods"
+   ]
+  },
+  {
+   "int_id": 264,
+   "name": "Cryogenian",
+   "int_type": "period",
+   "t_age": 635,
+   "b_age": 720,
+   "timescales": [
+    "international intervals",
+    "international periods"
+   ]
+  },
+  {
+   "int_id": 265,
+   "name": "Tonian",
+   "int_type": "period",
+   "t_age": 720,
+   "b_age": 1000,
+   "timescales": [
+    "international intervals",
+    "international periods"
+   ]
+  },
+  {
+   "int_id": 266,
+   "name": "Stenian",
+   "int_type": "period",
+   "t_age": 1000,
+   "b_age": 1200,
+   "timescales": [
+    "international intervals",
+    "international periods"
+   ]
+  },
+  {
+   "int_id": 258,
+   "name": "Mesoproterozoic",
+   "int_type": "era",
+   "t_age": 1000,
+   "b_age": 1600,
+   "timescales": [
+    "international eras",
+    "international intervals",
+    "international intervals covering all time"
+   ]
+  },
+  {
+   "int_id": 267,
+   "name": "Ectasian",
+   "int_type": "period",
+   "t_age": 1200,
+   "b_age": 1400,
+   "timescales": [
+    "international intervals",
+    "international periods"
+   ]
+  },
+  {
+   "int_id": 268,
+   "name": "Calymmian",
+   "int_type": "period",
+   "t_age": 1400,
+   "b_age": 1600,
+   "timescales": [
+    "international intervals",
+    "international periods"
+   ]
+  },
+  {
+   "int_id": 259,
+   "name": "Paleoproterozoic",
+   "int_type": "era",
+   "t_age": 1600,
+   "b_age": 2500,
+   "timescales": [
+    "international eras",
+    "international intervals",
+    "international intervals covering all time"
+   ]
+  },
+  {
+   "int_id": 269,
+   "name": "Statherian",
+   "int_type": "period",
+   "t_age": 1600,
+   "b_age": 1800,
+   "timescales": [
+    "international intervals",
+    "international periods"
+   ]
+  },
+  {
+   "int_id": 270,
+   "name": "Orosirian",
+   "int_type": "period",
+   "t_age": 1800,
+   "b_age": 2050,
+   "timescales": [
+    "international intervals",
+    "international periods"
+   ]
+  },
+  {
+   "int_id": 271,
+   "name": "Rhyacian",
+   "int_type": "period",
+   "t_age": 2050,
+   "b_age": 2300,
+   "timescales": [
+    "international intervals",
+    "international periods"
+   ]
+  },
+  {
+   "int_id": 272,
+   "name": "Siderian",
+   "int_type": "period",
+   "t_age": 2300,
+   "b_age": 2500,
+   "timescales": [
+    "international intervals",
+    "international periods"
+   ]
+  },
+  {
+   "int_id": 260,
+   "name": "Neoarchean",
+   "int_type": "era",
+   "t_age": 2500,
+   "b_age": 2800,
+   "timescales": [
+    "international eras",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 132,
+   "name": "Archean",
+   "int_type": "eon",
+   "t_age": 2500,
+   "b_age": 4031,
+   "timescales": [
+    "international eons",
+    "international intervals",
+    "international intervals covering all time"
+   ]
+  },
+  {
+   "int_id": 261,
+   "name": "Mesoarchean",
+   "int_type": "era",
+   "t_age": 2800,
+   "b_age": 3200,
+   "timescales": [
+    "international eras",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 262,
+   "name": "Paleoarchean",
+   "int_type": "era",
+   "t_age": 3200,
+   "b_age": 3600,
+   "timescales": [
+    "international eras",
+    "international intervals"
+   ]
+  },
+  {
+   "int_id": 274,
+   "name": "Eoarchean",
+   "int_type": "era",
+   "t_age": 3600,
+   "b_age": 4031,
+   "timescales": [
+    "international eras",
+    "international intervals"
+   ]
+  }
+ ]
+}

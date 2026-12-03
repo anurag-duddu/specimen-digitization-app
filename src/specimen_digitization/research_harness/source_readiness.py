@@ -160,4 +160,13 @@ COLLECTION_SOURCE_READINESS = {
                                  "phylum", "class", "order", "family", "match_type")),
         "source_release": "aphia-rest@" + _PROBE,
     },
+    # A bundled table, not a network source: its digest is the SHA-256 of the committed
+    # field_research/collection_sources/time_scale.json and its release that table's
+    # version, so changing the table un-qualifies it until this row is updated with it.
+    "time_scale": {
+        "qualification_state": "searched",
+        "qualification_receipt": _ORIGIN + "#COLLECTION_SOURCE_READINESS.time_scale",
+        "schema_digest": "04b650c215d8dd7ce06d522073a958673291a43b3086fdf82f497a299783337d",  # pragma: allowlist secret
+        "source_release": "time-scale-2026-12-03",
+    },
 }

@@ -99,8 +99,8 @@ SOURCE_TABLE: tuple[CollectionSource, ...] = (
         id="worms",
         name="World Register of Marine Species",
         confirms=(
-            "an invertebrate taxon's name, whether it is the accepted name, and the "
-            "accepted name when it is not"
+            "an invertebrate taxon's name, whether WoRMS accepts it, and the valid "
+            "name it points to when it does not"
         ),
         query_form=(
             "a scientific name without its author: \"Anodontia alba\", \"Lucina edentula\""
