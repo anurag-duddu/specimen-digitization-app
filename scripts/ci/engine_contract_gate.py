@@ -117,7 +117,7 @@ def load_selection(path):
     selection = read_json(path)
     require(type(selection) is dict and type(selection.get("schema")) is int and selection["schema"] == 1, "unknown selection schema")
     require(selection.get("tier") == "mandatory-engine-contracts", "wrong selection tier")
-    for field, count in (("python_nodes", 9), ("connector_groups", 19), ("storage_assertions", 13), ("residual_opt_in_sql", 17)):
+    for field, count in (("python_nodes", 11), ("connector_groups", 19), ("storage_assertions", 13), ("residual_opt_in_sql", 17)):
         ids = selection.get(field)
         require(type(ids) is list and len(ids) == count and all(type(v) is str and v for v in ids)
                 and len(set(ids)) == count, f"{field} selection inventory mismatch")

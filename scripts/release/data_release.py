@@ -27,6 +27,8 @@ import release_bootstrap as reviewed  # noqa: E402
 import schema_gate  # noqa: E402
 import intake_e2e_bootstrap as intake_e2e  # noqa: E402
 import owner_collection_access as owner_access  # noqa: E402
+import collection_access  # noqa: E402
+from specimen_digitization.application.collection_profiles import published_registry  # noqa: E402
 
 PROJECT, REGION = "specimen-digitization", "us-east4"
 INSTANCE, DATABASE = "specimen-digitization-instance", "specimen-digitization-database"
@@ -427,6 +429,10 @@ def bootstrap(run):
             bootstrap_intake_e2e(run.api, run.intake_artifact)
         if run.owner_access_artifact.strip():
             restore_owner_collection_access(run.api, owner, run.intake_artifact, run.owner_access_artifact)
+        if owner is not None:
+            grant_collection_access(run.api, owner, run.intake_artifact)
+        else:
+            say("bootstrap: collection access artifact absent, skipped")
     except Failure:
         raise
     except Exception as error:  # Nothing of an unexpected error is printed: it may quote a private value.
@@ -481,6 +487,45 @@ def restore_owner_collection_access(api, owner, encoded, owner_encoded):
         say("bootstrap: restored owner Insects access and the testing marker; existing memberships and content unchanged")
     except ValueError as error:
         raise Failure(f"bootstrap: {error}") from None
+
+
+def grant_collection_access(api, owner_payload, intake_encoded):
+    """Extend only ready allow-listed scopes, after all existing bootstrap steps."""
+    keys = collection_access.ACCESS_KEYS
+    try:
+        ready = collection_access.ready_keys(published_registry({}, environ={}))
+        skipped = tuple(key for key in keys if key not in ready)
+        if skipped:
+            say("bootstrap: collection access profiles not ready, skipped: " + ", ".join(skipped))
+        if not ready:
+            return
+        keys = ready
+        worker = base64.b64decode(api.call("GET", WORKER_UID_URL, private=True)["payload"]["data"]).decode().strip()
+        access = collection_access.variables(owner_payload, intake_encoded, worker, reviewed.B._prepared, ready)
+        state = graphql(api, "executeGraphqlRead", collection_access.read_request(access), "the collection access read")
+        access = collection_access.eligible_second(access, state)
+        if access.second is None:
+            say(collection_access.SECOND_OMITTED)
+        request = collection_access.missing_request(access, state)
+        if request is None:
+            return say("bootstrap: collection access matches, skipped: " + ", ".join(keys))
+        # Dispatch once. A lost acknowledgement is reconciled by the next run's read.
+        graphql(api, "executeGraphql", request, "the collection access write")
+    except collection_access.Problem as error:
+        return say(f"::warning::bootstrap: {error}; grant skipped")
+    except Exception:
+        # Transport errors and malformed inputs can quote private values. Never echo them.
+        return say("::warning::bootstrap: collection access inputs/read/write unconfirmed; reconcile on next run: "
+                   + ", ".join(keys))
+    try:
+        state = graphql(api, "executeGraphqlRead", collection_access.read_request(access), "the collection access readback")
+        if collection_access.missing_request(access, state) is not None:
+            raise ValueError
+    except Exception:
+        raise Failure("bootstrap: collection access readback differs or is incomplete after the write; reconcile: "
+                      + ", ".join(keys)) from None
+    count = request["query"].count("collectionMember_insert")
+    say(f"bootstrap: collection access inserted {count} rows across {len(keys)} collections: " + ", ".join(keys))
 
 
 def _bootstrap(api, payload):
