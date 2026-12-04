@@ -371,18 +371,19 @@ class CatalogueNumberRule(FrozenRecord):
     def own(self, line: str, start: int, end: int, headings: Sequence[str] = ()) -> bool:
         """Whether the whole number at line[start:end] (a place `numbers` gives) stands
         there as this field's own number. Nothing but the number's own words stands
-        attached before it on the line: the words that lead up to it with only spaces, a
-        full stop, a colon or a number sign between (_words_before) are, read in order,
+        attached before it on the line: the words that lead up to it with no letter, digit,
+        comma, semicolon, bracket or quotation mark between (_words_before) are, read in order,
         whole phrases (_own_words): the field's printed headings, the museum's names and
         plain words for a number (NUMBER_WORDS). A word of a phrase is not the phrase:
         "Field" is not "Field Museum", so "Field Nr. 12345" is refused. Any other word
         there may say the number is something else: another series or institution ("PE
         12345", "USNM No. 12345"), an accession or a loan ("Accession No. 12345", "Loan:
-        12345"). A comma, a bracket or another mark ends what is attached ("Illinois,
-        12345"). The museum's name may stand around the number, as its tags print it
+        12345"), across whatever marks stand between ("USNM: # 12345", "USNM - 12345").
+        Only a comma, a semicolon, a bracket or a quotation mark ends what is attached
+        ("Illinois, 12345"). The museum's name may stand around the number, as its tags print it
         ("Chicago Natural 12345 History Museum"). A number written as digits alone is also
-        not directly before two to five capital letters that are no word of those phrases
-        ("12345 UC"): they read as a series.
+        not before two to five capital letters that are no word of those phrases, across
+        the same marks ("12345 UC", "12345 - UC"): they read as a series.
 
         Only this place is read, and after the number only that series. A line that
         writes the number twice is asked twice: "USNM P 10018, No. P 10018" writes it once
@@ -448,16 +449,25 @@ _EDGE_MARKS = ".,;:()[]{}\"'"
 # The most words that may lead up to a number on its line. The longest a label prints is
 # the museum's name, a heading and a word for a number, well under this many.
 _LEAD_WORDS = 16
+# The most letters, digits and full stops in a row that a word before a number is looked for
+# in: room for _LEAD_WORDS words of 31 characters joined by full stops. A longer run is no
+# label's word (a reader stuck on "a.a.a." writes one) and is refused as too many words.
+_WORD_CHARS = 512
 # A word (an acronym with its full stops is one word) and what attaches it to what follows:
-# spaces, a full stop, a colon, a number sign. A space is any character str.isspace takes,
-# a no-break or an ideographic space among them, as _stands_apart reads the number's own
-# sides: "USNM" before a no-break space leads up to the number as before a plain one.
+# every character that is no letter or digit, in any number and order, except the marks that
+# end a run of words (_ENDS_WORDS: a comma, a semicolon, a bracket, a quotation mark). So a
+# space of any kind (a no-break one, as _stands_apart reads the number's own sides), a full
+# stop, a colon, a number sign, a hyphen, a dash, a stroke, an equals sign and any other
+# sign attach: "USNM: # 12345", "USNM - 12345" and "USNM = 12345" are led up to by "USNM".
 _WORD = r"(?:[^\W_]\.){2,}|[^\W_]+"
 _WORD_AT = re.compile(_WORD)
-_ATTACHING_MARKS = "#:.\u2116\u00b0\u00ba"
-_ATTACHED = re.compile(rf"({_WORD})\.?\s*[{re.escape(_ATTACHING_MARKS)}]*\s*$")
+_ENDS_WORDS = ",;()[]{}\"'"
+# The masculine ordinal is a letter to Python; standing apart after a word it is a mark, as
+# the number sign is ("No. \u00ba 12345").
+_ORDINAL = "\u00ba"
+_ATTACHED = re.compile(rf"({_WORD})(?:[^\w{re.escape(_ENDS_WORDS)}]|[_{_ORDINAL}])*$")
 # The letters that may read as a series directly after a number written as digits alone.
-_SERIES_AFTER = re.compile(r"[\s.#:-]*([A-Za-z.]+)")
+_SERIES_AFTER = re.compile(rf"(?:[^\w{re.escape(_ENDS_WORDS)}]|_)*([A-Za-z.]+)")
 
 
 def _stands_apart(line: str, low: int, high: int, starts: set[int], ends: set[int]) -> bool:
@@ -484,17 +494,22 @@ def _words_before(line: str, end: int) -> tuple[str, ...]:
     """The words that lead up to line[:end], each attached to what follows it (_ATTACHED),
     in reading order, as _tokens gives words. Another mark, or the line's start, ends the
     run. Never more than one word past _LEAD_WORDS: _own_words refuses that many, so a
-    reader that repeats a heading without end costs no more to read."""
+    reader that repeats a heading without end costs no more to read. More than _WORD_CHARS
+    letters, digits and full stops in a row are given as that many words too, unread."""
     found: list[str] = []
     while len(found) <= _LEAD_WORDS:
         # A word and what attaches it are the word's letters, digits and full stops, then
-        # only attaching marks: no match starts before the run of those that ends here, so
-        # the search starts there and a long line is not read again for every word.
+        # only what attaches (nothing that is a letter, a digit or one of _ENDS_WORDS): no
+        # match starts before the run of those that ends here, so the search starts there
+        # and a long line is not read again for every word.
         low = end
-        while low and (line[low - 1].isspace() or line[low - 1] in _ATTACHING_MARKS):
+        while low and (line[low - 1] == _ORDINAL or not (line[low - 1].isalnum() or line[low - 1] in _ENDS_WORDS)):
             low -= 1
+        high = low
         while low and (line[low - 1] == "." or line[low - 1].isalnum()):
             low -= 1
+            if high - low > _WORD_CHARS:
+                return ("",) * (_LEAD_WORDS + 1)
         match = _ATTACHED.search(line, low, end)
         if match is None:
             break

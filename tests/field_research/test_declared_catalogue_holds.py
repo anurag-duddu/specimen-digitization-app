@@ -929,6 +929,10 @@ SPACES = ("\u00a0", "\u1680", "\u2002", "\u2003", "\u2009", "\u202f", "\u205f", 
 # The first is as long as a candidate's literal may be (2,000 characters).
 ENDLESS = pytest.param("No " * 650 + "P10018", "catalogue_literal_not_whole", id="a-heading-650-times")
 MANY = "No. " * 40 + "P10018"
+# What stands between a word and the number after it on a label or in a reading, alone and
+# mixed: none of it is a letter, a digit, a comma, a semicolon, a bracket or a quotation mark.
+MARKS = (":", ".", " #", ": #", "# :", ". :", ":#.", " -", "-", " --", " /", " =", "=", " +", " *", " ~", " |", " &", " _",
+    " \u2014", " \u2013", " \u2192", " \u2116", "\u2116 #", " \u00b0 :", "\u00a0-\u00a0", " - # : ")
 
 
 @pytest.mark.parametrize(("other", "code"), [
@@ -950,6 +954,10 @@ MANY = "No. " * 40 + "P10018"
     # What the review of f3267b42 found: a space that is not the plain one hid the word before the number.
     *((f"USNM{space}P10018", "catalogue_literal_not_whole") for space in SPACES),
     ("U.S.N.M.\u00a0\u00a0P10018", "catalogue_literal_not_whole"), ("Type:\u00a0P10018", "catalogue_literal_not_whole"),
+    # What the review of fb36f32a found: marks the rule did not list, or listed and met mixed, hid it too.
+    ("USNM: # P10018", "catalogue_literal_not_whole"), ("USNM - P10018", "catalogue_literal_not_whole"),
+    ("USNM / P10018", "catalogue_literal_not_whole"), ("USNM = P10018", "catalogue_literal_not_whole"),
+    ("Type \u2014 P10018", "catalogue_literal_not_whole"), ("No. P10018, USNM. : P10018", "catalogue_literal_not_whole"),
 ])
 def test_a_number_another_label_writes_differently_does_not_settle(other, code):
     """Two readers write "P 10018" on one label and two write `other` on another. The answer's
@@ -963,7 +971,8 @@ def test_a_number_another_label_writes_differently_does_not_settle(other, code):
 
 
 @pytest.mark.parametrize("other", ["P10018/1", "P10018a", "Field No. P10018", "Field No. P    10018",
-    pytest.param(MANY, id="a-heading-40-times"), "USNM P10018, No. P10018", "USNM\u00a0P10018"])
+    pytest.param(MANY, id="a-heading-40-times"), "USNM P10018, No. P10018", "USNM\u00a0P10018", "USNM: # P10018",
+    "USNM - P10018"])
 def test_the_expert_refuses_a_number_another_label_writes_differently(other):
     script = Script(call("check_catalog_number", literal="P 10018"), answer("P 10018"),
         {"outcome": "several_possibilities", "options": ["P 10018", "P10018"], "explanation": "Labels differ."})
@@ -974,7 +983,8 @@ def test_the_expert_refuses_a_number_another_label_writes_differently(other):
 @pytest.mark.parametrize(("other", "refusal"), [("P10018a", "catalogue_literal_not_whole"),
     ("P10018/1", "catalogue_literal_not_whole"), ("Field No. P10018", "catalogue_other_number"),
     ("Field No. P    10018", "catalogue_other_number"), ENDLESS,
-    ("USNM P10018, No. P10018", "catalogue_literal_not_whole"), ("USNM\u00a0P10018", "catalogue_literal_not_whole")])
+    ("USNM P10018, No. P10018", "catalogue_literal_not_whole"), ("USNM\u00a0P10018", "catalogue_literal_not_whole"),
+    ("USNM: # P10018", "catalogue_literal_not_whole"), ("USNM - P10018", "catalogue_literal_not_whole")])
 def test_the_step_refuses_a_number_another_label_writes_differently(other, refusal, tmp_path):
     """Through the step, as test_one_number_spaced_two_ways_on_two_labels_settles: label 2's
     readers agree with each other, and the scripted answer never met the expert's check."""
@@ -1037,6 +1047,24 @@ def test_a_reader_stuck_on_one_line_is_read_in_a_moment():
     assert time.perf_counter() - began < 30
 
 
+def test_a_run_of_letters_and_full_stops_no_word_is_as_long_as_is_refused_unread():
+    """A reader stuck on "a.a.a." writes thousands of letters and full stops in a row. Looking
+    for a word in them took the square of their number (nine seconds for 36,000 characters);
+    the run is given as too many words instead, and the number after it is refused."""
+    from specimen_digitization.application.collection_profiles import _LEAD_WORDS, _WORD_CHARS, _words_before
+    from specimen_digitization.field_research import checks
+
+    rule, heads = FOSSILS.catalogue_number, headings(FOSSILS)
+    for run in ("a." * 18000 + "x", "No." * 12000, "a" * 36000, "a1." * 12000 + "x"):
+        line = f"{run} P10018"
+        assert len(_words_before(line, len(run) + 1)) > _LEAD_WORDS, run[:6]
+        assert checks.catalogue_refusal(rule, "P10018", ["P10018", line, line], heads)[0] == "catalogue_literal_not_whole"
+    # A run a label can print is read as before: sixteen words joined by full stops, and the museum's name.
+    assert _WORD_CHARS >= 16 * 32
+    assert rule.writes("Cat.No." * 8 + " P10018", "P10018") and not rule.writes("Cat.No." * 9 + " P10018", "P10018")
+    assert rule.writes("F.M.N.H. P10018", "P10018") and rule.writes("Field.Museum.of.Natural.History.Cat.No. P10018", "P10018")
+
+
 def _plain_words_before(left):
     """The words before a number as the unwindowed search reads them, one whole-text search a word."""
     from specimen_digitization.application.collection_profiles import _ATTACHED, _LEAD_WORDS
@@ -1056,7 +1084,8 @@ def test_the_words_before_a_number_are_read_alike_from_a_window_and_from_the_who
     from specimen_digitization.application.collection_profiles import _words_before
 
     pieces = ["No.", "Cat. No.", "Field Museum", "F.M.N.H.", "U.S.N.M.", "xF.M.", "a.b", "A.B.", "Type", ",", ";", "(", "#", ":",
-        ".", "..", "-", chr(0x2116), chr(0xb0), chr(0xba), chr(0xba) + ".", "x", "10018", "P.", "_", "=", "  ", "\t", *SPACES]
+        ".", "..", "-", chr(0x2116), chr(0xb0), chr(0xba), chr(0xba) + ".", "x", "10018", "P.", "_", "=", "  ", "\t", *SPACES,
+        "/", "+", "~", "&", chr(0x2014), "'", '"', ")", "[", "}", *MARKS]
     chooser = random.Random(8)
     for _ in range(4000):
         line = "".join(chooser.choice(pieces) + chooser.choice(["", " ", "  ", ". ", ": "]) for _ in range(chooser.randint(0, 12)))
@@ -1075,6 +1104,37 @@ def test_a_line_full_of_numbers_lists_each_longest_number_once(profile):
     for joint in (", ", " ; ", " x "):
         line = joint.join([one] * 40)
         assert [line[start:end] for start, end, _ in rule.numbers(line)] == [one] * 40
+
+
+@pytest.mark.parametrize("mark", MARKS)
+def test_no_mark_between_hides_the_word_before_a_number(mark):
+    """Another collection's or kind's word is seen across any marks, in any number and order,
+    and the number's own heading and the museum's name lead up to it across the same marks.
+    So are the series letters after a bare number."""
+    from specimen_digitization.field_research import checks
+
+    rule, heads = FOSSILS.catalogue_number, headings(FOSSILS)
+    for word in ("USNM", "U.S.N.M", "Type", "Loc", "PE 5"):
+        line = f"{word}{mark} P10018"
+        refusal = checks.catalogue_refusal(rule, "P 10018", ["P 10018", "P 10018", line, line], heads)
+        assert refusal is not None and refusal[0] == "catalogue_literal_not_whole", line
+    for word in ("No", "Cat. No", "Field Museum", "FMNH"):
+        line = f"{word}{mark} P10018"
+        assert checks.catalogue_refusal(rule, "P 10018", ["P 10018", "P 10018", line, line], heads) is None, line
+    bare = BIRDS.catalogue_number
+    assert not bare.writes(f"394548 {mark.strip()} UC", "394548") and not bare.writes(f"394548 {mark.strip()} U.S.N.M.", "394548")
+    # A full stop that stands apart after a bare number is read with the number, as before.
+    assert bare.writes(f"394548 {mark.strip()} Tanzania", "394548") or mark.strip().startswith(".")
+
+
+@pytest.mark.parametrize("line", ["Illinois, P10018", "Mazon Creek; P10018", "Illinois (P10018)", "Illinois [P10018]",
+    'Illinois "P10018"', "Illinois 'P10018'", "Illinois, No. - P10018", "Carbondale Fm.; Field Museum: # P10018"])
+def test_a_mark_that_ends_a_run_of_words_still_ends_it(line):
+    """A comma, a semicolon, a bracket and a quotation mark separate what a label lists: the
+    words before one say nothing of the number after it."""
+    from specimen_digitization.field_research import checks
+
+    assert checks.catalogue_refusal(FOSSILS.catalogue_number, "P 10018", ["P 10018", "P 10018", line, line], headings(FOSSILS)) is None
 
 
 @pytest.mark.parametrize("space", SPACES)
