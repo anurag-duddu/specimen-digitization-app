@@ -190,7 +190,9 @@ def test_the_cause_is_fixed_codes_whatever_the_exception_holds():
 
 
 def noise_png():
-    """13.3 MiB that no encoder shrinks: a 4.4 megapixel photo, read without the fitting decoder."""
+    """Noise that no encoder shrinks, a 4.4 megapixel photo read without the fitting decoder. Its size
+    depends on the encoder's build: 13,991,275 bytes (13.3 MiB, 14 chunks) with Pillow's zlib-ng, which
+    codes noise at more than 8 bits a byte; about 12.6 MiB (13 chunks) if the encoder stores it as it is."""
     size = (2600, 1700)
     out = io.BytesIO()
     Image.frombytes("RGB", size, random.Random(20261204).randbytes(size[0] * size[1] * 3)).save(
