@@ -1201,7 +1201,29 @@ UNCATALOGUED = re.compile(r"\b(?:un|not\s+)catalog(?:u)?ed\b", re.IGNORECASE)
 # number only where nothing but the field's own headings stands attached before it.
 OTHER_NUMBER = re.compile(r"\b(?:field|locality|accession|accn?|loan|invoice|band|collector(?:'?s)?|orig(?:inal)?|old)"
     r"\.?\s*(?:no\.?|nr\.?|num\.?|number|#)|\b(?:count|date|accession|loan)\s*[:#]|"
-    r"\bno\.?\s+of\s+specimens\b|\b\d+\s+(?:specimens|examples)\b", re.IGNORECASE)
+    r"\bno\.?\s+of\s+specimens\b|\b(?P<counted>\d+)\s+(?:specimens|examples)\b(?P<heads>[.:]?[ \t]*\d)?", re.IGNORECASE)
+
+
+def _other_number(line: str, number: str | None = None, places: Sequence[tuple[int, int, bool]] = ()) -> bool:
+    """Whether a line marks a number it writes as another kind of number (OTHER_NUMBER).
+    Digits before "specimens" or "examples" are a count, with one exception, the printed form
+    "No. PE 53646   Specimens 2": the word is a heading with a count of its own after it (a
+    full stop or a colon may stand between), and the digits before it are those of a place the
+    line writes `number` whole (`places`, CatalogueNumberRule.written), a number with a series.
+    PE 53646 is then no count of anything. All three are needed: digits with no series stay a
+    count ("394548 Specimens 2"), as do a series' digits with no count after the word ("PE 53646
+    specimens") and digits that are not the number's ("PE 53646, 2 specimens"); every other
+    marker on the line is read as before."""
+    series = bool(number) and not number.isdigit()
+    at = 0
+    while match := OTHER_NUMBER.search(line, at):
+        if match["counted"] is None or match["heads"] is None:
+            return True
+        start, end = match.span("counted")
+        if not (series and any(whole and low <= start and end <= high for low, high, whole in places)):
+            return True
+        at = end
+    return False
 
 
 def catalogue_refusal(rule, literal: str, texts: Sequence[str], headings: Sequence[str] = ()) -> tuple[str, str] | None:
@@ -1216,7 +1238,8 @@ def catalogue_refusal(rule, literal: str, texts: Sequence[str], headings: Sequen
     "P10018a" or "Field No. P10018" on another.
     - a reading says the specimen is uncatalogued;
     - a line that writes the number, or the literal, marks it as a field, locality,
-      accession or loan number, a count or a date;
+      accession or loan number, a count or a date (_other_number: a number written whole
+      with its series before the printed heading "Specimens" and its count is no count);
     - the readings write two different numbers of the rule's form (CatalogueNumberRule.numbers);
     - the literal is not the one whole number the readings write; or a line writes the
       number's characters and not whole (inside a longer run or identifier: "39454899",
@@ -1230,7 +1253,8 @@ def catalogue_refusal(rule, literal: str, texts: Sequence[str], headings: Sequen
     if any(UNCATALOGUED.search(text) for text in texts):
         return ("catalogue_uncatalogued", "A reading says this specimen is uncatalogued "
             "or not cataloged. No catalogue number can resolve from these readings.")
-    if any(OTHER_NUMBER.search(line) for line in {*(line for line, _ in places), *(line for line in lines if literal in line)}):
+    if any(_other_number(line, number, [place for written, place in places if written == line])
+            for line in {*(line for line, _ in places), *(line for line in lines if literal in line)}):
         return ("catalogue_other_number", "This literal is written with a field, locality, accession "
             "or loan number, count or date marker. It cannot settle the catalogue number.")
     found = {value for line in lines for _, _, value in rule.numbers(line)}

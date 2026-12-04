@@ -1158,3 +1158,141 @@ def test_not_catalogued_is_read_across_any_space():
     for space in (" ", *SPACES):
         refusal = checks.catalogue_refusal(FOSSILS.catalogue_number, "P 10018", ["P 10018", f"P 10018 not{space}catalogued"], ())
         assert refusal is not None and refusal[0] == "catalogue_uncatalogued"
+
+
+# What the full run of 2026-12-04 showed (paid-full-profiles-1, Fossil Invertebrates) ------------
+
+MODERN = "PE 56476 - FIELD MUSEUM - PALEONTOLOGY"
+PRINTED = "No. P 11105   2 Specimen"
+TRILOBITE = "Dalmanites"
+# A line the cut leaves whole (CatalogueNumberRule.alone), the number an expert reads in it, and
+# whether the place check lets that number settle (checks.catalogue_refusal).
+FILED_LINES = [
+    (FOSSILS, MODERN, "PE 56476", True),
+    (FOSSILS, PRINTED, "P 11105", True),
+    (FOSSILS, "Catalog #: P 1035 G-10588", "P 1035", True),
+    (BIRDS, "No. 12345 Chicago", "12345", True),
+    (BIRDS, "Field No. 12345", "12345", False),
+    (BIRDS, "Coll. No. 12345", "12345", False),
+    (BIRDS, "No. of specimens 12345", "12345", False),
+    (BIRDS, "No. 12345 67890", "12345", False),
+    (HERPS, "Acc. No. 251836", "251836", False),
+    (HERPS, "Loan No. 251836", "251836", False),
+    (FOSSILS, "Loc. No. P 10018", "P 10018", False),
+    (FOSSILS, "USNM P 10018 - Paleontology", "P 10018", False),
+]
+
+
+def settled_number(tmp_path, profile, line, number, *, file_the_line):
+    candidates = [*(filed(**{KEY: line}) if file_the_line else ()), *filed(name=TRILOBITE)]
+    rig = build_rig(tmp_path, f"{line}\n{TRILOBITE}", candidates=candidates, profile=profile)
+    run = finished(rig, profile, {KEY: resolved(number), "name": resolved(TRILOBITE)}, {"name": TRILOBITE})
+    value = run.fields[KEY]
+    return value.state == ValueState.SUPPORTED, value.parsed, run.disposition
+
+
+@pytest.mark.parametrize(("profile", "line", "number", "settles"), FILED_LINES)
+def test_a_line_filed_as_the_numbers_candidate_changes_nothing_the_readings_do_not(
+        profile, line, number, settles, tmp_path):
+    """fossil-inverts/pe56476-label: the organiser filed the label's whole first line as the
+    number's candidate, and the expert's "PE 56476" was refused as a piece of a candidate, while
+    the same readings with nothing filed settled it. The readings decide, by the place check;
+    the organiser's filing of a line that is no number decides nothing."""
+    rule = profile.catalogue_number
+    assert rule.read(line) is None and rule.alone(line, headings(profile)) is None
+    with_line = settled_number(tmp_path / "filed", profile, line, number, file_the_line=True)
+    without = settled_number(tmp_path / "not-filed", profile, line, number, file_the_line=False)
+    assert with_line == without
+    expected = (True, rule.read(number), Disposition.CLEARED) if settles else (False, None, Disposition.REVIEW)
+    assert with_line == expected
+    from specimen_digitization.field_research import checks
+
+    assert (checks.catalogue_refusal(rule, number, [f"{line}\n{TRILOBITE}"], headings(profile)) is None) is settles
+
+
+def test_only_a_line_that_is_no_number_leaves_the_tasks_candidates(tmp_path):
+    rig = build_rig(tmp_path, f"{MODERN}\n{TRILOBITE}", f"PE 56476\n{TRILOBITE}",
+        candidates=[(KEY, "1A", MODERN, MODERN), (KEY, "1B", "PE 56476", "PE 56476"), *filed(name=TRILOBITE)],
+        profile=FOSSILS)
+    run = rig.specimen.run
+    tasks = {task.key: task for task in field_step.build_tasks(run)[1]}
+    assert [(c.reading, c.literal) for c in tasks[KEY].candidates] == [("1B", "PE 56476")]
+    assert sorted(c.reading for c in tasks["name"].candidates) == ["1A", "1B"]
+    # The rows the organiser's step stored, and its value, are as they were handed over.
+    assert sorted(row.excerpt for row in run.evidence if row.kind == "literal" and "56476" in row.excerpt) == [
+        "PE 56476", MODERN]
+
+
+def test_an_insect_runs_tasks_keep_a_candidate_that_is_no_number(tmp_path):
+    line = "No. 251836"
+    rig = build_rig(tmp_path, f"{line}\nChicago",
+        candidates=[("fmnh_ins_number", name, line, line) for name in ("1A", "1B")])
+    tasks = {task.key: task for task in field_step.build_tasks(rig.specimen.run)[1]}
+    assert [c.literal for c in tasks["fmnh_ins_number"].candidates] == [line, line]
+
+
+def test_one_number_on_two_labels_settles_when_one_label_was_filed_as_its_line(tmp_path):
+    """fossil-inverts/p11105-label: label 1 prints "No. P 11105   2 Specimen", label 2 writes
+    "P11105". Filed as its line, label 1's candidate made one number two options."""
+    rig = headed(FOSSILS, tmp_path, **{KEY: PRINTED, "name": "Trilobita"})
+    two_labels(rig, KEY, PRINTED, "P11105")
+    tasks = {task.key: task for task in field_step.build_tasks(rig.specimen.run)[1]}
+    assert {(c.reading, c.literal) for c in tasks[KEY].candidates} == {("2A", "P11105"), ("2B", "P11105")}
+    settle(rig, script_for(rig, **{KEY: resolved("P 11105"), "name": resolved("Trilobita")}))
+    number = rig.specimen.run.fields[KEY]
+    assert (number.state, number.literal, number.parsed) == (ValueState.SUPPORTED, "P 11105", "P 11105")
+    assert not [code for code in rig.specimen.run.reasons if KEY in code]
+
+
+COUNTED = "catalogue_other_number"
+
+
+@pytest.mark.parametrize("line", [
+    "No. PE 53646                                      Specimens 2",  # fossil-inverts/pe53646-label, reader A
+    "No. PE 53646 Specimens. 2",
+    "FMNH PE 53646   Specimens: 2",
+    "PE 53646 examples 2",
+    "No. PE 53646 Specimens 2, Specimens 2",
+])
+def test_a_number_written_with_its_series_before_the_heading_specimens_is_no_count(line):
+    """The printed heading "Specimens" and its count follow the number on the label's first
+    line. The count pattern read the number's own digits as "53646 specimens", and only when a
+    space stood between the series and the digits: "PE53646   Specimens 2" settled all along."""
+    from specimen_digitization.field_research import checks
+
+    rule = FOSSILS.catalogue_number
+    assert checks.catalogue_refusal(rule, "PE 53646", [line], headings(FOSSILS)) is None
+    assert checks.catalogue_refusal(rule, "PE53646", ["No. PE53646   Specimens 2"], headings(FOSSILS)) is None
+
+
+@pytest.mark.parametrize(("profile", "literal", "line"), [
+    (BIRDS, "394548", "394548 specimens"),  # digits with no series stay a count
+    (BIRDS, "394548", "No. 394548   Specimens 2"),
+    (HERPS, "251836", "251836 examples"),
+    (FOSSILS, "PE 53646", "PE 53646 specimens"),  # no count of its own after the word
+    (FOSSILS, "PE 53646", "No. PE 53646   Specimens"),
+    (FOSSILS, "PE 53646", "No. PE 53646 specimens examined 2"),
+    (MINERALS, "E 25", "E 25 specimens"),  # a one-letter series and two digits
+    (MINERALS, "E 25", "E 25 Specimens 2, 30 specimens"),  # the second count is not the number's
+    (FOSSILS, "PE 53646", "PE 53646, 2 specimens"),  # the count's digits are not the number's
+    (FOSSILS, "PE 53646", "2 specimens PE 53646"),
+    (FOSSILS, "PE 53646", "No. of specimens PE 53646"),
+    (FOSSILS, "PE 53646", "PE 53646 Specimens 2 Loan: 7"),  # another marker after the heading
+    (FOSSILS, "PE 53646", "Field No. PE 53646 Specimens 2"),
+    (FOSSILS, "PE 53646", "Count: PE 53646 Specimens"),
+])
+def test_every_other_count_and_marker_on_the_numbers_line_still_refuses(profile, literal, line):
+    from specimen_digitization.field_research import checks
+
+    refusal = checks.catalogue_refusal(profile.catalogue_number, literal, [line], headings(profile))
+    assert refusal is not None and refusal[0] == COUNTED
+
+
+def test_a_number_before_the_heading_specimens_settles_through_the_step(tmp_path):
+    line = "No. PE 53646   Specimens 2"
+    rig = build_rig(tmp_path, f"{line}\n{TRILOBITE}",
+        candidates=[*[(KEY, name, "PE 53646", line) for name in ("1A", "1B")], *filed(name=TRILOBITE)], profile=FOSSILS)
+    run = finished(rig, FOSSILS, {KEY: resolved("PE 53646"), "name": resolved(TRILOBITE)}, {"name": TRILOBITE})
+    number = run.fields[KEY]
+    assert (number.state, number.literal, number.parsed) == (ValueState.SUPPORTED, "PE 53646", "PE 53646")
+    assert (run.disposition, run.reasons) == (Disposition.CLEARED, [])
