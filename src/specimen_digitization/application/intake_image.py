@@ -8,23 +8,22 @@ from .image_quality import ImageLimits, orientation_view
 from .workflow import OperationalBlock
 
 
-# One canonical decode at a time in a process. The decode child of a photo at the fit's
+# One decode child at a time in a process. The decode child of a photo at the fit's
 # 50 megapixel source limit peaks near 0.5 GB for a JPEG and 0.6 GB for an RGBA PNG
 # (measured, docs/DEPLOYMENT.md), and the API serves eight requests at a time in 1 GiB:
-# two such decodes side by side would exhaust it. The wait is bounded, since each decode
-# has the policy's wall-clock limit (CodecPolicy.wall_seconds, 15 s).
+# two such children side by side would exhaust it. The gate is held for the child's call
+# alone, which ends within the policy's wall-clock limit (CodecPolicy.wall_seconds, 15 s);
+# a request waits for the decodes ahead of it, at most seven of them at eight requests.
 _ONE_DECODE = threading.Lock()
 
 
 def _canonical_decode(content, family, policy, blobs):
-    with _ONE_DECODE:
-        return _canonical_decode_now(content, family, policy, blobs)
-
-
-def _canonical_decode_now(content, family, policy, blobs):
     from .image_codecs import decode_image
 
-    result, derivative = decode_image(content, family, policy, fit=True)
+    # Only the child is behind the gate. What follows works on its copy within 16
+    # megapixels, and storing that copy has no deadline of its own.
+    with _ONE_DECODE:
+        result, derivative = decode_image(content, family, policy, fit=True)
     if result.status == "blocked":
         raise OperationalBlock("image_codec_" + result.reason)
     if result.status != "decoded" or derivative is None:

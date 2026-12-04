@@ -1348,10 +1348,13 @@ The workflow has three jobs.
    0.53 GB for an RGBA PNG or a CMYK JPEG; at 50 MP 0.50, 0.42, 0.62 and 0.60 GB. A
    photo over 16 MP is never decoded in the calling process: only its header is read
    there, and the fitted copy it gets back is within 16 MP. The API (1Gi, 8 requests
-   at a time) decodes uploads and source previews, so a process runs one canonical
-   decode at a time (`intake_image._ONE_DECODE`): uploads that complete together wait
-   for one another, each for at most the decoder's wall limit. Other decodes in the API
-   (image preflight) are not behind that gate.
+   at a time) decodes uploads and source previews, so a process runs one decode child
+   at a time (`intake_image._ONE_DECODE`, held for the child's call alone, not while
+   the fitted copy is encoded and stored). Each child ends within the decoder's wall
+   limit (15 s), and a request waits for every decode ahead of it: at most seven at 8
+   requests an instance, so up to about 105 s, inside the API's 600 s request timeout.
+   The gate itself has no timeout. Other decodes in the API (image preflight) are not
+   behind it.
 
 3. **`release`** needs both jobs and runs in the `runtime-production`
    environment, as `specimen-runtime-release`.

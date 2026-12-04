@@ -665,6 +665,25 @@ def test_one_canonical_decode_runs_at_a_time_in_a_process(tmp_path, monkeypatch)
     assert not intake_image._ONE_DECODE.locked()
 
 
+def test_the_decode_gate_is_not_held_while_the_fitted_copy_is_stored(tmp_path):
+    """Storage has no deadline of its own: a stalled write must not hold every other decode."""
+    from specimen_digitization.application import intake_image
+
+    blobs = LocalBlobs(tmp_path)
+    put, held = blobs.put, []
+
+    def watched(data):
+        held.append(intake_image._ONE_DECODE.locked())
+        return put(data)
+
+    blobs.put = watched
+    result = verify(encoded(marked(), "PNG"), blobs, policy(fit_max_pixels=30_000),
+        media="image/png", size=(400, 300))
+    assert result["processing_derivative"] is not None
+    # The fitted copy, the view and the original: none stored behind the gate.
+    assert len(held) >= 3 and not any(held), held
+
+
 def test_a_failed_canonical_decode_frees_the_next(tmp_path, monkeypatch):
     from specimen_digitization.application import image_codecs, intake_image
 
