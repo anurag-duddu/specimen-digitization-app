@@ -1,0 +1,12 @@
+{
+ "name": "dalmanites",
+ "method": "GET",
+ "url": "https://paleobiodb.org/data1.2/taxa/list.json?name=Dalmanites&show=attr,class",
+ "form": null,
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\n\"elapsed_time\":0.0024,\n\"records\": [\n{\"oid\":\"txn:21523\",\"rnk\":5,\"nam\":\"Dalmanites\",\"att\":\"Barrande 1852\",\"par\":\"txn:85376\",\"rid\":\"ref:6930\",\"ext\":\"0\",\"noc\":237,\"phl\":\"Arthropoda\",\"cll\":\"Trilobita\",\"odl\":\"Phacopida\",\"fml\":\"Dalmanitidae\",\"gnl\":\"Dalmanites\",\"ttl\":\"Dalmania caudatus\"}\n]\n}\n",
+ "recorded": "2026-12-03T23:01:20Z"
+}

@@ -112,3 +112,61 @@ CAPTURE_POLICIES = {
     "mapcarta": ("denied", 1),
     "field_museum_emudata": ("denied", 1),
 }
+
+# The museum-named collection sources (sources.collections_registry), apart from
+# SOURCE_READINESS so the committed pins, which read that dict, do not change. Each
+# network row was qualified by a live probe from the owner's workstation on 2026-12-03,
+# whose answers are recorded under tests/fixtures/collection_sources/<id>/ and replayed
+# by the adapter's tests. ``schema_digest`` is ``contracts.digest`` of the response
+# keys the adapter reads, as listed beside it. The time_scale row's release is the
+# bundled table's version and its schema digest the table file's SHA-256, checked
+# against the file by tests/field_research/collection_sources/test_registry.py.
+# Mindat has no row: it needs an API key, which SourcePolicy.ready refuses.
+# These rows are qualified from the workstation only: a source a Cloud Run worker
+# reaches differently (Getty TGN answers 403 there) must be probed from production
+# before a profile relies on it there.
+_PROBE = "live-probe-2026-12-03"
+COLLECTION_SOURCE_READINESS = {
+    "geolex": {
+        "qualification_state": "searched",
+        "qualification_receipt": _ORIGIN + "#COLLECTION_SOURCE_READINESS.geolex",
+        "schema_digest": digest(("count", "results[].id", "results[].unit_name",
+                                 "results[].age_description", "results[].usages[].usage",
+                                 "results[].usages[].states", "results[].nomenclature_remarks",
+                                 "results[].url")),
+        "source_release": _PROBE,
+    },
+    "paleobiodb": {
+        "qualification_state": "searched",
+        "qualification_receipt": _ORIGIN + "#COLLECTION_SOURCE_READINESS.paleobiodb",
+        "schema_digest": digest(("records[].oid", "records[].nam", "records[].rnk", "records[].att",
+                                 "records[].tdf", "records[].acc", "records[].acn", "records[].phl",
+                                 "records[].cll", "records[].odl", "records[].fml", "records[].ext")),
+        "source_release": "data1.2@" + _PROBE,
+    },
+    "fossiilid": {
+        "qualification_state": "searched",
+        "qualification_receipt": _ORIGIN + "#COLLECTION_SOURCE_READINESS.fossiilid",
+        "schema_digest": digest(("count", "results[].id", "results[].name", "results[].author_year",
+                                 "results[].rank", "results[].is_valid", "results[].is_fossil",
+                                 "results[].pbdb_id")),
+        "source_release": "sarv-api-v1@" + _PROBE,
+    },
+    "worms": {
+        "qualification_state": "searched",
+        "qualification_receipt": _ORIGIN + "#COLLECTION_SOURCE_READINESS.worms",
+        "schema_digest": digest(("AphiaID", "url", "scientificname", "authority", "status", "rank",
+                                 "valid_AphiaID", "valid_name", "valid_authority", "kingdom",
+                                 "phylum", "class", "order", "family", "match_type")),
+        "source_release": "aphia-rest@" + _PROBE,
+    },
+    # A bundled table, not a network source: its digest is the SHA-256 of the committed
+    # field_research/collection_sources/time_scale.json and its release that table's
+    # version, so changing the table un-qualifies it until this row is updated with it.
+    "time_scale": {
+        "qualification_state": "searched",
+        "qualification_receipt": _ORIGIN + "#COLLECTION_SOURCE_READINESS.time_scale",
+        "schema_digest": "1e0b730035d10f26a331bd28e902c2b683422d0bbfdd5307e846675f25209436",  # pragma: allowlist secret
+        "source_release": "time-scale-2026-12-03",
+    },
+}

@@ -1,0 +1,12 @@
+{
+ "name": "coronura",
+ "method": "GET",
+ "url": "https://paleobiodb.org/data1.2/taxa/list.json?name=Coronura&show=attr,class",
+ "form": null,
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\n\"elapsed_time\":0.00429,\n\"records\": [\n{\"oid\":\"txn:21502\",\"rnk\":5,\"nam\":\"Coronura\",\"att\":\"Hall and Clarke 1888\",\"par\":\"txn:85376\",\"rid\":\"ref:6930\",\"ext\":\"0\",\"noc\":3,\"phl\":\"Arthropoda\",\"cll\":\"Trilobita\",\"odl\":\"Phacopida\",\"fml\":\"Dalmanitidae\",\"gnl\":\"Coronura\"}\n]\n}\n",
+ "recorded": "2026-12-03T23:01:18Z"
+}

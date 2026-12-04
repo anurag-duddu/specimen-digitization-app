@@ -1,0 +1,12 @@
+{
+ "name": "dalmanites",
+ "method": "GET",
+ "url": "https://rwapi.geoloogia.info/api/v1/public/taxa/?name=Dalmanites&format=json",
+ "form": null,
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":11322,\"name\":\"Dalmanites\",\"author_year\":\"Barrande, 1852\",\"epithet\":null,\"full_name\":null,\"original_name\":null,\"reference\":46548,\"parent\":845,\"fossil_group\":49,\"hierarchy_string\":\"29-22224-38-224-49-233-235-845-11322-\",\"rank\":14,\"rank_original\":null,\"type_taxon\":15334,\"type_taxon_text\":null,\"stratigraphy_base\":47,\"stratigraphy_top\":48,\"in_estonia\":true,\"in_baltoscandia\":true,\"is_fossil\":true,\"is_valid\":true,\"is_fossil_group\":false,\"sort\":0,\"pbdb_id\":\"21523\",\"plutof_id\":null,\"tol_id\":null,\"eol_id\":null,\"nrm_id\":null,\"remarks\":null,\"owner\":\"helje\",\"is_authorized\":true,\"user_authorized\":\"Helje\"}]}",
+ "recorded": "2026-12-03T23:01:15Z"
+}

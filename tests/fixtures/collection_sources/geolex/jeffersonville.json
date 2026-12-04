@@ -1,0 +1,12 @@
+{
+ "name": "jeffersonville",
+ "method": "GET",
+ "url": "https://ngmdb.usgs.gov/connect/apiv1/geolex/units/?units_in=Jeffersonville&format=json",
+ "form": null,
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": "{\"count\":2,\"next\":null,\"previous\":null,\"results\":[{\"id\":2232,\"unit_name\":\"Jeffersonville\",\"age_description\":[\"late Early to early Middle Devonian (Emsian to Eifelian)*\"],\"usages\":[{\"usage\":\"Jeffersonville Limestone\",\"states\":[\"IN\",\"KY\"]},{\"usage\":\"Jeffersonville Limestone of Muscatatuck Group\",\"states\":[\"IN\"]}],\"nomenclature_remarks\":[],\"url\":\"https://ngmdb.usgs.gov/Geolex/Units/Jeffersonville_2232.html\",\"details\":\"https://ngmdb.usgs.gov/connect/apiv1/geolex/units/2232/?format=json\"},{\"id\":2233,\"unit_name\":\"Jeffersonville\",\"age_description\":[\"Tertiary\",\"Eocene, middle\",\"Claibornian\"],\"usages\":[{\"usage\":\"Jeffersonville member (informal) of Huber Formation\",\"states\":[\"GA\"]}],\"nomenclature_remarks\":[\"Informal.  The rank or lithologic term should not be capitalized.\"],\"url\":\"https://ngmdb.usgs.gov/Geolex/Units/Jeffersonville_2233.html\",\"details\":\"https://ngmdb.usgs.gov/connect/apiv1/geolex/units/2233/?format=json\"}]}",
+ "recorded": "2026-12-03T22:59:35Z"
+}

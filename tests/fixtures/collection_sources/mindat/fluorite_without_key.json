@@ -1,0 +1,12 @@
+{
+ "name": "fluorite_without_key",
+ "method": "GET",
+ "url": "https://api.mindat.org/v1/geomaterials/?name=Fluorite",
+ "form": null,
+ "status": 401,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": "{\"detail\":\"Authentication credentials were not provided.\"}",
+ "recorded": "2026-12-03T23:01:24Z"
+}
