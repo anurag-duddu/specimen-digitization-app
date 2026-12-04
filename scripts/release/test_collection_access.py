@@ -46,7 +46,8 @@ def live(scope=None, complete=False):
         result[f'{who}Insects'] = deepcopy(A.wanted(who))
     for i, target in enumerate(scope.targets):
         result[f'c{i}'] = {'id': target.id.replace('-', ''), 'name': target.name,
-                          'parentId': target.parent.replace('-', ''), 'kind': None}
+                          'parentId': None if target.parent is None else target.parent.replace('-', ''),
+                          'kind': None}
         for who in scope.identities:
             result[f'm{i}_{who}'] = deepcopy(A.wanted(who)) if complete else None
     return result
@@ -67,13 +68,15 @@ def private_logs(capsys, monkeypatch):
     assert not any(value in output for value in private(OWNER) | {INTAKE['tester_uid'], INTAKE['collection_id'], ENCODED})
 
 
-def test_allowlist_names_only_existing_non_department_non_insects_nodes():
+def test_allowlist_names_existing_non_insects_nodes_and_only_the_geology_department():
     tree = json.loads((D.ROOT / PREPARED.TREE_PATH).read_text())
     nodes = {row['key']: row for row in tree['collections']}
     assert A.ACCESS_KEYS == ('fossil-invertebrates', 'paleobotany', 'fossil-vertebrates', 'birds', 'fishes',
-                             'amphibians-and-reptiles', 'invertebrate-zoology', 'mammals')
-    assert len(set(A.ACCESS_KEYS)) == 8 and 'insects' not in A.ACCESS_KEYS
-    assert all(nodes[key]['parent'] is not None for key in A.ACCESS_KEYS)
+                             'amphibians-and-reptiles', 'invertebrate-zoology', 'mammals', 'geology')
+    assert len(set(A.ACCESS_KEYS)) == 9 and 'insects' not in A.ACCESS_KEYS
+    # Economic Geology and Meteorites has no node, so it sits on the Geology department itself; every other key is
+    # a collection under a department.
+    assert [key for key in A.ACCESS_KEYS if nodes[key]['parent'] is None] == ['geology']
 
 
 def test_real_published_registry_is_not_ready_and_release_performs_no_io(monkeypatch, capsys):
@@ -89,7 +92,12 @@ def test_real_published_registry_is_not_ready_and_release_performs_no_io(monkeyp
 
 
 def test_synthetic_registry_ready_subset_and_institutional_policy_alternative():
-    assert A.ready_keys(registry(A.ACCESS_KEYS[::2])) == A.ACCESS_KEYS[::2]
+    collections = A.ACCESS_KEYS[:-1]
+    assert A.ready_keys(registry(collections[::2])) == collections[::2]
+    # A Geology collection without a mapping of its own resolves to the Geology department's profile, as the API
+    # does, so mapping `geology` alone makes its three collections ready too; no Zoology collection is affected.
+    assert A.ready_keys(registry(('geology',))) == (
+        'fossil-invertebrates', 'paleobotany', 'fossil-vertebrates', 'geology')
     assert A.ready_keys(registry(change=lambda p: p.model_copy(update={
         'harness_route': None, 'institutional_policy_approved': True}))) == A.ACCESS_KEYS
 
@@ -136,6 +144,7 @@ def test_identity_and_collection_provenance_and_unhyphenated_uuids():
     assert scope.org == INTAKE['organization_id'] and scope.insects == INTAKE['parent_collection_id']
     assert [(t.id, t.name, t.parent) for t in scope.targets] == [
         (nodes[k]['id'], nodes[k]['name'], nodes[nodes[k]['parent']]['id']) for k in scope.keys]
+    assert all(t.parent is not None for t in scope.targets)
     assert A.missing_request(scope, live(scope, True)) is None
 
 
@@ -213,6 +222,16 @@ def test_live_target_collection_must_match_tree_and_artifact(field, value):
         A.missing_request(access(), state)
 
 
+@pytest.mark.parametrize('field,value', [('parentId', INTAKE['collection_id']), ('name', 'Other'), ('kind', 'museum')])
+def test_live_geology_department_must_stay_a_root_without_kind(field, value):
+    scope = access(('birds', 'geology'))
+    assert A.missing_request(scope, live(scope)) is not None
+    state = live(scope)
+    state['c1'][field] = value
+    with pytest.raises(A.Problem, match='collection prerequisites differ: geology'):
+        A.missing_request(scope, state)
+
+
 @pytest.mark.parametrize('who', ['owner', 'worker'])
 @pytest.mark.parametrize('part', ['Organization', 'Insects'])
 def test_required_live_preconditions_must_hold(who, part):
@@ -234,7 +253,8 @@ def expected_fields(scope, checked):
                  if checked else '')
         lines.append(f'  {who}Insects: collectionMember(key: {{organizationId: $org, collectionId: $insects, uid: ${who}}}){check} {{ active role canViewSensitive }}')
     for i, target in enumerate(scope.targets):
-        check = ('\n      @check(expr: ' + json.dumps(f'this.name == {json.dumps(target.name)} && this.parentId == vars.p{i} && this.kind == null') + ')' if checked else '')
+        parent = 'null' if target.key == 'geology' else f'vars.p{i}'
+        check = ('\n      @check(expr: ' + json.dumps(f'this.name == {json.dumps(target.name)} && this.parentId == {parent} && this.kind == null') + ')' if checked else '')
         lines.append(f'  c{i}: collection(key: {{organizationId: $org, id: $c{i}}}){check} {{ id name parentId kind }}')
         for who in scope.identities:
             check = '\n      @check(expr: "this == null")' if checked else ''
@@ -242,7 +262,7 @@ def expected_fields(scope, checked):
     return '\n'.join(lines)
 
 
-@pytest.mark.parametrize('count', [1, 8])
+@pytest.mark.parametrize('count', [1, 8, 9])
 @pytest.mark.parametrize('second', [False, True])
 def test_exact_rendered_read_and_transaction_for_each_bounded_shape(count, second):
     scope = access(A.ACCESS_KEYS[:count], second)
@@ -257,11 +277,14 @@ def test_exact_rendered_read_and_transaction_for_each_bounded_shape(count, secon
         for who in scope.identities:
             role, sensitive = ('operator', 'false') if who == 'worker' else ('admin', 'true')
             inserts.append(f'  insert{i}_{who}: collectionMember_insert(data: {{organizationId: $org, collectionId: $c{i}, uid: ${who}, active: true, role: "{role}", canViewSensitive: {sensitive}}})')
-    parents = ''.join(f', $p{i}: UUID!' for i in range(count))
+    # Geology, the ninth key, is a department node: no $p variable, and its check requires a null parentId.
+    rooted = [i for i, t in enumerate(scope.targets) if t.key != 'geology']
+    assert [t.key for t in scope.targets if t.parent is None] == (['geology'] if count == 9 else [])
+    parents = ''.join(f', $p{i}: UUID!' for i in rooted)
     mutation = (f'mutation GrantCollectionAccess({declarations}{parents}) @transaction {{\n  query @redact {{\n'
                 + expected_fields(scope, True) + '\n  }\n' + '\n'.join(inserts) + '\n}')
     request = A.missing_request(scope, live(scope))
-    assert request == {'query': mutation, 'variables': {**scope.values, **{f'p{i}': t.parent for i, t in enumerate(scope.targets)}}}
+    assert request == {'query': mutation, 'variables': {**scope.values, **{f'p{i}': scope.targets[i].parent for i in rooted}}}
     assert not any(word in mutation for word in ('_update', '_delete', 'upsert', '$role', '$sensitive'))
     assert set(re.findall(r'\$(\w+)', mutation)) == set(request['variables'])
     assert not any(value in mutation for value in private(OWNER) | {INTAKE['tester_uid']})
