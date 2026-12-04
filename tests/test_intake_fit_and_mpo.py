@@ -534,8 +534,9 @@ def test_a_museum_frame_staged_and_submitted_through_bulk_intake_reaches_the_pip
 ):
     """The path the collection photos take in the app. The museum camera's frame is 8192 by
     5464 (44.8 megapixels): staged over HTTP, saved and submitted through bulk intake, it is
-    stored whole and the pipeline is handed its fitted copy. Legacy upload completion (the
-    test above) still stops at 40 megapixels, because it decodes in the API service."""
+    stored whole and the pipeline is handed its fitted copy. The legacy single-item route
+    still stops at 40 megapixels, at registration on the declared dimensions and at completion
+    on the decoded ones (the test above), because its completion decodes in the API service."""
     from fastapi.testclient import TestClient
 
     from specimen_digitization.application import image_codecs
@@ -568,9 +569,12 @@ def test_a_museum_frame_staged_and_submitted_through_bulk_intake_reaches_the_pip
         repository = app.state.workflow.repository
         [row] = repository.list(scope)
         specimen = repository.get(scope, row.id)
+        original = app.state.workflow.blobs.get(specimen.asset.blob_ref)
     asset = specimen.asset
-    # Stored whole; what the pipeline decodes is the fitted copy, within 16 megapixels.
+    # Stored whole: the original's own bytes, not only the digest the request declared.
+    assert original == data
     assert asset.sha256 == hashlib.sha256(data).hexdigest() and asset.size_bytes == len(data)
+    # What the pipeline decodes is the fitted copy, within 16 megapixels.
     assert (asset.processing_derivative["source_width"],
             asset.processing_derivative["source_height"]) == (8192, 5464)
     assert asset.width * asset.height <= 16_000_000
