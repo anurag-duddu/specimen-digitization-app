@@ -27,6 +27,7 @@ from specimen_digitization.application.domain import (
 )
 from specimen_digitization.field_research import experts, prompts, step
 from specimen_digitization.field_research.collection_sources import SOURCE_TABLE
+from specimen_digitization.field_research.collection_sources.base import Candidate
 from specimen_digitization.field_research.contracts import (
     FieldOutcome,
     SourceAnswer,
@@ -118,7 +119,7 @@ def test_declared_source_not_named_by_field_is_refused_even_with_forged_task_too
     assert refused["status"] == LookupStatus.POLICY and tools.calls == []
 
 
-BAD = ("wrong_source", "supporting", "fallback", "ambiguous", "other_name", "ungrounded", "uncited",
+BAD = ("wrong_source", "supporting", "fallback", "fallback_as_sent", "ambiguous", "other_name", "ungrounded", "uncited",
        "two_candidates", "wrong_authority")
 
 
@@ -126,6 +127,9 @@ def bad_case(case, blobs=None):
     kwargs = {
         "wrong_source": {"source": "worms"}, "supporting": {"source": "fossiilid"},
         "fallback": {"detail": "FALLBACK genus only"}, "ambiguous": {"status": LookupStatus.AMBIGUOUS},
+        # As a collection source sends it: the record's URL first, then the mark.
+        "fallback_as_sent": {"detail": Candidate(NAME, "123", "https://paleobiodb.org/classic/basicTaxonInfo?taxon_no=123",
+            fallback=True).source_candidate("pbdb").detail},
         "other_name": {"name": "Cus dus"}, "ungrounded": {"query": "Aus bus", "name": "Aus bus"},
         "uncited": {}, "two_candidates": {"count": 2}, "wrong_authority": {"authority": "pbdb:999"},
     }.get(case, {})

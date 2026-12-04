@@ -293,7 +293,12 @@ class CatalogueNumberRule(FrozenRecord):
         starts and ends in the line, and the number it reads as. A number is at
         most three words (FMNH, series, digits, or digits, series); a number that
         lies inside a longer one ("12345" in "PE 12345") is not listed, and a mark
-        at its edge ("(PE 12345)," ) is not part of its text."""
+        at its edge ("(PE 12345)," ) is not part of its text. A number joined by a
+        stroke, hyphen or the like (_joins) to text that is not itself a listed
+        number is part of a longer identifier and is not listed ("183446/1",
+        "183446-2", "A-12345"): two readers that write "183446/1" and "183446/2" do
+        not both write "183446". Two numbers joined so are both listed ("PE 12345/P
+        23456", a range "183446-183450")."""
         marks = ".,;:()[]{}\"'"
         words = list(re.finditer(r"[A-Za-z0-9.#]+", line))
         spans: list[tuple[int, int, int, int, str]] = []
@@ -304,6 +309,15 @@ class CatalogueNumberRule(FrozenRecord):
                 if value := self.read(literal):
                     start = word.start() + len(text) - len(text.lstrip(marks))
                     spans.append((word.start(), last.end(), start, start + len(literal), value))
+        while True:
+            starts = {at for low, _, start, _, _ in spans for at in (low, start)}
+            ends = {at for _, high, _, end, _ in spans for at in (high, end)}
+            kept = [span for span in spans if all(
+                (before is None or before in ends) and (after is None or after in starts)
+                for before, after in (_joins(line, span[0], span[1]), _joins(line, span[2], span[3])))]
+            if len(kept) == len(spans):
+                break
+            spans = kept
         return [(start, end, value) for low, high, start, end, value in spans if not any(
             a <= low and high <= b and (a, b) != (low, high) for a, b, *_ in spans)]
 
@@ -311,17 +325,17 @@ class CatalogueNumberRule(FrozenRecord):
         """Whether a reading writes `literal` as a whole number of this rule's form: on one
         of its lines, exactly where `numbers` finds a number (after the museum's lead-in FMNH,
         if it stands there), so never digits from inside a longer run ("394548" in
-        "39454899") or from inside a longer number. And, for a number
-        written as digits alone, not directly beside letters that read as a series or another
-        institution's acronym: one to five capital letters before it ("PE 12345", "USNM
-        12345"), or two to five after it ("12345 UC"), that are no word of the field's printed
-        headings or of the museum's name. Such digits may be another collection's number."""
-        allowed = {word for phrase in (*MUSEUM_NAMES, *headings) for word in _words(phrase)}
-
-        def series(word: str, least: int) -> bool:
-            letters = word.replace(".", "")
-            return (re.fullmatch(rf"(?:[A-Z]\.?){{{least},5}}", word) is not None
-                and letters.casefold() not in allowed)
+        "39454899"), a longer number or a longer identifier ("183446/1"). And nothing but
+        this number's own words stands attached before it on the line: every word that
+        leads up to it with only spaces, a full stop, a colon or a number sign between
+        (_other_word_before) is a word of the field's printed headings, of the museum's
+        name or a plain word for a number (NUMBER_WORDS). Any other word there may say the
+        number is something else: another series or institution ("PE 12345", "USNM No.
+        12345"), an accession or a loan ("Accession No. 12345", "Loan: 12345"). A comma,
+        a bracket or another mark ends what is attached ("Illinois, 12345"). A number
+        written as digits alone is also not directly before two to five capital letters
+        that are no such word ("12345 UC"): they read as a series."""
+        allowed = {word for phrase in (*MUSEUM_NAMES, *NUMBER_WORDS, *headings) for word in _words(phrase)}
 
         for line in text.splitlines():
             for start, end, value in self.numbers(line):
@@ -330,12 +344,13 @@ class CatalogueNumberRule(FrozenRecord):
                 if written != literal and not (written.endswith(literal) and re.fullmatch(
                         r"FMNH[ \t.#:-]*", written[:len(written) - len(literal)], re.ASCII | re.IGNORECASE)):
                     continue
-                if not value.isdigit():
-                    return True
-                before = re.search(r"([A-Za-z.]+)[ \t.#:-]*$", line[:start])
+                if _other_word_before(line[:start], allowed):
+                    continue
                 after = re.match(r"[ \t.#:-]*([A-Za-z.]+)", line[end:])
-                if not (before and series(before[1], 1)) and not (after and series(after[1], 2)):
-                    return True
+                if (value.isdigit() and after and re.fullmatch(r"(?:[A-Z]\.?){2,5}", after[1])
+                        and after[1].replace(".", "").casefold() not in allowed):
+                    continue
+                return True
         return False
 
     def alone(self, literal: str, headings: Sequence[str]) -> str | None:
@@ -373,6 +388,38 @@ class CatalogueNumberRule(FrozenRecord):
 # How the museum's own name stands printed around a catalogue number on its labels.
 MUSEUM_NAMES = ("Chicago Natural History Museum", "Field Museum of Natural History", "Field Museum",
     "Natural History", "FMNH")
+
+
+# Plain words for a number, which say nothing of its kind ("No. 12345", "Cat. No. 12345").
+NUMBER_WORDS = ("No.", "Nr.", "Number", "Cat. No.", "Catalog No.", "Catalogue No.")
+# What joins a number to more of an identifier: a stroke, a hyphen or dash, and the like.
+_JOINS = "/\\-_+&=~*\u2010\u2011\u2012\u2013\u2014\u2015\u2212"
+# A word and what attaches it to what follows: spaces, a full stop, a colon, a number sign.
+_ATTACHED = re.compile(r"((?:[^\W_]\.){2,}|[^\W_]+)\.?[ \t]*[#:.\u2116\u00b0\u00ba]*[ \t]*$")
+
+
+def _joins(line: str, start: int, end: int) -> tuple[int | None, int | None]:
+    """Where the text at line[start:end] is joined to more text by one of _JOINS with no
+    space between: the offset at which the text joined before it ends, and the offset at
+    which the text joined after it starts, each None when nothing is joined there
+    ("183446/1" joins "1" after "183446"). A mark with a space on its far side, or at the
+    line's edge, joins nothing ("12345 - Chicago", "12345-")."""
+    before = start - 1 if start >= 2 and line[start - 1] in _JOINS and not line[start - 2].isspace() else None
+    after = end + 1 if end + 1 < len(line) and line[end] in _JOINS and not line[end + 1].isspace() else None
+    return before, after
+
+
+def _other_word_before(left: str, allowed: set[str]) -> bool:
+    """Whether a word that is not one of `allowed` (casefolded, an acronym without its full
+    stops: "F.M.N.H." is "fmnh") leads up to the end of `left`: the words are read from the
+    end backwards while each is attached to what follows it (_ATTACHED), and the first one
+    not allowed answers True; the line's start or any other mark before an allowed word
+    answers False."""
+    while (found := _ATTACHED.search(left)) is not None:
+        if found[1].replace(".", "").casefold() not in allowed:
+            return True
+        left = left[:found.start()]
+    return False
 
 
 def _words(text: str) -> list[str]:

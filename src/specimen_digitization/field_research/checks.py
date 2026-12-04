@@ -1195,8 +1195,12 @@ def check_catalog_number(literal: str, *, reading_texts: Sequence[str], rule=Non
 
 # A reading that says the specimen has no catalogue number (step.catalogue_hold counts it).
 UNCATALOGUED = re.compile(r"\b(?:un|not[ \t]+)catalog(?:u)?ed\b", re.IGNORECASE)
-# A line that says its number is a field or locality number, a count or a date.
-OTHER_NUMBER = re.compile(r"\b(?:field|locality)\s*(?:no\.?|number|#)|\b(?:count|date)\s*[:#]|"
+# A line that says its number is a field, locality, accession, loan, invoice or band number,
+# a collector's or an original number, a count or a date. The list names the kinds a refusal
+# can report; what keeps an unlisted kind out is CatalogueNumberRule.writes, which takes a
+# number only where nothing but the field's own headings stands attached before it.
+OTHER_NUMBER = re.compile(r"\b(?:field|locality|accession|accn?|loan|invoice|band|collector(?:'?s)?|orig(?:inal)?|old)"
+    r"\.?\s*(?:no\.?|number|#)|\b(?:count|date|accession|loan)\s*[:#]|"
     r"\bno\.?\s+of\s+specimens\b|\b\d+\s+(?:specimens|examples)\b", re.IGNORECASE)
 
 
@@ -1211,14 +1215,15 @@ def catalogue_refusal(rule, literal: str, texts: Sequence[str], headings: Sequen
     - the readings write two different numbers of the rule's form (CatalogueNumberRule.numbers);
     - the literal is not the one whole number the readings write, or a reading that holds
       its text does not write it whole (CatalogueNumberRule.writes: digits from inside a
-      longer run, or beside another series' letters)."""
+      longer run or identifier, beside another series' letters, or after any word that is
+      not the field's own heading, the museum's name or a plain word for a number)."""
     number = rule.read(literal)
     if any(UNCATALOGUED.search(text) for text in texts):
         return ("catalogue_uncatalogued", "A reading says this specimen is uncatalogued "
             "or not cataloged. No catalogue number can resolve from these readings.")
     if any(literal in line and OTHER_NUMBER.search(line) for text in texts for line in text.splitlines()):
-        return ("catalogue_other_number", "This literal is written with a field "
-            "number, locality number, count or date marker. It cannot settle the catalogue number.")
+        return ("catalogue_other_number", "This literal is written with a field, locality, accession "
+            "or loan number, count or date marker. It cannot settle the catalogue number.")
     found = {value for text in texts for line in text.splitlines() for _, _, value in rule.numbers(line)}
     if len(found) > 1:
         return ("catalogue_numbers_differ", "The readings write two different accepted "
@@ -1227,7 +1232,8 @@ def catalogue_refusal(rule, literal: str, texts: Sequence[str], headings: Sequen
             or any(literal in text and not rule.writes(text, literal, headings) for text in texts)):
         return ("catalogue_literal_not_whole", "The literal must be a whole catalogue "
             "number of this collection as the readings write it, including its series. "
-            "Never take bare digits from a prefixed number or a number from inside another token.")
+            "Never take bare digits from a prefixed number, a number from inside another token, "
+            "or a number written after a word that names another kind of number or another collection.")
     return None
 
 

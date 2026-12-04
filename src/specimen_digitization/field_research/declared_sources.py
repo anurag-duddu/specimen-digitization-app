@@ -1,5 +1,6 @@
 """Lookup boundaries and optional authorities for declared text fields."""
 
+import re
 import unicodedata
 
 from specimen_digitization.application.domain import LookupStatus
@@ -49,6 +50,12 @@ def _whole(text):
     return text[start:end].casefold()
 
 
+# A candidate's detail that marks a record for a broader name than the one asked. A
+# collection source writes the record's URL first, then "; FALLBACK: ..."
+# (collection_sources.base.Candidate.source_candidate); the mark is read at either place.
+FALLBACK = re.compile(r"(?:^|;[ \t]*)FALLBACK\b")
+
+
 def deciding_answer(spec, answer, received):
     """The cited answer that can attach this authority, without settling text."""
     if not answer.authority_id or not answer.literal:
@@ -62,7 +69,7 @@ def deciding_answer(spec, answer, received):
         if found.source_id != "gbif" and TABLE[found.source_id].role != "decides":
             continue
         [candidate] = found.candidates
-        if ((candidate.detail or "").startswith("FALLBACK")
+        if (FALLBACK.search(candidate.detail or "")
                 or candidate.authority_id != answer.authority_id
                 or _name(candidate.name) != _name(found.query)):
             continue

@@ -480,7 +480,19 @@ def test_an_insect_slide_without_its_code_is_still_held_by_its_labels_doubt(tmp_
     ("PE 394548", "394548", False),  # another series' letters
     ("P. 394548", "394548", False),
     ("USNM 394548", "394548", False),  # another institution's number
-    ("USNM No. 394548", "394548", True),  # the heading stands between: not beside the acronym
+    ("USNM No. 394548", "394548", False),  # another institution's "No."
+    ("F.M.N.H. 394548", "394548", True),  # the museum's name, as an acronym with full stops
+    ("Cat. No.   394548", "394548", True),  # a plain word for a number, however far the number is set
+    ("Illinois, 394548", "394548", True),  # a comma ends what is attached to the number
+    # A word attached before the number that is not its own heading may say what else it is.
+    ("Accession No. 394548", "394548", False),
+    ("Acc. 394548", "394548", False),
+    ("Loan: 394548", "394548", False),
+    ("Aegolius acadicus 394548", "394548", False),
+    # A number joined to more of an identifier is not that number.
+    ("394548/1", "394548", False),
+    ("394548-2", "394548", False),
+    ("A-394548", "394548", False),
     ("394548 UC", "394548", False),
     ("Chicago 394548", "394548", True),  # a word, not capitals: no series
 ])
@@ -506,6 +518,10 @@ def test_a_prefixed_number_is_whole_with_or_without_the_museums_lead_in():
     # The line says what kind of number it is.
     ("Field No. 394548", "Field No. 394548", None, "catalogue_other_number"),
     ("394548 uncataloged", "394548 uncataloged", None, "catalogue_uncatalogued"),
+    # What the review of b4ec947a found: two lot parts, and an accession and a loan number.
+    ("394548/1", "394548/2", None, "catalogue_literal_not_whole"),
+    ("Accession No. 394548", "Accession No. 394548", None, "catalogue_other_number"),
+    ("Loan 394548", "Loan 394548", None, "catalogue_literal_not_whole"),
 ])
 def test_the_step_refuses_a_number_the_expert_would_refuse(first, second, quote, code, tmp_path):
     """The scripted answer never met the expert's check, as an answer the settlement rule makes
@@ -609,3 +625,53 @@ def test_a_lookup_that_matches_a_name_does_not_stand_in_for_the_image(tmp_path):
     doubt = f"unresolved_transcription:{region}"
     assert field_step.read_alike(run, region, [doubt, *field_step.marked_reasons(run)]) == {KEY}
     assert run.disposition == Disposition.REVIEW and field_step.marked_code("name", region, "text_only") in run.reasons
+
+
+# What the review of b4ec947a found ---------------------------------------------------------
+
+
+def test_a_number_joined_to_more_of_an_identifier_is_not_listed_and_two_joined_numbers_both_are():
+    birds, fossils = BIRDS.catalogue_number, FOSSILS.catalogue_number
+    for line in ("183446/1", "183446-2", "A-183446", "FMNH-183446/1", "183446/183447/1", "PE 12345/1"):
+        assert birds.numbers(line) == [], line
+    assert fossils.numbers("PE 12345/2") == [] and fossils.numbers("A-PE 12345") == []
+    # A mark with a space beside it, or at the line's edge, joins nothing.
+    assert birds.numbers("183446 - Chicago") == [(0, 6, "183446")] == birds.numbers("183446-")
+    assert birds.numbers("FMNH-183446") == [(0, 11, "183446")]
+    # Two numbers joined to each other are two numbers: a pair, a range.
+    assert [value for *_, value in birds.numbers("183446-183450")] == ["183446", "183450"]
+    assert [value for *_, value in fossils.numbers("PE 12345/P23456")] == ["PE 12345", "P 23456"]
+    assert birds.read("183446/1") is None and birds.alone("No. 183446/1", headings(BIRDS)) is None
+
+
+def test_a_reader_who_wrote_a_longer_name_did_not_write_the_name(tmp_path):
+    """One reader writes "Oil Shale", the other "Oil Shales"; the organiser offers "Oil Shale"
+    for both, quoting each reader's line, and the first pass names the first reader's text. The
+    label settles the name on the image, and both readers' rows support the value, since each
+    quote holds the text. The readers still differ on the name: the label's doubt reaches it."""
+    from specimen_digitization.field_research import agreement
+
+    candidates = [*[(KEY, reading, "Cat. No. E 16451", "Cat. No. E 16451") for reading in ("1A", "1B")],
+        ("name", "1A", SHALE, f"Name: {SHALE}"), ("name", "1B", SHALE, f"Name: {SHALE}s"),
+        ("city", "1A", "Debec", "Loc.: Debec, Colorado"), ("city", "1B", "Debeque", "Loc.: Debeque, Colorado")]
+    other = SHALE_LABEL.replace("Debec", "Debeque").replace(f"Name: {SHALE}", f"Name: {SHALE}s")
+    rig = build_rig(tmp_path, SHALE_LABEL, other, candidates=candidates, profile=MINERALS)
+    run = rig.specimen.run
+    (region,) = (item.id for item in run.regions)
+    (unit,) = (unit for label in run.reading_units for unit in label.units
+        if {span.text for span in unit.readers.values()} == {"Shale", "Shales"})
+    unit.image = "Shale"
+    settle(rig, script_for(rig, **{KEY: resolved("E 16451"), "name": resolved(SHALE), "city": TWO_PLACES}))
+    name = run.fields["name"]
+    # The shape the rows-only test accepted: settled on the image, every reader's row supporting.
+    assert (name.state, name.literal) == (ValueState.SUPPORTED, SHALE)
+    assert field_step.cleared_code("name", region) in [item.reason_code for item in run.findings]
+    rows = [item for item in run.evidence if item.id in name.evidence_ids and item.kind == "literal"
+        and name.evidence_relations.get(item.id) == "supports"]
+    assert {i for row in rows for i in row.observation_ids} == {item.id for item in run.observations}
+    readings = [item for item in field_step.run_readings(run) if item.region_id == region]
+    assert not agreement.written_alike(readings, SHALE) and agreement.written_alike(readings, "E 16451")
+    doubt = f"unresolved_transcription:{region}"
+    assert field_step.read_alike(run, region, [doubt]) == {KEY}
+    holds, _ = field_step.split_reasons(run, [doubt], mandatory=MINERALS.mandatory_fields)
+    assert doubt in holds

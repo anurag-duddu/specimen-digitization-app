@@ -5227,8 +5227,10 @@ def read_alike(run, region_id: str, reasons: Sequence[str]) -> frozenset[str]:
     The doubt does not reach a field drawn from the label when all of this holds: the label's
     first pass was not given up on, and two routes and two models read it; the field is
     supported, settled or as written, and grounded in a raw reading; every reading of the label
-    has a literal row of the label that the value cites as supporting it, so each reader wrote the
-    value's text and the readers differ elsewhere; the label's settlement of the field is cleared
+    has a literal row of the label that the value cites as supporting it, and the first pass's
+    units show every reader writing the value's text, the same text at each unit it covers
+    (agreement.written_alike: a row alone does not, its quote holds "Oil Shale" where the reader
+    wrote "Oil Shales"), so the readers differ elsewhere; the label's settlement of the field is cleared
     (cleared_code: the image or an approved source backs the text, never the readers' agreement
     alone) and cites such a row; and no reason of this finalize names the field (a mark, an
     unsettled or unsupported value, the number's format). Where one of them fails, the doubt
@@ -5239,8 +5241,15 @@ def read_alike(run, region_id: str, reasons: Sequence[str]) -> frozenset[str]:
     if (profile is None or region_id in given_up_regions(run) or len({item.route_id for item in readings}) < 2
             or len({item.model_id for item in readings}) < 2):
         return frozenset()
+    from .agreement import written_alike
+
     named = {key for reason in reasons for key in _reason_fields(reason, run.fields, profile=profile)}
     rows = {item.id: item for item in run.evidence}
+    # The label's readings as its first-pass units name them (a reading the units do not name
+    # is no reader of theirs).
+    units = [reading for reading in run_readings(run) if reading.region_id == region_id
+        and reading.units is not None and reading.units.units
+        and reading.observation_id in reading.units.units[0].readers]
     cleared = {finding.field_key: finding for finding in getattr(run, "findings", None) or ()
         if finding.rule_id == SETTLEMENT and finding.field_key
         and finding.reason_code == cleared_code(finding.field_key, region_id)}
@@ -5254,7 +5263,9 @@ def read_alike(run, region_id: str, reasons: Sequence[str]) -> frozenset[str]:
             and row.kind == "literal" and row.region_id == region_id
             and value.evidence_relations.get(identifier) == "supports"}
         wrote = {observation for identifier in own for observation in rows[identifier].observation_ids}
-        if own & set(finding.evidence_ids) and {item.id for item in readings} <= wrote:
+        if (own & set(finding.evidence_ids) and {item.id for item in readings} <= wrote
+                and {item.id for item in readings} <= {reading.observation_id for reading in units}
+                and written_alike(units, value.literal or "")):
             found.add(key)
     return frozenset(found)
 

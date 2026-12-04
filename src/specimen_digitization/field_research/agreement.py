@@ -1604,6 +1604,25 @@ def _differs(unit) -> bool:
     return len({agreement_key(span.text) for span in unit.readers.values()}) > 1
 
 
+def written_alike(readings: Sequence[Reading], literal: str) -> bool:
+    """Whether every one of these readings of one label writes the literal and the label's
+    readers all write the same text there, letter case and spacing aside: each reading has
+    the label's units and is named in them, writes the literal somewhere (literal_places),
+    and at every place it writes it no covering unit differs between the readers
+    (_differs). "Oil Shale" is not written alike where one reader writes "Oil Shales": the
+    literal lies inside that reader's word, and the unit over it differs. False for no
+    reading, and for a label without units."""
+    if not readings:
+        return False
+    for reading in readings:
+        if reading.units is None or not reading.units.units:
+            return False
+        places = covering_units(reading, literal)
+        if not places or not all(places) or any(_differs(unit) for cover in places for unit in cover):
+            return False
+    return True
+
+
 def image_names(reading: Reading, literal: str, *, exact: bool = False) -> bool:
     """Whether the first pass names this reading's text at the literal (rule 3's IMAGE):
     at every place the reading writes it, every covering unit's image is the reading's own
