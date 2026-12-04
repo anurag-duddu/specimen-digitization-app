@@ -60,8 +60,9 @@ def provider_message(value) -> str | None:
     is kept, in lower case; every other part is replaced by ``REMOVED``,
     whatever it is. So what is kept is a sequence of listed words and
     ``REMOVED`` marks and nothing else: no value the provider wrote or echoed (a
-    key, a number, an address, a name, a place, encoded data) can be in it. Cut
-    to ``DETAIL_LIMIT`` characters; None when no word is kept.
+    key, a number, an address, a name, a place, encoded data) can be in it. At
+    most ``DETAIL_LIMIT`` characters, ending on a whole part; None when no word
+    is kept.
     """
     if isinstance(value, dict):
         for key in ("error", "message", "detail", "msg"):
@@ -72,14 +73,19 @@ def provider_message(value) -> str | None:
         return provider_message(value[0]) if value else None
     if not isinstance(value, str):
         return None
-    parts = []
+    parts, length = [], 0
     for part in "".join(c if " " < c <= "~" else " " for c in value).split():
         kept = _kept(part)
-        if kept != REMOVED or parts[-1:] != [REMOVED]:
-            parts.append(kept)
+        if kept == REMOVED and parts[-1:] == [REMOVED]:
+            continue
+        # Whole parts only: a part cut short would be neither a listed word nor the mark.
+        length += len(kept) + bool(parts)
+        if length > DETAIL_LIMIT:
+            break
+        parts.append(kept)
     if all(part == REMOVED for part in parts):
         return None
-    return " ".join(parts)[:DETAIL_LIMIT]
+    return " ".join(parts)
 
 
 class ProviderRequestNotSent(RuntimeError):

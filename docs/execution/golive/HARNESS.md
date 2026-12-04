@@ -246,7 +246,7 @@ it:
   earlier answer, which is label text), and of it only the words of a fixed
   list of refusal terms, in lower case: every other part is replaced by `_`,
   whatever it is (a key, a number, an address, a name, encoded data), and the
-  result is cut to 200 characters
+  result ends on a whole word within 200 characters
   (`provider_privacy.provider_message`). Instrumentation still sees only
   `provider_request_failed`.
 

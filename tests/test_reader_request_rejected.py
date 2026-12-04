@@ -199,7 +199,21 @@ def test_what_a_provider_said_keeps_only_listed_words(body, kept):
     from specimen_digitization.provider_privacy import provider_message
 
     assert provider_message(body) == kept
-    assert len(provider_message("image " * 200)) == 200
+
+
+@pytest.mark.parametrize("word", ["image", "a", "invalid_request_error", "unprocessable"])
+def test_a_long_message_ends_on_a_whole_word_within_the_limit(word):
+    """Cut at 200 characters, never inside a part: a part cut short would be no listed word."""
+    from specimen_digitization import provider_privacy
+
+    kept = provider_privacy.provider_message((word + " ") * 300)
+    assert kept == " ".join([word] * ((200 + 1) // (len(word) + 1)))
+    assert 200 - len(word) <= len(kept) <= 200
+    assert provider_privacy.provider_message(kept) == kept
+    # Marks count toward the limit too, and the cut still falls between parts.
+    mixed = provider_privacy.provider_message(("zzz " + word + " ") * 300)
+    assert len(mixed) <= 200 and set(mixed.split()) == {"_", word}
+    assert provider_privacy.provider_message(mixed) == mixed
 
 
 def test_every_part_a_message_keeps_is_a_listed_word():
@@ -274,7 +288,8 @@ def test_the_status_and_message_cross_the_model_childs_boundary_checked():
     failure = AdapterFailure("model_request_rejected", LookupStatus.POLICY, http_status=413,
         detail="Bearer abcdef0123456789 " + "long " * 100)
     assert failure.http_status == 413
-    assert failure.detail.startswith("_ long long") and len(failure.detail) == 200
+    assert failure.detail.startswith("_ long long") and 195 < len(failure.detail) <= 200
+    assert set(failure.detail.split()) == {"_", "long"}
     for status in ("413", 200, 600, True, None, 4.13):
         assert AdapterFailure("x", http_status=status).http_status is None
     assert AdapterFailure("x", detail={"not": "text"}).detail is None
