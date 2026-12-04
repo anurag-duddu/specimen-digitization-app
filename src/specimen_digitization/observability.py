@@ -526,7 +526,8 @@ def isolated_model_span(
     existing run_isolated deadline. The parent can terminate a stalled exporter;
     this helper does not grant additional time or retry the model operation.
     """
-    if operation not in {"classify", "transcribe", "first_pass", "extract"}:
+    # "upright" is the labels' upright turn (application/upright.py): one reader call a label.
+    if operation not in {"classify", "transcribe", "first_pass", "extract", "upright"}:
         raise ValueError("Unknown trusted model operation")
     if os.getenv("APP_ENV") == "production" and os.getenv("SPECIMEN_TRACE_EXPORT_MODE") is None:
         configure_production_observability("specimen-worker")

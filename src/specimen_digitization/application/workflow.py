@@ -770,6 +770,15 @@ class Workflow:
             from .second_opinion_step import run_step
 
             return run_step(self, principal, specimen, revision)
+        from .upright_step import pending as upright_pending
+
+        if upright_pending(run):
+            # Each label's upright turn, after segmentation and before the first reading: its
+            # own optional step, whose failure never blocks the run (upright_step.py). Only a
+            # profile that turns it on has it.
+            from .upright_step import run_step as run_upright_step
+
+            return run_upright_step(self, principal, specimen, revision)
         ordinary_first_pass = step.startswith("first_pass:") and first_pass_failure_is_recoverable(
             run, step
         )
@@ -1177,6 +1186,11 @@ class Workflow:
                 # (barcode.record).
                 from .barcode import record as record_barcode
                 record_barcode(run, specimen, self.blobs)
+                # The regions are this run's own, as the label finder returned them: under a
+                # profile that turns it on, the upright turn of each is the next step
+                # (upright_step.py). A run that starts on a person's regions never passes here.
+                from .upright_step import mark_due as mark_upright_due
+                mark_upright_due(run)
             elif step.startswith("transcribe:"):
                 _, region_id, route = step.split(":", 2)
                 region = next(r for r in run.regions if r.id == region_id)

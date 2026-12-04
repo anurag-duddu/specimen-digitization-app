@@ -430,6 +430,10 @@ class ExecutionPolicy(Record):
     )
     # The pinned prices the run's paid calls are costed at (LANE.md T2c).
     price_list: dict | None = Field(default=None, exclude_if=lambda value: value is None)
+    # The upright turn of each label (application/upright.py; the profile's
+    # ProcessingPolicy.upright, copied by lane.queue). Omitted while None, so a
+    # profile without it, the insect profile's every run, keeps its bytes.
+    upright: dict | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode="after")
     def timeout_fits_lease(self):
@@ -531,6 +535,12 @@ class Run(Record):
     # opinion's value and text and the verdict, and the model's answer inline. The clearance rules
     # derive its marks from it at every finalize. Omitted while None, so stored runs keep their bytes.
     second_opinion: dict | None = Field(default=None, exclude_if=lambda value: value is None)
+    # The upright-turn step's one stored result (application/upright_step.py): its status, its
+    # attempt and what it decided for each label. Set when this run's own segment step accepts
+    # its regions under a profile that turns the step on; a run a person's regions decision
+    # starts never gets it, so a person's turn is never replaced. Omitted while None, so stored
+    # runs keep their bytes.
+    upright: dict | None = Field(default=None, exclude_if=lambda value: value is None)
     # A restore withdraws clearance while retaining existing human field locks.
     # Omit the false default so historical immutable snapshot digests stay exact.
     history_restore_human_locks: bool = Field(

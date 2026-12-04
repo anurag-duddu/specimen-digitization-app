@@ -1,0 +1,434 @@
+"""The workflow step `upright` (application/upright.py): its lifecycle.
+
+WHERE IT SITS. When a run's own segment step accepts its regions under a profile that turns the
+step on (`ExecutionPolicy.upright`, from the profile's `processing.upright`), the workflow marks
+the run (`mark_due`, in the same save as the segment step). The next workflow step is this one
+(`pending`, `run_step`): it asks one reader, once for each of the run's first `max_regions`
+labels, which quarter turn stands the label upright, and stores each confident answer as that
+region's `rotation_quarter_turns`. The readers come after it, so every crop they, the first
+pass, the second opinion and the app cut is already upright.
+
+A PERSON'S TURN WINS. Only `mark_due` makes the step due, and only the segment step calls it.
+A run that a person's regions decision starts (api.regions) or that keeps a person's regions
+(human_field_carry.keep_regions) begins after segmentation and is never marked, so the turns a
+person set in the region editor are read as they are.
+
+A PROFILE WITHOUT THE SETTING IS UNTOUCHED. `mark_due` and `pending` return at once when the
+run's policy has no `upright`; the run then holds no `upright` field, no evidence row, no paid
+call and no reserved amount of this step, and its bytes are what they were. Only a profile
+that declares its fields may carry the setting (collection_profiles), so no insect run has it.
+
+THE STEP IS OPTIONAL, as the fields' second opinion is (second_opinion_step.py): every way it
+can go wrong ends it with the turns it has, 0 where it has none, which is how every label was
+read before. It never blocks a run, never schedules a retry and is never an unknown external
+outcome that blocks.
+
+ITS LIFECYCLE is a paid step's:
+- Guards before anything is reserved (`_fit`, `_refusal`): the adapter can ask at all, the
+  route is priced with an image-token rule, the step's attempts, the run's limits on steps
+  and active time, the cost ceiling with the retained research liabilities. The run's
+  limits on tokens and external calls decide how many labels are asked: the mandatory steps
+  ahead (every label's readings and first pass, the organiser's step, field research, the
+  second opinion) keep the room they reserve when each is done once, and the labels asked
+  are as many of the first `max_regions` as fit beside it; the cost ceiling keeps room for
+  the largest single reservation among them (`_ahead`). Then the reservations (the retained research cost, any monthly cap, the
+  program's allowance), all inside one handler: a refusal or an error there releases what the
+  monthly caps held and ends the step "not decided", so nothing is retried in a loop.
+- The intent, saved before the first request: status `asking`, the attempt, a lease, the
+  reserved cost (each call's worst case, upright.call_bound_micros, times the labels asked),
+  tokens and time. It sets no blocker.
+- The calls, one label after another, each in the model child with its own deadline
+  (CALL_SECONDS) and all inside the step's (the profile's external timeout, and the worker's
+  deadline less a margin). A label the time does not reach is not asked.
+- The result: one paid-call row a label, at what the provider reported; a call that was never
+  sent, or was refused before any work, is a known zero; a call whose cost is not known (a
+  deadline, a provider error, a child that ended without an answer) is held at its worst case,
+  and the step's whole reservation then stays held. One evidence row a label asked, naming
+  the turn, the method and the confidence. When every call's cost is known the run's budget
+  and the ledgers are settled to their sum. A finished call keeps of the run's token and
+  call limits what the provider reported it used, or all it reserved when that is not known.
+- A lost outcome (the worker stopped between the intent and the result) is found by the next
+  workflow step once the lease ends: "not decided: outcome_unknown", the reservation held, no
+  turn stored, and the run goes on. A lost attempt is not repeated.
+"""
+
+from __future__ import annotations
+
+import logging
+from datetime import timedelta
+
+from . import upright
+from .domain import AuditEvent
+from .storage import digest
+
+LOGGER = logging.getLogger(__name__)
+
+STEP = upright.STEP
+DUE, ASKING, DECIDED, NOT_DECIDED = "due", "asking", "decided", "not_decided"
+# One call's deadline, in seconds: the child's start, the request and its one retry. Six of
+# them (UprightRule.max_regions) fit the pilot's external timeout of 270 seconds.
+CALL_SECONDS = 45.0
+# A call is not started with less than this left of the step's time.
+MIN_CALL_SECONDS = 15.0
+# What the step leaves of the worker's deadline for its own save and the ledgers.
+MARGIN_SECONDS = 30.0
+# What one ordinary paid step reserves of the run's tokens, and the external calls it counts
+# (workflow._step: 16,000 tokens; two calls a reading, a first pass and the organiser's step).
+STEP_TOKENS = 16_000
+STEP_CALLS = 2
+
+
+def _rule(run) -> dict | None:
+    rule = run.profile.execution.upright
+    return rule if isinstance(rule, dict) and rule.get("version") == upright.VERSION else None
+
+
+def mark_due(run) -> None:
+    """In the segment step, once its regions are accepted: the step is due on them. A segment
+    step done again starts it afresh, on the new regions, without the earlier rows."""
+    if _rule(run) is None:
+        return
+    run.evidence[:] = [row for row in run.evidence if not upright.is_turn_row(row)]
+    run.upright = {"version": upright.VERSION, "status": DUE}
+
+
+def pending(run) -> bool:
+    """Whether the next workflow step is this one."""
+    state = run.upright
+    return (_rule(run) is not None and isinstance(state, dict) and state.get("status") in (DUE, ASKING)
+        and "segment" in run.completed_steps)
+
+
+def waiting_until(run) -> str | None:
+    """The lease an open intent of this step waits for, or None (storage.work_available_at)."""
+    state = getattr(run, "upright", None)
+    if isinstance(state, dict) and state.get("status") == ASKING and run.lease_until:
+        return run.lease_until
+    return None
+
+
+def _paid_call(run, *, attempt, route, reserved, cost, basis, outcome, usage=None, code=None, requests=0):
+    """One call's paid-call entry, in lane_costs' shape. `basis` is "computed" (the provider's
+    reported tokens at the pinned price), "refused" (never sent, or refused before any work: a
+    known zero) or "reserved" (unknown: held at the call's worst case)."""
+    from .domain import now
+
+    prices = run.profile.execution.price_list
+    run.paid_calls.append({
+        "step": STEP,
+        "attempt": attempt,
+        "kind": "model",
+        "route_id": route,
+        "reserved_micros": reserved,
+        "usage": None if usage is None else {"model_calls": requests, **usage},
+        "outcome": outcome,
+        "cost_micros": cost,
+        "cost_basis": basis,
+        **({"failure_code": code} if code else {}),
+        "price_list": {"version": prices["version"], "as_of": prices["as_of"]},
+        "at": now(),
+    })
+    # A held liability is not a measured actual (lane_costs._record).
+    if any(call["cost_basis"] == "reserved" for call in run.paid_calls):
+        run.usage.actual_cost_micros = None
+    elif cost is not None:
+        run.usage.actual_cost_micros = (run.usage.actual_cost_micros or 0) + cost
+
+
+def _ahead(run) -> tuple[int, int, int]:
+    """The room the step leaves the run's mandatory steps ahead (every label's readings and
+    first pass, the organiser's step, field research, the fields' second opinion): it is
+    optional, and a label read as the photo holds it is worth more than a run its own limits
+    stop. Tokens and external calls are counted for good by every step, so their room is
+    what those steps reserve when each is done once. Cost is settled step by step to what
+    each call cost, so its room is the largest single reservation among the readings, the
+    first passes and the organiser's step: the next of them can always reserve."""
+    from .lane_reservations import step_reservation
+
+    if run.profile.synthetic:
+        return 0, 0, 0
+    steps = [f"transcribe:{region.id}:{route}" for region in run.regions for route in run.profile.routes]
+    steps += [f"first_pass:{region.id}" for region in run.regions] + ["parse"]
+    cost = 0
+    for step in steps:
+        try:
+            cost = max(cost, step_reservation(run, step) or 0)
+        except Exception:  # noqa: BLE001 - a step that cannot be sized blocks on its own account
+            pass
+    # Field research and the second opinion besides: one step each.
+    count = len(steps) + 2
+    return count * STEP_TOKENS, count * STEP_CALLS, cost
+
+
+def _fit(run, wanted: int) -> int:
+    """How many labels the run's token and call limits let the step ask, once the mandatory
+    steps ahead have their room (`_ahead`): at most `wanted`."""
+    policy = run.profile.execution
+    tokens, calls, _ = _ahead(run)
+    by_calls = (policy.max_external_calls - run.usage.external_calls - calls) // upright.REQUESTS
+    if run.profile.synthetic:
+        return max(0, min(wanted, by_calls))
+    by_tokens = (policy.max_tokens - run.usage.reserved_tokens - tokens) // upright.TOKEN_LIMIT
+    return max(0, min(wanted, by_calls, by_tokens))
+
+
+def _refusal(workflow, principal, specimen, cost: int, timeout: float, calls: int) -> str | None:
+    """Why the step makes no request, before anything is reserved, or None. `calls` labels
+    fit the run's token and call limits (`_fit`)."""
+    from .workflow import attempts_used
+
+    run = specimen.run
+    policy = run.profile.execution
+    if attempts_used(run, STEP) >= policy.max_attempts:
+        return "attempts_used"
+    if (calls < 1 or run.usage.steps >= policy.max_steps
+            or run.usage.active_seconds + run.usage.reserved_active_seconds + timeout > policy.max_active_seconds):
+        return "run_limit"
+    if run.profile.synthetic:
+        return None
+    if policy.approved_cost_limit_micros is None:
+        return "budget"
+    cost += _ahead(run)[2]
+    retained = 0
+    if workflow.retained_cost is not None:
+        try:
+            retained = workflow.retained_cost(principal, specimen)
+        except Exception:  # noqa: BLE001 - an unreadable state establishes no headroom
+            return "budget"
+        if type(retained) is not int or retained < 0:
+            return "budget"
+    if run.usage.reserved_cost_micros + retained + cost > policy.approved_cost_limit_micros:
+        return "budget"
+    return None
+
+
+def _reserve(workflow, principal, specimen, cost: int):
+    """The reservations, all inside one handler: (None, None) when every one holds; else
+    ("budget", what the monthly caps held, released on the run for settle_released)."""
+    from .lane_allowance import reserve_step
+    from .tenant_budget import release_unsent
+    from .tenant_budget import reserve_step as reserve_tenant_budget
+
+    try:
+        if workflow.reserve_retained_cost is not None:
+            workflow.reserve_retained_cost(principal, specimen, STEP, cost)
+        if not (reserve_tenant_budget(workflow.repository, principal, specimen, STEP, cost, workflow.clock)
+                or reserve_step(workflow.repository, principal, specimen, STEP, cost, workflow.clock)):
+            return None, None
+    except Exception:  # noqa: BLE001 - a refusal or an unreadable ledger: not decided, never a loop
+        pass
+    try:
+        return "budget", release_unsent(specimen.run, STEP)
+    except Exception:  # noqa: BLE001 - the holds then stay, as release_unsent's own rule says
+        return "budget", None
+
+
+def _save(workflow, principal, specimen, revision, label: str, *, release=None, settle=None):
+    """The step's save, with its audit event. A save that loses to another writer returns the
+    record as that writer left it. Only once the save has succeeded: the monthly-cap holds a
+    refusal released are settled at zero, and `settle(saved)` settles the ledgers."""
+    from .storage import Conflict
+    from .tenant_budget import settle_released
+
+    run = specimen.run
+    specimen.audit.append(AuditEvent(actor=principal.user_id, action="workflow_step", reason=STEP,
+        after={"stage": run.stage, "blocker": run.blocker}))
+    try:
+        saved = workflow.repository.save(principal, specimen, revision, f"{label}:{revision}",
+            digest({"step": STEP, "run": run.id, "label": label}))
+    except Conflict:
+        return workflow.repository.get(principal.scope, specimen.id)
+    if release is not None:
+        settle_released(workflow.repository, principal, saved, release, workflow.clock)
+    if settle is not None:
+        settle(saved)
+    return saved
+
+
+def _end(run, status: str, *, at, attempt: int, reason: str | None = None, route=None, regions=()):
+    run.upright = {
+        "version": upright.VERSION, "method": upright.METHOD, "status": status, "attempt": attempt,
+        "at": at.isoformat(),
+        **({"reason": reason} if reason else {}),
+        **({"route": route} if route else {}),
+        **({"regions": list(regions)} if regions else {}),
+    }
+
+
+def abandon(run, *, at) -> None:
+    """An open intent whose result was never saved: not decided "outcome_unknown". Its calls'
+    spend is unknown, so one paid call records the whole reservation, held; its lease and its
+    reserved time go. No turn is stored."""
+    state = run.upright
+    attempt = state.get("attempt") or run.attempts.get(STEP, 1)
+    reserved = state.get("reserved_micros") or 0
+    if run.profile.execution.price_list is not None and not any(
+            call["step"] == STEP and call["attempt"] == attempt for call in run.paid_calls):
+        _paid_call(run, attempt=attempt, route=state.get("route"), reserved=reserved, cost=reserved,
+            basis="reserved", outcome="unknown", code="outcome_unknown")
+    run.lease_until = None
+    run.usage.reserved_active_seconds = max(
+        0, run.usage.reserved_active_seconds - (state.get("reserved_seconds") or 0))
+    _end(run, NOT_DECIDED, at=at, attempt=attempt, reason="outcome_unknown", route=state.get("route"))
+
+
+def _ask(ask, specimen, region, route, seconds) -> upright.Reply:
+    """One label's call. Nothing it raises reaches the run: an adapter that breaks its
+    contract is a call whose cost is not known."""
+    try:
+        reply = ask(specimen, region, route, seconds)
+    except Exception:  # noqa: BLE001 - the step never fails on the detector
+        LOGGER.warning("upright turn: the call failed", exc_info=True)
+        return upright.Reply(code="error")
+    return reply if isinstance(reply, upright.Reply) else upright.Reply(code="error")
+
+
+def run_step(workflow, principal, specimen, revision):
+    """The step, once (module docstring). Returns the saved record."""
+    from .lane_costs import model_cost
+    from .reliability import checked_usage, has_active_lease
+    from .worker_deadline import current_deadline
+
+    run = specimen.run
+    policy = run.profile.execution
+    rule = _rule(run)
+    at = workflow.clock()
+    if run.upright.get("status") == ASKING:
+        if has_active_lease(run, at):
+            return specimen  # Another worker holds it (storage.work_available_at waits for the lease).
+        abandon(run, at=at)
+        return _save(workflow, principal, specimen, revision, "upright-lost")
+    route = rule["route"]
+    # A region that stores its own crop is read as that crop (integrity.verify_evidence holds
+    # the two equal), so it is never turned here. The label finder's regions and the
+    # whole-frame region store none (sam3_effect.py, label_coverage.py).
+    ordered = [region for region in sorted(run.regions, key=lambda region: region.order) if region.crop_ref is None]
+    # The labels asked: the first `max_regions` in order, and of those as many as the run's
+    # token and call limits hold beside the mandatory steps ahead (`_fit`).
+    regions = ordered[: _fit(run, min(len(ordered), rule["max_regions"]))]
+    ask = getattr(workflow.adapters, "upright_turn", None)
+    timeout = policy.effect_timeout_for_step(STEP)
+    price = upright.route_price(run)
+    bound = 0 if run.profile.synthetic else upright.call_bound_micros(price)
+    cost = (bound or 0) * len(regions)
+    release = None
+    if not ordered:
+        code = "no_regions"
+    elif ask is None:
+        code = "switched_off"
+    elif bound is None or (policy.price_list is None and not run.profile.synthetic):
+        code = "unconfigured"
+    else:
+        code = _refusal(workflow, principal, specimen, cost, timeout, len(regions))
+        if code is None and not run.profile.synthetic:
+            code, release = _reserve(workflow, principal, specimen, cost)
+    if code is not None:
+        _end(run, NOT_DECIDED, at=at, attempt=run.attempts.get(STEP, 0), reason=code, route=route)
+        return _save(workflow, principal, specimen, revision, "upright-refused", release=release)
+    # The intent, saved before the first request: no blocker; a lost outcome is found by the
+    # next step once the lease ends (above).
+    run.usage.steps += 1
+    run.usage.external_calls += len(regions) * upright.REQUESTS
+    run.usage.reserved_tokens += 0 if run.profile.synthetic else len(regions) * upright.TOKEN_LIMIT
+    run.usage.reserved_cost_micros += cost
+    run.usage.reserved_active_seconds += timeout
+    run.lease_until = (at + timedelta(seconds=policy.lease_seconds)).isoformat()
+    run.attempts[STEP] = run.attempts.get(STEP, 0) + 1
+    attempt = run.attempts[STEP]
+    run.upright = {"version": upright.VERSION, "method": upright.METHOD, "status": ASKING, "attempt": attempt,
+        "at": at.isoformat(), "route": route, "reserved_micros": cost, "reserved_seconds": timeout}
+    from .storage import Conflict
+
+    try:
+        specimen = workflow.repository.save(principal, specimen, revision, f"upright-intent:{revision}",
+            digest({"step": STEP, "run": run.id, "label": "intent"}))
+    except Conflict:
+        return workflow.repository.get(principal.scope, specimen.id)
+    revision, run = specimen.version, specimen.run
+    policy = run.profile.execution
+    asked = {region.id for region in regions}
+    regions = [region for region in sorted(run.regions, key=lambda region: region.order) if region.id in asked]
+    deadline = current_deadline()
+    started = workflow.monotonic()
+    replies = []
+    for region in regions:
+        left = timeout - (workflow.monotonic() - started)
+        if deadline is not None:
+            left = min(left, deadline.remaining() - MARGIN_SECONDS)
+        if left < MIN_CALL_SECONDS:
+            # Not asked: nothing was sent, a known zero.
+            replies.append(upright.Reply(code="no_time_left", sent=False))
+            continue
+        replies.append(_ask(ask, specimen, region, route, min(CALL_SECONDS, left)))
+    run.usage.active_seconds += max(0, workflow.monotonic() - started)
+    run.usage.reserved_active_seconds = max(0, run.usage.reserved_active_seconds - timeout)
+    run.lease_until = None
+    decisions, spent = [], 0
+    kept_tokens = kept_calls = 0
+    for region, reply in zip(regions, replies, strict=True):
+        decision = upright.decide(region.id, reply)
+        if decision.applied:
+            region.rotation_quarter_turns = decision.turns
+        decisions.append(decision)
+        try:
+            run.evidence.append(upright.evidence_row(decision, reply, asset_id=specimen.asset.id, route=route,
+                blobs=workflow.blobs))
+        except Exception:  # noqa: BLE001 - the turn stands without its row; the summary names it
+            LOGGER.warning("upright turn: evidence not stored", exc_info=True)
+        usage = checked_usage(reply.usage)
+        requests = reply.requests if type(reply.requests) is int and 1 <= reply.requests <= upright.REQUESTS else None
+        # What the call keeps of the run's token and call limits: what the provider reported
+        # when that is known, nothing when nothing was sent, else all it reserved.
+        if usage is not None and requests is not None:
+            kept_tokens += min(upright.TOKEN_LIMIT, usage["input_tokens"] + usage["output_tokens"])
+            kept_calls += requests
+        elif usage is not None or reply.sent:
+            kept_tokens += upright.TOKEN_LIMIT
+            kept_calls += upright.REQUESTS
+        if run.profile.synthetic or policy.price_list is None:
+            continue
+        known = None
+        if usage is not None:
+            known = model_cost(policy.price_list, route, usage["input_tokens"], usage["output_tokens"])
+            run.usage.tokens += usage["input_tokens"] + usage["output_tokens"]
+        if known is not None:
+            _paid_call(run, attempt=attempt, route=route, reserved=bound, cost=known, basis="computed",
+                outcome="completed" if reply.answer is not None else "failed", usage=usage,
+                code=reply.code, requests=reply.requests)
+        elif not reply.sent:
+            _paid_call(run, attempt=attempt, route=route, reserved=bound, cost=0, basis="refused",
+                outcome="failed", code=reply.code)
+        else:
+            _paid_call(run, attempt=attempt, route=route, reserved=bound, cost=bound, basis="reserved",
+                outcome="unknown", code=reply.code)
+            spent = None
+        if spent is not None:
+            spent += known or 0
+    # The finished calls' share of the run's limits is what they are known to have used.
+    run.usage.external_calls -= len(regions) * upright.REQUESTS - kept_calls
+    if not run.profile.synthetic:
+        run.usage.reserved_tokens -= len(regions) * upright.TOKEN_LIMIT - kept_tokens
+    _end(run, DECIDED, at=at, attempt=attempt, route=route,
+        regions=[decision.summary() for decision in decisions]
+        + [{"region_id": region.id, "turns": None, "confidence": "none", "applied": False, "code": "not_asked"}
+           for region in sorted(run.regions, key=lambda region: region.order) if region.id not in asked])
+    settle = None
+    if not run.profile.synthetic and spent is not None:
+        # The run's side of the settlement is saved with the result; the shared ledgers are
+        # settled only once that save has succeeded (lane_costs.settle_step then finds the
+        # run's side recorded).
+        settlements = run.dependencies.setdefault("ordinary_cost_settlements", {})
+        settlements[f"{STEP}:{attempt}"] = {"reserved_micros": cost, "settled_micros": spent}
+        run.usage.reserved_cost_micros += spent - cost
+
+        def settle(saved):
+            from .lane_costs import settle_step
+
+            try:
+                settle_step(workflow.repository, principal, saved, STEP, cost, workflow.clock)
+                if workflow.settle_retained_cost is not None:
+                    workflow.settle_retained_cost(principal, saved, STEP)
+            except Exception:  # noqa: BLE001 - the ledgers then keep the whole reservation
+                LOGGER.warning("upright turn: ledger settlement failed", exc_info=True)
+
+    return _save(workflow, principal, specimen, revision, "upright", settle=settle)

@@ -259,8 +259,12 @@ def test_the_nine_collections_profiles_are_published_in_testing_and_serve_no_col
         assert profile.mandatory_fields == (profile.catalogue_number.field, "name") == ("catalogue_number", "name")
         selected = registry.resolve(profile.collection_id)
         assert (selected.status, selected.profile) == ("review", None)
-        # The one program allowance and ledger, and the insect profile's routes and limits.
-        assert profile.processing == base.processing
+        # The one program allowance and ledger, and the insect profile's routes and limits. The
+        # one setting they add is the labels' upright turn (upright.py), which the insect
+        # profile leaves off.
+        assert profile.processing.upright == cp.UprightRule(route="handwriting-qwen", max_regions=6)
+        assert base.processing.upright is None
+        assert profile.processing.model_copy(update={"upright": None}) == base.processing
         assert profile.processing.program_allowance.ledger_collection == "insects"
         assert (profile.model_routes, profile.first_pass_route, profile.harness_route) == (
             base.model_routes, base.first_pass_route, base.harness_route)

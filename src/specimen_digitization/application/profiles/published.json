@@ -534,6 +534,11 @@
           "tools": {
             "geography_lookup": 5000
           }
+        },
+        "upright": {
+          "version": "upright-turn-v1",
+          "route": "handwriting-qwen",
+          "max_regions": 6
         }
       },
       "first_pass_route": "first-pass-glm",
@@ -931,6 +936,11 @@
           "tools": {
             "geography_lookup": 5000
           }
+        },
+        "upright": {
+          "version": "upright-turn-v1",
+          "route": "handwriting-qwen",
+          "max_regions": 6
         }
       },
       "first_pass_route": "first-pass-glm",
@@ -1302,6 +1312,11 @@
           "tools": {
             "geography_lookup": 5000
           }
+        },
+        "upright": {
+          "version": "upright-turn-v1",
+          "route": "handwriting-qwen",
+          "max_regions": 6
         }
       },
       "first_pass_route": "first-pass-glm",
@@ -1646,6 +1661,11 @@
           "tools": {
             "geography_lookup": 5000
           }
+        },
+        "upright": {
+          "version": "upright-turn-v1",
+          "route": "handwriting-qwen",
+          "max_regions": 6
         }
       },
       "first_pass_route": "first-pass-glm",
@@ -2022,6 +2042,11 @@
           "tools": {
             "geography_lookup": 5000
           }
+        },
+        "upright": {
+          "version": "upright-turn-v1",
+          "route": "handwriting-qwen",
+          "max_regions": 6
         }
       },
       "first_pass_route": "first-pass-glm",
@@ -2350,6 +2375,11 @@
           "tools": {
             "geography_lookup": 5000
           }
+        },
+        "upright": {
+          "version": "upright-turn-v1",
+          "route": "handwriting-qwen",
+          "max_regions": 6
         }
       },
       "first_pass_route": "first-pass-glm",
@@ -2681,6 +2711,11 @@
           "tools": {
             "geography_lookup": 5000
           }
+        },
+        "upright": {
+          "version": "upright-turn-v1",
+          "route": "handwriting-qwen",
+          "max_regions": 6
         }
       },
       "first_pass_route": "first-pass-glm",
@@ -3016,6 +3051,11 @@
           "tools": {
             "geography_lookup": 5000
           }
+        },
+        "upright": {
+          "version": "upright-turn-v1",
+          "route": "handwriting-qwen",
+          "max_regions": 6
         }
       },
       "first_pass_route": "first-pass-glm",
@@ -3373,6 +3413,11 @@
           "tools": {
             "geography_lookup": 5000
           }
+        },
+        "upright": {
+          "version": "upright-turn-v1",
+          "route": "handwriting-qwen",
+          "max_regions": 6
         }
       },
       "first_pass_route": "first-pass-glm",

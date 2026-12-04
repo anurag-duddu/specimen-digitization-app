@@ -109,6 +109,17 @@ def _model_child(payload):
                 "decision": decision.model_dump(mode="json"),
                 "units": units.model_dump(mode="json"),
             }
+        elif payload["operation"] == "upright":
+            # The upright turn's one call (upright.py): the reader's answer and its tokens.
+            from .upright import ask_direct
+
+            value = ask_direct(
+                blobs,
+                specimen,
+                Region.model_validate(payload["region"]),
+                payload["route"],
+                payload["seconds"],
+            )
         elif payload["operation"] == "extract":
             run.transcripts = [
                 Transcript.model_validate(t) for t in payload["transcripts"]
@@ -324,3 +335,72 @@ def invoke_model(
     usage = checked_usage(value.get("usage"))
     # The extraction's tokens, priced only when they are the tokens it counted.
     return usage if usage and sum(usage.values()) == tokens else None
+
+
+def invoke_upright(adapter, specimen, region, route, seconds):
+    """The upright turn's call for one label, in the model child (upright.ask_direct), as
+    an `upright.Reply`. It never raises: the step it serves is optional (upright_step.py),
+    so every failure is a reply that names its code and says what is known of its cost.
+
+    A block before the call (the child's ``blocked``: no approval, an unpinned route) and
+    a refusal before any work (an HTTP 429 answering the first request) sent nothing that
+    is billed: ``sent=False``. A failure whose provider reported every request's tokens
+    (a malformed answer, a call stopped by its limits) carries them. Anything else (a
+    deadline, a provider error, a child that ended without an answer) has an unknown
+    cost: no usage, ``sent=True``.
+    """
+    from .upright import PanelAnswer, Reply
+
+    run = specimen.run
+    try:
+        payload = {
+            "operation": "upright",
+            "telemetry": model_trace_context(specimen.id, run.id, **tenant_ids(specimen)),
+            "storage": storage_descriptor(adapter.blobs),
+            "asset": specimen.asset.model_dump(mode="json"),
+            "profile": run.profile.model_dump(mode="json"),
+            "dependencies": {k: run.dependencies[k] for k in ("routes",) if k in run.dependencies},
+            "region": region.model_dump(mode="json"),
+            "route": route,
+            "seconds": seconds,
+        }
+    except Exception:  # noqa: BLE001 - nothing was sent: the call was never made up
+        return Reply(code="call_not_started", sent=False)
+    try:
+        result = run_isolated(
+            adapter.model_effect or model_child,
+            payload,
+            seconds,
+            1024 * 1024,
+            max_input_bytes=4 * 1024 * 1024,
+            trace_required=True,
+        )
+    except ValueError:
+        # run_isolated refuses its arguments before it starts a child: nothing was sent.
+        return Reply(code="call_not_started", sent=False)
+    except Exception:  # noqa: BLE001 - a child may have started: the cost is not known
+        return Reply(code="call_failed")
+    if result.status != "completed" or not result.cleanup_complete:
+        return Reply(code="child_" + (result.status if result.status != "completed" else "cleanup_incomplete"))
+    try:
+        body = json.loads(result.value)
+        status = body["status"]
+        if status == "blocked":
+            return Reply(code=str(body["code"]), sent=False)
+        if status == "adapter_failure":
+            refused = body.get("refused") is True
+            return Reply(code=str(body["code"]), usage=checked_usage(body.get("usage")), sent=not refused)
+        if status == "stopped":
+            return Reply(code=str(body["code"]), usage=checked_usage(body.get("usage")))
+        if status != "completed":
+            return Reply(code="unrecognized_answer")
+        value = body["value"]
+        requests = value.get("requests")
+        return Reply(
+            answer=PanelAnswer.model_validate(value["answer"]),
+            usage=checked_usage(value.get("usage")),
+            requests=requests if type(requests) is int and requests > 0 else 1,
+            record=value["record"] if isinstance(value.get("record"), dict) else {},
+        )
+    except (KeyError, TypeError, ValueError):
+        return Reply(code="unrecognized_answer")
