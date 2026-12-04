@@ -107,7 +107,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install locked dependencies
-        run: uv sync --frozen
+        run: uv sync --frozen --extra heic  # The API image's HEIC codec, so HEIC intake tests decode for real.
 
       - name: Run Python tests
         run: >-

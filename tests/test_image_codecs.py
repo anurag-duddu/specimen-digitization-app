@@ -52,6 +52,31 @@ def test_absent_disabled_and_unknown_family():
         )
 
 
+@pytest.mark.parametrize("formats,enabled", [
+    (("JPEG", "PNG", "HEIC"), True), (("HEIC",), True),
+    (("JPEG", "PNG"), False), ((), False), (("DNG",), False),
+])
+def test_profile_codec_policy_defaults(formats, enabled):
+    from specimen_digitization.application.image_codecs import codec_policy_for
+
+    policy = codec_policy_for(formats)
+    assert policy == CodecPolicy(enable_heic=enabled)
+    assert CodecPolicy().enable_heic is False
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+@pytest.mark.parametrize("formats", [("HEIC", "DNG"), ("JPEG", "PNG"), ()])
+def test_profile_codec_policy_preserves_injected_limits_and_dng(formats, enabled):
+    from specimen_digitization.application.image_codecs import codec_policy_for
+
+    base = local_policy(enable_heic=enabled, approved_raw_families=("DNG",),
+                        wall_seconds=2, limits=ImageLimits(max_bytes=1024))
+    assert codec_policy_for(formats, base) == base.model_copy(
+        update={"enable_heic": enabled and "HEIC" in formats}
+    )
+    assert base.enable_heic is enabled
+
+
 def test_real_process_timeout_and_limits():
     assert (
         decode_image(png(), policy=local_policy(wall_seconds=0.000001))[0].reason

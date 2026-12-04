@@ -30,6 +30,19 @@ revision="$(docker image inspect "$image" --format '{{index .Config.Labels "org.
 [[ "$revision" == "$source_sha" ]] || { printf 'Image source label mismatch.\n' >&2; exit 1; }
 docker run --rm --platform linux/amd64 --network none --read-only --cap-drop ALL --security-opt no-new-privileges "$image" --help
 if [[ "$target" == "api" ]]; then
+  # Intake decoding is profile-gated, but every API image must carry its pinned codec and decode with it as the
+  # image's own user: one synthetic HEIC through the bounded child process, at the API's 1 GiB memory size.
+  heic_check='from importlib.metadata import version
+assert version("pillow-heif") == "1.7.0"
+from io import BytesIO
+import pillow_heif
+from specimen_digitization.application.image_codecs import codec_policy_for, decode_image
+buffer = BytesIO()
+pillow_heif.from_bytes("RGB", (64, 48), bytes(64 * 48 * 3)).save(buffer, quality=90)
+result, _ = decode_image(buffer.getvalue(), "HEIC", codec_policy_for(("HEIC",)))
+assert result.status == "decoded" and result.provenance.memory_limit_enforced, result.reason'
+  docker run --rm --platform linux/amd64 --network none --read-only --tmpfs /tmp --memory 1g --cap-drop ALL \
+    --security-opt no-new-privileges --entrypoint python "$image" -c "$heic_check"
   docker run --rm --platform linux/amd64 --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
     --entrypoint python "$image" -c \
     'import importlib.resources,json,sys; p=importlib.resources.files("specimen_digitization.application").joinpath("_build.json"); assert json.loads(p.read_text())["source_sha"] == sys.argv[1]' "$source_sha"
