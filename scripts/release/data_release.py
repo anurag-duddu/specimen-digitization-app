@@ -27,6 +27,9 @@ import release_bootstrap as reviewed  # noqa: E402
 import schema_gate  # noqa: E402
 import intake_e2e_bootstrap as intake_e2e  # noqa: E402
 import owner_collection_access as owner_access  # noqa: E402
+import collection_access  # noqa: E402
+import runtime_settings  # noqa: E402
+from specimen_digitization.application.collection_profiles import published_registry  # noqa: E402
 
 PROJECT, REGION = "specimen-digitization", "us-east4"
 INSTANCE, DATABASE = "specimen-digitization-instance", "specimen-digitization-database"
@@ -427,6 +430,10 @@ def bootstrap(run):
             bootstrap_intake_e2e(run.api, run.intake_artifact)
         if run.owner_access_artifact.strip():
             restore_owner_collection_access(run.api, owner, run.intake_artifact, run.owner_access_artifact)
+        if owner is not None:
+            grant_collection_access(run.api, owner, run.intake_artifact)
+        else:
+            say("bootstrap: collection access artifact absent, skipped")
     except Failure:
         raise
     except Exception as error:  # Nothing of an unexpected error is printed: it may quote a private value.
@@ -481,6 +488,87 @@ def restore_owner_collection_access(api, owner, encoded, owner_encoded):
         say("bootstrap: restored owner Insects access and the testing marker; existing memberships and content unchanged")
     except ValueError as error:
         raise Failure(f"bootstrap: {error}") from None
+
+
+API_VERSION_URL = f"https://specimen-api-{runtime_settings.PROJECT_NUMBER}.{REGION}.run.app/version"
+PUBLISHED_PATH = "src/specimen_digitization/application/profiles/published.json"
+
+
+VERSION_DEADLINE_SECONDS = 45
+
+
+def deployed_profiles(run=subprocess.run):
+    """The published profiles of the commit the public API reports it serves (public reads only).
+
+    curl bounds the whole exchange (connection, headers and body) and follows no redirect; each subprocess
+    timeout is a second, outer bound, so a trickled answer cannot hold the release open.
+    """
+    answer = run(["curl", "--silent", "--show-error", "--fail", "--proto", "=https", "--max-redirs", "0",
+                  "--max-time", "30", "--max-filesize", "4096", API_VERSION_URL],
+                 check=True, capture_output=True, timeout=VERSION_DEADLINE_SECONDS)
+    if len(answer.stdout) > 4096:
+        raise ValueError("unexpected API version")
+    version = json.loads(answer.stdout)
+    sha = version["source_sha"]
+    if version.get("mode") != "production" or not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{40}", sha):
+        raise ValueError("unexpected API version")
+    # The repository is public: fetching one commit needs no credential, and git checks the content by its id.
+    run(["git", "-C", str(ROOT), "fetch", "--quiet", "--no-tags", "--depth=1", "origin", sha],
+        check=True, capture_output=True, timeout=180)
+    shown = run(["git", "-C", str(ROOT), "show", f"{sha}:{PUBLISHED_PATH}"],
+                check=True, capture_output=True, timeout=60)
+    return json.loads(shown.stdout)
+
+
+def grant_collection_access(api, owner_payload, intake_encoded):
+    """Extend only ready allow-listed scopes, after all existing bootstrap steps."""
+    keys = collection_access.ACCESS_KEYS
+    try:
+        ready = collection_access.ready_keys(published_registry({}, environ={}))
+        skipped = tuple(key for key in keys if key not in ready)
+        if skipped:
+            say("bootstrap: collection access profiles not ready, skipped: " + ", ".join(skipped))
+        if not ready:
+            return
+        keys = ready
+        try:
+            deployed = deployed_profiles()
+        except Exception:
+            return say("::warning::bootstrap: the serving API's profiles are unconfirmed; collection access skipped: "
+                       + ", ".join(keys))
+        served = collection_access.served_keys(ready, published_registry({}, environ={}), deployed)
+        waiting = tuple(key for key in ready if key not in served)
+        if waiting:
+            say("bootstrap: collection access waits until the API serves these profiles: " + ", ".join(waiting))
+        if not served:
+            return
+        keys = ready = served
+        worker = base64.b64decode(api.call("GET", WORKER_UID_URL, private=True)["payload"]["data"]).decode().strip()
+        access = collection_access.variables(owner_payload, intake_encoded, worker, reviewed.B._prepared, ready)
+        state = graphql(api, "executeGraphqlRead", collection_access.read_request(access), "the collection access read")
+        access = collection_access.eligible_second(access, state)
+        if access.second is None:
+            say(collection_access.SECOND_OMITTED)
+        request = collection_access.missing_request(access, state)
+        if request is None:
+            return say("bootstrap: collection access matches, skipped: " + ", ".join(keys))
+        # Dispatch once. A lost acknowledgement is reconciled by the next run's read.
+        graphql(api, "executeGraphql", request, "the collection access write")
+    except collection_access.Problem as error:
+        return say(f"::warning::bootstrap: {error}; grant skipped")
+    except Exception:
+        # Transport errors and malformed inputs can quote private values. Never echo them.
+        return say("::warning::bootstrap: collection access inputs/read/write unconfirmed; reconcile on next run: "
+                   + ", ".join(keys))
+    try:
+        state = graphql(api, "executeGraphqlRead", collection_access.read_request(access), "the collection access readback")
+        if collection_access.missing_request(access, state) is not None:
+            raise ValueError
+    except Exception:
+        raise Failure("bootstrap: collection access readback differs or is incomplete after the write; reconcile: "
+                      + ", ".join(keys)) from None
+    count = request["query"].count("collectionMember_insert")
+    say(f"bootstrap: collection access inserted {count} rows across {len(keys)} collections: " + ", ".join(keys))
 
 
 def _bootstrap(api, payload):
