@@ -1330,31 +1330,15 @@ The workflow has three jobs.
    grid back to the stored original by the original-to-fitted dimension ratios.
    Photos of 16 MP or less keep their existing raster path unchanged.
    Originals are capped at 25,000,000 bytes; fitted originals at 50,000,000
-   pixels and 20,000 per axis. Registered-source imports keep their
+   pixels and 20,000 per axis. Legacy upload completion and registered-source imports keep their
    40,000,000-pixel ceiling, checked on the decoded image, and are fitted the same
-   way above 16 MP. Upload registration and completion (`.../batches/{id}/items`,
-   `.../uploads/{id}/complete`) kept that 40,000,000-pixel ceiling until 2026-12-04,
-   which refused the museum camera's 8192 by 5464 frames (44.8 MP, 27 of the 223
-   collection photos). They now check the fit's own source limit
-   (`CodecPolicy.fit_source_limits`, 50,000,000 pixels), registration on the declared
-   dimensions and completion on the decoded header, and the app's own check
-   (`intakeMaximumPixels`) is the same number. Pillow applies a TIFF's orientation
-   as it loads, so the fit
+   way above 16 MP. Pillow applies a TIFF's orientation as it loads, so the fit
    treats loaded TIFF pixels as the view. The decoder has a 1.5 GB address-space limit,
    10 CPU seconds and 15 wall seconds. It shrinks before it orients, so a 44.8 MP
    camera JPEG peaks near 0.5 GB and 3 CPU seconds (measured on macOS); the intake
-   job has 2Gi for that. Measured again on 2026-12-04 (macOS, peak resident memory of
-   the decode child, one photo): at 40 MP 0.44 GB for a JPEG, 0.37 GB for an RGB PNG,
-   0.53 GB for an RGBA PNG or a CMYK JPEG; at 50 MP 0.50, 0.42, 0.62 and 0.60 GB. A
-   photo over 16 MP is never decoded in the calling process: only its header is read
-   there, and the fitted copy it gets back is within 16 MP. The API (1Gi, 8 requests
-   at a time) decodes uploads and source previews, so a process runs one decode child
-   at a time (`intake_image._ONE_DECODE`, held for the child's call alone, not while
-   the fitted copy is encoded and stored). Each child ends within the decoder's wall
-   limit (15 s), and a request waits for every decode ahead of it: at most seven at 8
-   requests an instance, so up to about 105 s, inside the API's 600 s request timeout.
-   The gate itself has no timeout. Other decodes in the API (image preflight) are not
-   behind it.
+   job has 2Gi for that. The API (1Gi, 8 requests at a time) still decodes source
+   previews and legacy uploads, so concurrent previews of very large photos can
+   exhaust its memory.
 
 3. **`release`** needs both jobs and runs in the `runtime-production`
    environment, as `specimen-runtime-release`.

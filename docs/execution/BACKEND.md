@@ -96,9 +96,7 @@ fixture. `api.py` owns the final serializer, as agreed with architecture.
   4 MiB per chunk. GET returns authoritative offset/revision; completion verifies
   length, SHA-256, image format and dimensions before committing immutable originals.
 - Supported decoding is JPEG, PNG and TIFF. HEIC/RAW need approved decoders; they
-  fail explicitly. Limits are 25 MB, 20,000 per axis and 40 megapixels. Since
-  2026-12-04 an upload admits up to the fit's 50 megapixel source limit: a photo over
-  16 megapixels is decoded once, in the bounded child, and fitted (DEPLOYMENT.md).
+  fail explicitly. Limits are 25 MB, 20,000 per axis and 40 megapixels.
 - Mutations use `Idempotency-Key`; review uses `expected_revision`, base record ID
   and reason. Domain conflicts return 409 without breaking HTTP keep-alive.
 - Decisions: `field`, `transcription`, `approve`, `coverage`, and narrowly gated
