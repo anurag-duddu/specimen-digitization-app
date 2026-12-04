@@ -876,13 +876,33 @@ def test_a_reason_that_names_the_name_keeps_the_doubt_on_it(tmp_path, monkeypatc
     ("Field No. P10018", [True]),  # whole; what its line says is checks.OTHER_NUMBER's to read
     ("P10018/1", [False]), ("P 10018/1", [False]), ("P 10018-a", [False]), ("P10018a", [False]),
     ("P 100189", [False]), ("XP 10018", [False]), ("P 10018 and P10018b", [True, False]),
-    ("P-10018", [False]), ("P#10018a", [False]), ("P. - 10018", [False]), ("P ---- 10018", []),
+    ("P-10018", [False]), ("P#10018a", [False]), ("P. - 10018", [False]), ("P ---- 10018", [False]),
+    ("Field No. P    10018", [True]), ("P\t \t10018", [True]), ("10018      P", [True]),
     ("P 10019", []), ("10018", []), ("Sandusky, Ohio", []),
 ])
 def test_every_place_a_line_writes_a_numbers_characters_is_whole_or_not(line, places):
     rule = FOSSILS.catalogue_number
     assert rule.read("P10018") == "P 10018"
     assert [whole for _, _, whole in rule.written("P 10018", line)] == places
+
+
+@pytest.mark.parametrize("profile", list(DECLARED.values()), ids=list(DECLARED))
+def test_every_spelling_the_rule_reads_is_a_whole_place_of_its_number(profile):
+    """The scan and the rule cannot disagree about a whole number: whatever `read` takes,
+    in any spacing, `written` finds on the line, whole, at the number's own text."""
+    rule = profile.catalogue_number
+    series = [*rule.prefixes, *(".".join(prefix) + "." for prefix in rule.prefixes)] or [""]
+    gaps = ["", " ", "  ", "    ", "\t", " \t ", " " * 12]
+    spellings = [f"{lead}{name}{gap}{'1' * rule.min_digits}" for name in series for gap in (gaps if name else [""])
+        for lead in ("", "FMNH ", "fmnh#")]
+    if rule.prefix_after:
+        spellings += [f"{'1' * rule.min_digits}{gap}{name}" for name in series for gap in gaps]
+    read = [text for text in spellings if rule.read(text)]
+    assert len(read) >= (len(gaps) if rule.prefixes else 1)
+    for text in read:
+        line = f"Field No. {text} and more"
+        # A full stop at the number's end is a mark at its edge, not its text (numbers).
+        assert rule.written(rule.read(text), line) == [(10, 10 + len(text.rstrip(".")), True)], text
 
 
 def test_a_word_after_the_number_that_starts_with_its_series_letter_is_no_series():
@@ -908,6 +928,9 @@ def test_a_bare_numbers_places_are_its_digits_wherever_they_stand():
     ("Field No. P10018", "catalogue_other_number"), ("Loan: P.10018", "catalogue_other_number"),
     ("USNM P10018", "catalogue_literal_not_whole"), ("XP10018", "catalogue_literal_not_whole"),
     ("P-10018a", "catalogue_literal_not_whole"), ("P#10018", "catalogue_literal_not_whole"),
+    # What the review of 21bb1c5e found: a spacing the rule reads and a capped scan did not.
+    ("Field No. P    10018", "catalogue_other_number"), ("Loan: P\t\t\t\t\t10018", "catalogue_other_number"),
+    ("USNM 10018          P", "catalogue_literal_not_whole"),
 ])
 def test_a_number_another_label_writes_differently_does_not_settle(other, code):
     """Two readers write "P 10018" on one label and two write `other` on another. The answer's
@@ -920,7 +943,7 @@ def test_a_number_another_label_writes_differently_does_not_settle(other, code):
     assert refusal is not None and refusal[0] == code
 
 
-@pytest.mark.parametrize("other", ["P10018/1", "P10018a", "Field No. P10018"])
+@pytest.mark.parametrize("other", ["P10018/1", "P10018a", "Field No. P10018", "Field No. P    10018"])
 def test_the_expert_refuses_a_number_another_label_writes_differently(other):
     script = Script(call("check_catalog_number", literal="P 10018"), answer("P 10018"),
         {"outcome": "several_possibilities", "options": ["P 10018", "P10018"], "explanation": "Labels differ."})
@@ -929,7 +952,8 @@ def test_the_expert_refuses_a_number_another_label_writes_differently(other):
 
 
 @pytest.mark.parametrize(("other", "refusal"), [("P10018a", "catalogue_literal_not_whole"),
-    ("P10018/1", "catalogue_literal_not_whole"), ("Field No. P10018", "catalogue_other_number")])
+    ("P10018/1", "catalogue_literal_not_whole"), ("Field No. P10018", "catalogue_other_number"),
+    ("Field No. P    10018", "catalogue_other_number")])
 def test_the_step_refuses_a_number_another_label_writes_differently(other, refusal, tmp_path):
     """Through the step, as test_one_number_spaced_two_ways_on_two_labels_settles: label 2's
     readers agree with each other, and the scripted answer never met the expert's check."""

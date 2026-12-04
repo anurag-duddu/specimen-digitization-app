@@ -321,28 +321,30 @@ class CatalogueNumberRule(FrozenRecord):
             a <= low and high <= b and (a, b) != (low, high) for a, b, *_ in spans)]
 
     def written(self, number: str, line: str) -> list[tuple[int, int, bool]]:
-        """Every place one line writes the characters of `number` (a value `read` gives),
-        whatever stands around them: where, and whether a whole number of the line that
-        reads as `number` holds the place (numbers), in which case the place is that
-        number's own. The characters are the series as `read` takes it (any case, a full
-        stop after a letter), up to three characters that are no letter or digit, and the
-        digits; or the digits alone for a bare number. So "P10018/1", "P10018a",
-        "P 100189", "XP 10018" and "P-10018" (a form `read` does not take) each write
-        P 10018 and not whole, in any spacing; "Field No. P10018" writes it whole, and
-        what its line says about it is the caller's to read (writes, checks.OTHER_NUMBER)."""
+        """Every place one line writes `number` (a value `read` gives): where, and whether
+        it is whole there. Each whole number of the line that reads as `number` is a place
+        (numbers), in every spelling and spacing `read` takes, because the same reading
+        finds it. Every other place the line writes the number's characters is not whole:
+        the series as `read` takes it (any case, a full stop after a letter), any run of
+        characters that are no letter or digit, and the digits; or the digits alone for a
+        bare number. So "P10018/1", "P10018a", "P 100189", "XP 10018" and "P-10018" (a
+        form `read` does not take) each write P 10018 and not whole; "Field No. P10018"
+        and "Field No. P    10018" write it whole, and what the line says about it is the
+        caller's to read (writes, checks.OTHER_NUMBER)."""
         series, _, digits = number.rpartition(" ")
         letters = "".join(rf"{re.escape(letter)}\.?" for letter in series)
-        between = r"[^0-9A-Za-z\n]{0,3}"
+        between = r"[^0-9A-Za-z\n]*"
         forms = [rf"{letters}{between}{re.escape(digits)}" if series else re.escape(digits)]
         if series and self.prefix_after:
             # The series after the digits ends there: "1035 # pieces" does not write "1035 P".
             forms.append(rf"{re.escape(digits)}{between}{letters}(?![A-Za-z])")
-        whole = [(start, end) for start, end, value in self.numbers(line) if value == number]
-        places: dict[tuple[int, int], bool] = {}
+        places = {(start, end): True for start, end, value in self.numbers(line) if value == number}
+        whole = list(places)
         for form in forms:
             for match in re.finditer(form, line, re.ASCII | re.IGNORECASE):
-                held = next(((start, end) for start, end in whole if start <= match.start() and match.end() <= end), None)
-                places[held or match.span()] = held is not None
+                # A match that lies in a whole number, or holds one, is that number's place.
+                if not any(start <= match.start() < end or match.start() <= start < match.end() for start, end in whole):
+                    places[match.span()] = False
         return [(start, end, held) for (start, end), held in sorted(places.items())]
 
     def writes(self, text: str, literal: str, headings: Sequence[str] = ()) -> bool:
