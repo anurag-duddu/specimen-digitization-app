@@ -25,7 +25,9 @@ ADMIN = {"uid": "admin-uid-canary", "email": "owner-canary@example.org", "emailV
 ORGANIZATION, NAME, WORKER = "c0ffee00-7f3a-4b1c-8d2e-0000000000aa", "Canary Museum", "worker-uid-canary-0000000001"
 OPERATION = f"projects/{D.PROJECT}/locations/{D.REGION}/operations/operation-1-abc"
 STEP_NAMES = ["init", "diff", "apply", "schema", "indexes", "connector", "rules", "bootstrap"]
-ACCESS_SKIPPED = "bootstrap: collection access profiles not ready, skipped: " + ", ".join(D.collection_access.ACCESS_KEYS)
+# The nine collection profiles are published; the API of these tests still serves Insects only (`served`).
+ACCESS_WAITS = ("bootstrap: collection access waits until the API serves these profiles: "
+                + ", ".join(D.collection_access.ACCESS_KEYS))
 CREATE_TABLE = ('CREATE TABLE "public"."collection" ("organization_id" uuid NOT NULL, "id" uuid NOT NULL DEFAULT '
                 'uuid_generate_v4(), "parent_id" uuid NULL, PRIMARY KEY ("organization_id", "id"), CONSTRAINT "scope_ref_1" '
                 'FOREIGN KEY ("organization_id", "parent_id") REFERENCES "public"."collection" ("organization_id", "id") '
@@ -255,6 +257,17 @@ class Sql:
 
 def release(google, sql=None, text=""):
     return D.Release(D.Api(google), sql or Sql(google), text)
+
+
+@pytest.fixture(autouse=True)
+def served(monkeypatch):
+    """The API serves the registry as it was published before the nine collections were mapped (Insects only),
+    so the access step waits and reads or writes nothing private. Without this the step's own read would run
+    from a test: a GET of the public /version and a depth-1 fetch into this repository, which leaves a full
+    clone shallow."""
+    before = json.loads((ROOT / D.PUBLISHED_PATH).read_text())
+    before["mappings"] = [mapping for mapping in before["mappings"] if mapping["collection_id"] == "insects"]
+    monkeypatch.setattr(D, "deployed_profiles", lambda: before)
 
 
 @pytest.fixture(autouse=True)
@@ -741,12 +754,12 @@ def test_absent_rows_are_written_once_the_hierarchy_before_the_worker_and_read_b
         ("POST", f"{service}:executeGraphql"), ("POST", f"{service}:executeGraphqlRead")]
     assert capsys.readouterr().out.splitlines() == [
         "bootstrap: wrote the organization, 18 collections and the owner's membership",
-        "bootstrap: wrote the worker's operator membership", ACCESS_SKIPPED]
+        "bootstrap: wrote the worker's operator membership", ACCESS_WAITS]
     again = len(google.calls)
     D.bootstrap(release(google, text=encoded(payload)))
     assert google.events == ["hierarchy", "worker"] and len(google.calls) == again + 3
     assert capsys.readouterr().out.splitlines() == ["bootstrap: hierarchy rows already match the artifact, skipped",
-                                                    "bootstrap: worker membership already matches, skipped", ACCESS_SKIPPED]
+                                                    "bootstrap: worker membership already matches, skipped", ACCESS_WAITS]
 
 
 def test_identical_rows_write_nothing_and_never_validate_the_artifact(monkeypatch):
@@ -867,7 +880,7 @@ def test_rows_that_differ_are_left_alone_with_one_warning_and_the_step_succeeds(
     unwritten = "; the worker's membership is absent and was not written" if absent else ""
     out = capsys.readouterr().out
     # One annotation line that names the parts in plain words and nothing else: no id, name, email or UID.
-    assert out == warning(parts, unwritten) + "\n" + ACCESS_SKIPPED + "\n"
+    assert out == warning(parts, unwritten) + "\n" + ACCESS_WAITS + "\n"
     assert not any(value in out for value in private(payload) | {"someone-else", "Another Museum"})
 
 
@@ -984,7 +997,7 @@ def test_a_first_release_changes_everything_in_order_and_the_next_one_changes_no
         "indexes: all present, skipped", "connector: live sources equal the committed ones, skipped",
         "rules: the live ruleset equals storage.rules, skipped",
         "bootstrap: hierarchy rows already match the artifact, skipped",
-        "bootstrap: worker membership already matches, skipped", ACCESS_SKIPPED, "data release complete for " + "a" * 40]
+        "bootstrap: worker membership already matches, skipped", ACCESS_WAITS, "data release complete for " + "a" * 40]
 
 
 def test_a_release_over_rows_that_differ_succeeds_with_the_warning_and_writes_nothing(monkeypatch, capsys):
@@ -997,7 +1010,7 @@ def test_a_release_over_rows_that_differ_succeeds_with_the_warning_and_writes_no
     assert run_main(monkeypatch, google, sql, payload) == 0
     assert google.writes() == [] and sql.calls == ["probe", "indexes"]
     out = capsys.readouterr().out
-    assert out.splitlines()[-3:] == [warning("collections, other memberships"), ACCESS_SKIPPED, "data release complete for " + "a" * 40]
+    assert out.splitlines()[-3:] == [warning("collections, other memberships"), ACCESS_WAITS, "data release complete for " + "a" * 40]
     assert not any(value in out for value in private(payload) | {"another-member", "Added Later"})
 
 
@@ -1014,7 +1027,7 @@ def test_a_release_whose_only_diff_is_the_own_index_drops_changes_nothing_and_su
         "indexes: all present, skipped", "connector: live sources equal the committed ones, skipped",
         "rules: the live ruleset equals storage.rules, skipped",
         "bootstrap: hierarchy rows already match the artifact, skipped",
-        "bootstrap: worker membership already matches, skipped", ACCESS_SKIPPED, "data release complete for " + "a" * 40]
+        "bootstrap: worker membership already matches, skipped", ACCESS_WAITS, "data release complete for " + "a" * 40]
 
 
 def test_a_failure_stops_the_run_with_one_line_and_a_non_zero_exit(monkeypatch, capsys):
