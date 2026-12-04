@@ -27077,6 +27077,17 @@ approvals were requested together; cloud setup remained unapplied when recorded.
 - Validation: `flutter analyze` clean (app and specimen_ui); `flutter test` passed in the app (4119, 7 skipped) and in specimen_ui. No golden changed: the three-reader goldens use `nvidia/nemotron-nano-vl`, which has no mark.
 - Learning: NVIDIA's page gives no numeric minimum size and offers no reversed logo for dark backgrounds; a theme-independent light plate is the only compliant way to show it on the dark theme.
 
+## 2026-12-03 - Collection lookup sources for field research (Geolex, time scale, PBDB, fossiilid.info, WoRMS, Mindat)
+
+- Task: the collections program's "sources" session, started by the coordinator session; owner's instruction typed 2026-12-03: "We should use this in addition to the general ones we already do like the EMu and GBIF but localize as a collection." Branch `claude/collection-sources-149af2`. Description: `docs/execution/COLLECTION_SOURCES.md`.
+- Change: package `field_research/collection_sources/` (one adapter per source, `SOURCE_TABLE` for the profiles), `research_harness.sources.collections_registry()` with its own 1 s pacer, `source_readiness.COLLECTION_SOURCE_READINESS`, and `ApprovedSources._collection`. A record asks a collection source only when its `sources=` names it; the default stays the five insect sources.
+- Not built: Weblex Canada (results live in server session state behind a 302; the harness keeps no session and follows no redirect). Mindat is built to its documented shape and registered not ready: it answers only keyed requests, and `SourcePolicy.ready` refuses credentials.
+- Validation: insect lookups replayed through a fixed 23-lookup script are byte-identical to a trace captured on origin/main d195250d; adding the collection ids to the default sources changes 12 of 23 answers, so the check can fail. Collection tests replay live recordings made once at one request a second per host; no test touches the network.
+- Learning: hatchling honours `.gitignore`, which ignores every `data/` folder, so a package data file under `data/` is missing from the wheel; the time-scale table sits next to its module.
+- Learning: a 404 must never read as "not found" for a lookup source (a moved endpoint would rule names out); only an explicit no-record answer (WoRMS's 204, an empty result page) does.
+- Learning: WoRMS's `valid_name` is not necessarily accepted: "Lucina edentula" points to Anodontia edentula (605402), status "nomen dubium" on 2026-12-03. Read the valid record's own status before calling it accepted.
+- Follow-up: each source was probed from the workstation only; probe once from production before a profile relies on it there.
+
 
 ## 2026-12-03 - enable-heic build lane: profile-gated API codecs
 
