@@ -16,6 +16,8 @@ new release inputs must explicitly select the approved additive contracts.
 > [amendment](execution/APPROVED_RELEASE_BUDGET.md#amendment-2026-10-17-g9-and-g30);
 > the research broker's cap moved to USD 40 with G30's allowance on 2026-11-20,
 > [amendment](execution/APPROVED_RELEASE_BUDGET.md#amendment-2026-11-20-g30-and-the-research-brokers-cap);
+> and to USD 50 with it on 2026-12-04,
+> [amendment](execution/APPROVED_RELEASE_BUDGET.md#amendment-2026-12-04-g30-and-the-research-brokers-cap);
 > The USD 40 allowance the owner approved on 2026-11-20 exceeds G9's USD 30 ceiling of 2026-10-17: the owner approved the allowance and was told the research broker's cap moves with it; he has not restated G9.),
 > trace content follows G3
 > ([amendment](execution/APPROVED_LOGFIRE_TRACING.md#go-live-amendment-2026-09-23-g3)),
@@ -522,7 +524,7 @@ public image. Never use private specimen material for a smoke test.
 These optional smoke commands are distinct from the user-authorized first-ten
 application pilot. The pilot requires its privately frozen originals, pinned
 provider routes, verified identity/data/runtime prerequisites and the shared
-reservation ledger (G30's allowance, USD 40 since 2026-11-20). It is never run
+reservation ledger (G30's allowance, USD 50 since 2026-12-04). It is never run
 inside ordinary pull-request CI.
 
 > 2026-09-23: Superseded for the go-live program by
@@ -547,6 +549,18 @@ inside ordinary pull-request CI.
 > moves to USD 40, the least value that admits that allowance: the coordinator's
 > necessary consequence, not a separate owner ruling on G9. The USD 40 allowance the owner approved on 2026-11-20 exceeds G9's USD 30 ceiling of 2026-10-17: the owner approved the allowance and was told the research broker's cap moves with it; he has not restated G9. Whether the Cloud
 > Billing budget alert is moved is Not confirmed (owner to check).
+>
+> 2026-12-04: G30's allowance goes from USD 40 to USD 50 (PLAN section 2.1,
+> 2026-12-04). The coordinator of the collections program asked, in one message,
+> "Raise the production allowance from USD 40 to USD 50 before you submit? It would go in as a reviewed pull request. (Yes, USD 50 / a different amount / No)" and
+> "For the four photos over 25 MB: will you export smaller copies, or skip them?"; the
+> owner answered, exactly: "Ok go head". His words name no figure; yes to USD 50
+> is the coordinator's reading, and the second question was not answered. Asked again that day,
+> "Is the new production allowance USD 50? (Yes, USD 50 / a different amount)", he typed, exactly: "Yes, USD 50". The
+> research broker's cap moves to USD 50, the least value that admits that
+> allowance: a necessary consequence, not a separate owner ruling on G9, which
+> he has not restated. Whether the Cloud Billing budget alert is moved is Not
+> confirmed (owner to check).
 
 ### Flutter client
 

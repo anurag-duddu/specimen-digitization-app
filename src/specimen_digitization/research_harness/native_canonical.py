@@ -67,8 +67,8 @@ class CanonicalProjectionServicesV1:
             fail("canonical_projector_source_not_qualified")
         from sys import modules
         expected = {
-            "specimen_digitization.application.domain":"bd79252ace7a428413838c0236cbf949b9c22eae45574e753b418ab52cd28fc0",  # pragma: allowlist secret (domain source digest)
-            "specimen_digitization.application.storage":"4d4b52ce96cfb42db34431c518a61ada0284e56002b8b8476eccfa2c4635d5c8",  # pragma: allowlist secret (storage source digest)
+            "specimen_digitization.application.domain":"bab41ac8c962be81115685d96e5cf3e910f1c7e021d7ef95334e628b89d2c2b8",  # pragma: allowlist secret (domain source digest)
+            "specimen_digitization.application.storage":"f0caa3ff2070a23c7be9da73d47854cdc0c4c7e94234b3dc8032e1fa1a97a61e",  # pragma: allowlist secret (storage source digest)
             "specimen_digitization.application.active_graph":"db63b87216ae5501652a2b7a885391e86317c7c13db9ca84bd8049d58b7d7126",  # pragma: allowlist secret (active graph source digest)
         }
         for name,source_sha in expected.items():
