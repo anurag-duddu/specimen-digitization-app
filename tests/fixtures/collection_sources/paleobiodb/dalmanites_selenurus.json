@@ -1,0 +1,12 @@
+{
+ "name": "dalmanites_selenurus",
+ "method": "GET",
+ "url": "https://paleobiodb.org/data1.2/taxa/list.json?name=Dalmanites%20selenurus&show=attr,class",
+ "form": null,
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\n\"elapsed_time\":0.00487,\n\"warnings\":[\n\"The name 'Dalmanites selenurus' did not match any name in the taxonomy table\"\n],\n\"records\": [\n\n]\n}\n",
+ "recorded": "2026-12-03T23:01:19Z"
+}

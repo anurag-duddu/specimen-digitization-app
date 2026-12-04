@@ -1,0 +1,12 @@
+{
+ "name": "dalmanites_selenurus",
+ "method": "GET",
+ "url": "https://rwapi.geoloogia.info/api/v1/public/taxa/?name=Dalmanites%20selenurus&format=json",
+ "form": null,
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}",
+ "recorded": "2026-12-03T23:01:16Z"
+}

@@ -294,6 +294,76 @@ def insects_registry(*, qualification_overrides: Mapping[str, dict] | None = Non
     return SourceRegistry(policies)
 
 
+# The lookup sources the museum named for its other collections (email "Additional
+# Label Images and Info", 2026-10-21 and 2026-10-23; the owner's instruction of
+# 2026-12-03: "We should use this in addition to the general ones we already do like
+# the EMu and GBIF but localize as a collection"). They live in a registry of their own,
+# so insects_registry, its digest and the committed pins (committed_pins.py) do not
+# change. They have no role and no field of the six-specialist harness
+# (SourceRegistry.allowed never offers them); only field research's ApprovedSources
+# asks them, and only for a record whose sources name them.
+COLLECTIONS_REGISTRY_VERSION = "collections-registry-v1-2026-12-03"
+COLLECTIONS_PURPOSE = "collections-research-v1"
+# Each network source is asked at most once a second by the process (COLLECTION_PACER):
+# they are small public services that publish no rate limit.
+COLLECTION_REQUEST_INTERVAL_SECONDS = {
+    "geolex": 1.0,
+    "paleobiodb": 1.0,
+    "fossiilid": 1.0,
+    "worms": 1.0,
+    "mindat": 1.0,
+}
+
+
+def collections_registry(*, qualification_overrides: Mapping[str, dict] | None = None) -> SourceRegistry:
+    """The museum-named collection sources (see above), with the same capability
+    rules as insects_registry: https only, an exact host, a path pattern, no
+    redirect (ApprovedSources never follows one) and a body bound. Qualification
+    overrides change readiness only. Mindat needs an API key, so its policy says
+    credentials_required and SourcePolicy.ready refuses it."""
+    specs = (
+        # id, hosts, path patterns, kind, license, terms, retention, publisher, authority, credentials
+        ("geolex", ("ngmdb.usgs.gov",), (r"/connect/apiv1/geolex/units/",),
+         "public_api", "USGS public domain", "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+         "retain the full JSON answer", "usgs-geolex", "decides", False),
+        ("time_scale", (), (), "local_dataset",
+         "GSA chart (c) 2022 The Geological Society of America; GeoWhen (c) 2003-2005 R. A. Rohde; names and ages only",
+         "src/specimen_digitization/field_research/collection_sources/data/time_scale.json",
+         "retain the dataset version, its digest and the rows matched", "gsa-geowhen-time-scale", "decides", False),
+        ("paleobiodb", ("paleobiodb.org",), (r"/data1\.2/taxa/list\.json",),
+         "public_api", "CC BY 4.0", "https://paleobiodb.org/data1.2/",
+         "retain the full JSON answer", "paleobiology-database", "decides", False),
+        ("fossiilid", ("rwapi.geoloogia.info",), (r"/api/v1/public/taxa/",),
+         "public_api", "SARV public API; no licence published in its schema", "https://fossiilid.info/",
+         "retain the full JSON answer", "sarv-fossiilid", "supports", False),
+        ("worms", ("www.marinespecies.org",),
+         (r"/rest/AphiaRecordsByName/[^/]+", r"/rest/AphiaRecordByAphiaID/[0-9]+"),
+         "public_api", "CC BY 4.0", "https://www.marinespecies.org/about.php#what_is_worms",
+         "retain the full JSON answer", "worms", "decides", False),
+        ("mindat", ("api.mindat.org",), (r"/v1/geomaterials/",),
+         "public_api", "Mindat API terms (key required)", "https://api.mindat.org/",
+         "retain the full JSON answer", "mindat", "decides", True),
+    )
+    overrides = qualification_overrides or {}
+    if set(overrides) - {item[0] for item in specs}:
+        raise ValueError("Qualification cannot introduce a new source")
+    policies = []
+    for source_id, hosts, paths, kind, license, terms, retention, publisher, authority, credentials in specs:
+        policy = SourcePolicy(id=source_id, version=COLLECTIONS_REGISTRY_VERSION, roles=(), fields=(),
+                              allowed_hosts=hosts, allowed_path_patterns=paths, source_type=kind,
+                              license=license, terms_locator=terms, retention=retention,
+                              publisher_id=publisher, authority_role=authority,
+                              credentials_required=credentials, max_response_bytes=1_000_000,
+                              purpose_policy=COLLECTIONS_PURPOSE)
+        if source_id in overrides:
+            admitted = {"qualification_state", "qualification_receipt", "schema_digest", "source_release"}
+            if set(overrides[source_id]) - admitted:
+                raise ValueError("Qualification cannot expand capabilities or price policy")
+            policy = SourcePolicy.model_validate({**policy.model_dump(), **overrides[source_id]})
+        policies.append(policy)
+    return SourceRegistry(policies)
+
+
 # GEOLocate validates the geography historian's interpretation (owner G-geo-1..3,
 # 2026-10-03). The glcwrap wrapper answers JSON; outside the USA it ignores State and
 # reports no uncertainty, and the uncertainty radius is computed in-house (D13).
@@ -751,6 +821,9 @@ class RequestPacer:
 
 
 SOURCE_PACER = RequestPacer(SOURCE_REQUEST_INTERVAL_SECONDS)
+# The collection sources' spacing (COLLECTION_REQUEST_INTERVAL_SECONDS), kept apart from
+# SOURCE_PACER so the insect sources' spacing is untouched.
+COLLECTION_PACER = RequestPacer(COLLECTION_REQUEST_INTERVAL_SECONDS)
 
 
 class SourceTransport(Protocol):

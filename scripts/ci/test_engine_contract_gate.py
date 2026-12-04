@@ -28,7 +28,7 @@ def gate():
 
 @pytest.fixture(scope="module")
 def phase_control_bytes(tmp_path_factory):
-    """Immutable report from nine real, passing synthetic subprocess bodies."""
+    """Immutable report from the selected real, passing synthetic subprocess bodies."""
     root = tmp_path_factory.mktemp("phase-control")
     tests = root / "tests"
     tests.mkdir()
@@ -45,6 +45,16 @@ def phase_control_bytes(tmp_path_factory):
         "def test_v3_cas_has_one_winner_and_one_receipt(): pass\n"
         "def test_v3_failed_write_rolls_back_snapshot_receipt_audit_outbox(): pass\n"
         "def test_v3_revocation_blocks_read_write(): pass\n")
+    release = root / "scripts/release"
+    release.mkdir(parents=True)
+    (release / "test_collection_access_engine.py").write_text(
+        "import pytest\n"
+        "def test_real_grant_exact_rows_and_idempotent_rerun(): pass\n"
+        "def test_real_precondition_race_rolls_back_every_other_insert(): pass\n"
+        "def test_real_later_insert_failure_rolls_back_earlier_inserts(): pass\n"
+        "def test_real_revocation_of_a_matching_row_aborts_every_grant(): pass\n"
+        "@pytest.mark.parametrize('lab', [('fossil-invertebrates', 'geology')])\n"
+        "def test_real_geology_department_root_is_granted_and_must_stay_a_root(lab): pass\n")
     output = root / "phases.json"
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTEST_DISABLE_PLUGIN_AUTOLOAD="1",
                ENGINE_CONTRACT_PYTEST_REPORT=str(output), PYTHONPATH=str(GATE.parent))
@@ -364,11 +374,18 @@ def test_engine_results_are_separate_from_default_shard_inventory(gate, tmp_path
     assert completed.returncode == 0
     assert report["selected"] == ["test_tiny.py::test_explicit"]
     frozen = gate.load_selection(SELECTION)
-    assert len(frozen["python_nodes"]) == 9
+    assert len(frozen["python_nodes"]) == 14
     assert len(frozen["residual_opt_in_sql"]) == 17
     assert len(frozen["connector_groups"]) == 19
     assert len(frozen["storage_assertions"]) == 13
-    assert all("engine_sqlconnect_authorization_contract.py" in node for node in frozen["python_nodes"][3:])
+    assert all("engine_sqlconnect_authorization_contract.py" in node for node in frozen["python_nodes"][3:9])
+    assert frozen["python_nodes"][9:] == [
+        "scripts/release/test_collection_access_engine.py::test_real_grant_exact_rows_and_idempotent_rerun",
+        "scripts/release/test_collection_access_engine.py::test_real_precondition_race_rolls_back_every_other_insert",
+        "scripts/release/test_collection_access_engine.py::test_real_later_insert_failure_rolls_back_earlier_inserts",
+        "scripts/release/test_collection_access_engine.py::test_real_revocation_of_a_matching_row_aborts_every_grant",
+        "scripts/release/test_collection_access_engine.py::test_real_geology_department_root_is_granted_and_must_stay_a_root[lab0]",
+    ]
 
 
 def test_reporter_preserves_duplicate_events(gate):

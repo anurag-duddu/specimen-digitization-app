@@ -151,3 +151,21 @@ one. `tests/test_worker_membership.py`: the exact document for two collections,
 the allow-list, resolution from the approved artifact and refusal of a changed
 or unapproved one, the uid rules, and that the operation is not published in
 the connector.
+
+## 2026-12-03 — Further collections
+
+The owner ruled: "We already have support on UI with dropdowns etc. you can enable it for my account as I am the only one testing and using it".
+This authorizes the further collections named in
+`scripts/release/collection_access.py` by `ACCESS_KEYS` for the same processing
+worker and the owner's administrator sign-ins. The protected data release
+waits for each published processing profile, its harness route or approved
+institutional policy, and its shared Insects program allowance, and until the
+API serves that profile. It validates
+the bootstrap hierarchy and mirrors exact active Insects memberships. The
+optional second sign-in also needs active organization membership and the
+owner's exact Insects admin/sensitive row. The worker remains an operator
+without sensitive access. Only missing rows are inserted, with transactional
+checks and exact readback. Conflicts warn and skip the ready set. Remove a key
+through a reviewed PR to stop future grants. An inactive row stays inactive;
+a deleted row is recreated while its key remains listed. Earlier history above
+is retained.

@@ -1,0 +1,12 @@
+{
+ "name": "protaspis",
+ "method": "GET",
+ "url": "https://paleobiodb.org/data1.2/taxa/list.json?name=Protaspis&show=attr,class",
+ "form": null,
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\n\"elapsed_time\":0.00284,\n\"records\": [\n{\"oid\":\"txn:34197\",\"rnk\":5,\"nam\":\"Protaspis\",\"att\":\"Bryant 1933\",\"par\":\"txn:372139\",\"rid\":\"ref:66077\",\"ext\":\"0\",\"noc\":6,\"phl\":\"Chordata\",\"cll\":\"Pteraspidomorpha\",\"odl\":\"Pteraspidiformes\",\"fml\":\"Protaspidae\",\"gnl\":\"Protaspis\"}\n]\n}\n",
+ "recorded": "2026-12-03T23:01:22Z"
+}

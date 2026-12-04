@@ -1,0 +1,8348 @@
+{
+ "intervals": [
+  {
+   "base_ma": 541,
+   "id": "gsa-v6.0/phanerozoic",
+   "name": "Phanerozoic",
+   "origin": "gsa-v6.0",
+   "parent": null,
+   "rank": "eon",
+   "top_ma": 0
+  },
+  {
+   "base_ma": 66,
+   "id": "gsa-v6.0/cenozoic",
+   "name": "Cenozoic",
+   "origin": "gsa-v6.0",
+   "parent": "Phanerozoic",
+   "rank": "era",
+   "top_ma": 0
+  },
+  {
+   "base_ma": 251.9,
+   "id": "gsa-v6.0/mesozoic",
+   "name": "Mesozoic",
+   "origin": "gsa-v6.0",
+   "parent": "Phanerozoic",
+   "rank": "era",
+   "top_ma": 66
+  },
+  {
+   "base_ma": 541,
+   "id": "gsa-v6.0/paleozoic",
+   "name": "Paleozoic",
+   "origin": "gsa-v6.0",
+   "parent": "Phanerozoic",
+   "rank": "era",
+   "top_ma": 251.9
+  },
+  {
+   "base_ma": 2.58,
+   "id": "gsa-v6.0/quaternary",
+   "name": "Quaternary",
+   "origin": "gsa-v6.0",
+   "parent": "Cenozoic",
+   "rank": "period",
+   "top_ma": 0
+  },
+  {
+   "base_ma": 23.03,
+   "id": "gsa-v6.0/neogene",
+   "name": "Neogene",
+   "origin": "gsa-v6.0",
+   "parent": "Cenozoic",
+   "rank": "period",
+   "top_ma": 2.58
+  },
+  {
+   "base_ma": 66,
+   "id": "gsa-v6.0/paleogene",
+   "name": "Paleogene",
+   "origin": "gsa-v6.0",
+   "parent": "Cenozoic",
+   "rank": "period",
+   "top_ma": 23.03
+  },
+  {
+   "base_ma": 66,
+   "id": "gsa-v6.0/tertiary",
+   "name": "Tertiary",
+   "origin": "gsa-v6.0",
+   "parent": "Cenozoic",
+   "rank": "period",
+   "top_ma": 2.58
+  },
+  {
+   "base_ma": 145,
+   "id": "gsa-v6.0/cretaceous",
+   "name": "Cretaceous",
+   "origin": "gsa-v6.0",
+   "parent": "Mesozoic",
+   "rank": "period",
+   "top_ma": 66
+  },
+  {
+   "base_ma": 201.3,
+   "id": "gsa-v6.0/jurassic",
+   "name": "Jurassic",
+   "origin": "gsa-v6.0",
+   "parent": "Mesozoic",
+   "rank": "period",
+   "top_ma": 145
+  },
+  {
+   "base_ma": 251.9,
+   "id": "gsa-v6.0/triassic",
+   "name": "Triassic",
+   "origin": "gsa-v6.0",
+   "parent": "Mesozoic",
+   "rank": "period",
+   "top_ma": 201.3
+  },
+  {
+   "base_ma": 298.9,
+   "id": "gsa-v6.0/permian",
+   "name": "Permian",
+   "origin": "gsa-v6.0",
+   "parent": "Paleozoic",
+   "rank": "period",
+   "top_ma": 251.9
+  },
+  {
+   "base_ma": 358.9,
+   "id": "gsa-v6.0/carboniferous",
+   "name": "Carboniferous",
+   "origin": "gsa-v6.0",
+   "parent": "Paleozoic",
+   "rank": "period",
+   "top_ma": 298.9
+  },
+  {
+   "base_ma": 419.2,
+   "id": "gsa-v6.0/devonian",
+   "name": "Devonian",
+   "origin": "gsa-v6.0",
+   "parent": "Paleozoic",
+   "rank": "period",
+   "top_ma": 358.9
+  },
+  {
+   "base_ma": 443.8,
+   "id": "gsa-v6.0/silurian",
+   "name": "Silurian",
+   "origin": "gsa-v6.0",
+   "parent": "Paleozoic",
+   "rank": "period",
+   "top_ma": 419.2
+  },
+  {
+   "base_ma": 485.4,
+   "id": "gsa-v6.0/ordovician",
+   "name": "Ordovician",
+   "origin": "gsa-v6.0",
+   "parent": "Paleozoic",
+   "rank": "period",
+   "top_ma": 443.8
+  },
+  {
+   "base_ma": 541,
+   "id": "gsa-v6.0/cambrian",
+   "name": "Cambrian",
+   "origin": "gsa-v6.0",
+   "parent": "Paleozoic",
+   "rank": "period",
+   "top_ma": 485.4
+  },
+  {
+   "base_ma": 323.2,
+   "id": "gsa-v6.0/pennsylvanian",
+   "name": "Pennsylvanian",
+   "origin": "gsa-v6.0",
+   "parent": "Carboniferous",
+   "rank": "subperiod",
+   "top_ma": 298.9
+  },
+  {
+   "base_ma": 358.9,
+   "id": "gsa-v6.0/mississippian",
+   "name": "Mississippian",
+   "origin": "gsa-v6.0",
+   "parent": "Carboniferous",
+   "rank": "subperiod",
+   "top_ma": 323.2
+  },
+  {
+   "base_ma": 0.0117,
+   "id": "gsa-v6.0/holocene",
+   "name": "Holocene",
+   "origin": "gsa-v6.0",
+   "parent": "Quaternary",
+   "rank": "epoch",
+   "top_ma": 0
+  },
+  {
+   "base_ma": 0.0042,
+   "id": "gsa-v6.0/meghalayan",
+   "name": "Meghalayan",
+   "origin": "gsa-v6.0",
+   "parent": "Holocene",
+   "rank": "age",
+   "top_ma": 0
+  },
+  {
+   "base_ma": 0.0082,
+   "id": "gsa-v6.0/northgrippian",
+   "name": "Northgrippian",
+   "origin": "gsa-v6.0",
+   "parent": "Holocene",
+   "rank": "age",
+   "top_ma": 0.0042
+  },
+  {
+   "base_ma": 0.0117,
+   "id": "gsa-v6.0/greenlandian",
+   "name": "Greenlandian",
+   "origin": "gsa-v6.0",
+   "parent": "Holocene",
+   "rank": "age",
+   "top_ma": 0.0082
+  },
+  {
+   "base_ma": 2.58,
+   "id": "gsa-v6.0/pleistocene",
+   "name": "Pleistocene",
+   "origin": "gsa-v6.0",
+   "parent": "Quaternary",
+   "rank": "epoch",
+   "top_ma": 0.0117
+  },
+  {
+   "base_ma": 0.129,
+   "id": "gsa-v6.0/late-pleistocene",
+   "name": "Late Pleistocene",
+   "origin": "gsa-v6.0",
+   "parent": "Pleistocene",
+   "rank": "age",
+   "top_ma": 0.0117
+  },
+  {
+   "base_ma": 0.774,
+   "id": "gsa-v6.0/chibanian",
+   "name": "Chibanian",
+   "origin": "gsa-v6.0",
+   "parent": "Pleistocene",
+   "rank": "age",
+   "top_ma": 0.129
+  },
+  {
+   "base_ma": 1.8,
+   "id": "gsa-v6.0/calabrian",
+   "name": "Calabrian",
+   "origin": "gsa-v6.0",
+   "parent": "Pleistocene",
+   "rank": "age",
+   "top_ma": 0.774
+  },
+  {
+   "base_ma": 2.58,
+   "id": "gsa-v6.0/gelasian",
+   "name": "Gelasian",
+   "origin": "gsa-v6.0",
+   "parent": "Pleistocene",
+   "rank": "age",
+   "top_ma": 1.8
+  },
+  {
+   "base_ma": 5.333,
+   "id": "gsa-v6.0/pliocene",
+   "name": "Pliocene",
+   "origin": "gsa-v6.0",
+   "parent": "Neogene",
+   "rank": "epoch",
+   "top_ma": 2.58
+  },
+  {
+   "base_ma": 3.6,
+   "id": "gsa-v6.0/piacenzian",
+   "name": "Piacenzian",
+   "origin": "gsa-v6.0",
+   "parent": "Pliocene",
+   "rank": "age",
+   "top_ma": 2.58
+  },
+  {
+   "base_ma": 5.333,
+   "id": "gsa-v6.0/zanclean",
+   "name": "Zanclean",
+   "origin": "gsa-v6.0",
+   "parent": "Pliocene",
+   "rank": "age",
+   "top_ma": 3.6
+  },
+  {
+   "base_ma": 23.03,
+   "id": "gsa-v6.0/miocene",
+   "name": "Miocene",
+   "origin": "gsa-v6.0",
+   "parent": "Neogene",
+   "rank": "epoch",
+   "top_ma": 5.333
+  },
+  {
+   "base_ma": 7.246,
+   "id": "gsa-v6.0/messinian",
+   "name": "Messinian",
+   "origin": "gsa-v6.0",
+   "parent": "Miocene",
+   "rank": "age",
+   "top_ma": 5.333
+  },
+  {
+   "base_ma": 11.63,
+   "id": "gsa-v6.0/tortonian",
+   "name": "Tortonian",
+   "origin": "gsa-v6.0",
+   "parent": "Miocene",
+   "rank": "age",
+   "top_ma": 7.246
+  },
+  {
+   "base_ma": 13.82,
+   "id": "gsa-v6.0/serravallian",
+   "name": "Serravallian",
+   "origin": "gsa-v6.0",
+   "parent": "Miocene",
+   "rank": "age",
+   "top_ma": 11.63
+  },
+  {
+   "base_ma": 15.97,
+   "id": "gsa-v6.0/langhian",
+   "name": "Langhian",
+   "origin": "gsa-v6.0",
+   "parent": "Miocene",
+   "rank": "age",
+   "top_ma": 13.82
+  },
+  {
+   "base_ma": 20.44,
+   "id": "gsa-v6.0/burdigalian",
+   "name": "Burdigalian",
+   "origin": "gsa-v6.0",
+   "parent": "Miocene",
+   "rank": "age",
+   "top_ma": 15.97
+  },
+  {
+   "base_ma": 23.03,
+   "id": "gsa-v6.0/aquitanian",
+   "name": "Aquitanian",
+   "origin": "gsa-v6.0",
+   "parent": "Miocene",
+   "rank": "age",
+   "top_ma": 20.44
+  },
+  {
+   "base_ma": 33.9,
+   "id": "gsa-v6.0/oligocene",
+   "name": "Oligocene",
+   "origin": "gsa-v6.0",
+   "parent": "Paleogene",
+   "rank": "epoch",
+   "top_ma": 23.03
+  },
+  {
+   "base_ma": 27.82,
+   "id": "gsa-v6.0/chattian",
+   "name": "Chattian",
+   "origin": "gsa-v6.0",
+   "parent": "Oligocene",
+   "rank": "age",
+   "top_ma": 23.03
+  },
+  {
+   "base_ma": 33.9,
+   "id": "gsa-v6.0/rupelian",
+   "name": "Rupelian",
+   "origin": "gsa-v6.0",
+   "parent": "Oligocene",
+   "rank": "age",
+   "top_ma": 27.82
+  },
+  {
+   "base_ma": 56,
+   "id": "gsa-v6.0/eocene",
+   "name": "Eocene",
+   "origin": "gsa-v6.0",
+   "parent": "Paleogene",
+   "rank": "epoch",
+   "top_ma": 33.9
+  },
+  {
+   "base_ma": 37.71,
+   "id": "gsa-v6.0/priabonian",
+   "name": "Priabonian",
+   "origin": "gsa-v6.0",
+   "parent": "Eocene",
+   "rank": "age",
+   "top_ma": 33.9
+  },
+  {
+   "base_ma": 41.2,
+   "id": "gsa-v6.0/bartonian",
+   "name": "Bartonian",
+   "origin": "gsa-v6.0",
+   "parent": "Eocene",
+   "rank": "age",
+   "top_ma": 37.71
+  },
+  {
+   "base_ma": 47.8,
+   "id": "gsa-v6.0/lutetian",
+   "name": "Lutetian",
+   "origin": "gsa-v6.0",
+   "parent": "Eocene",
+   "rank": "age",
+   "top_ma": 41.2
+  },
+  {
+   "base_ma": 56,
+   "id": "gsa-v6.0/ypresian",
+   "name": "Ypresian",
+   "origin": "gsa-v6.0",
+   "parent": "Eocene",
+   "rank": "age",
+   "top_ma": 47.8
+  },
+  {
+   "base_ma": 66,
+   "id": "gsa-v6.0/paleocene",
+   "name": "Paleocene",
+   "origin": "gsa-v6.0",
+   "parent": "Paleogene",
+   "rank": "epoch",
+   "top_ma": 56
+  },
+  {
+   "base_ma": 59.2,
+   "id": "gsa-v6.0/thanetian",
+   "name": "Thanetian",
+   "origin": "gsa-v6.0",
+   "parent": "Paleocene",
+   "rank": "age",
+   "top_ma": 56
+  },
+  {
+   "base_ma": 61.6,
+   "id": "gsa-v6.0/selandian",
+   "name": "Selandian",
+   "origin": "gsa-v6.0",
+   "parent": "Paleocene",
+   "rank": "age",
+   "top_ma": 59.2
+  },
+  {
+   "base_ma": 66,
+   "id": "gsa-v6.0/danian",
+   "name": "Danian",
+   "origin": "gsa-v6.0",
+   "parent": "Paleocene",
+   "rank": "age",
+   "top_ma": 61.6
+  },
+  {
+   "base_ma": 100.5,
+   "id": "gsa-v6.0/late-cretaceous",
+   "name": "Late Cretaceous",
+   "origin": "gsa-v6.0",
+   "parent": "Cretaceous",
+   "rank": "epoch",
+   "top_ma": 66
+  },
+  {
+   "base_ma": 72.1,
+   "id": "gsa-v6.0/maastrichtian",
+   "name": "Maastrichtian",
+   "origin": "gsa-v6.0",
+   "parent": "Late Cretaceous",
+   "rank": "age",
+   "top_ma": 66
+  },
+  {
+   "base_ma": 83.6,
+   "id": "gsa-v6.0/campanian",
+   "name": "Campanian",
+   "origin": "gsa-v6.0",
+   "parent": "Late Cretaceous",
+   "rank": "age",
+   "top_ma": 72.1
+  },
+  {
+   "base_ma": 86.3,
+   "id": "gsa-v6.0/santonian",
+   "name": "Santonian",
+   "origin": "gsa-v6.0",
+   "parent": "Late Cretaceous",
+   "rank": "age",
+   "top_ma": 83.6
+  },
+  {
+   "base_ma": 89.8,
+   "id": "gsa-v6.0/coniacian",
+   "name": "Coniacian",
+   "origin": "gsa-v6.0",
+   "parent": "Late Cretaceous",
+   "rank": "age",
+   "top_ma": 86.3
+  },
+  {
+   "base_ma": 93.9,
+   "id": "gsa-v6.0/turonian",
+   "name": "Turonian",
+   "origin": "gsa-v6.0",
+   "parent": "Late Cretaceous",
+   "rank": "age",
+   "top_ma": 89.8
+  },
+  {
+   "base_ma": 100.5,
+   "id": "gsa-v6.0/cenomanian",
+   "name": "Cenomanian",
+   "origin": "gsa-v6.0",
+   "parent": "Late Cretaceous",
+   "rank": "age",
+   "top_ma": 93.9
+  },
+  {
+   "base_ma": 145,
+   "id": "gsa-v6.0/early-cretaceous",
+   "name": "Early Cretaceous",
+   "origin": "gsa-v6.0",
+   "parent": "Cretaceous",
+   "rank": "epoch",
+   "top_ma": 100.5
+  },
+  {
+   "base_ma": 113,
+   "id": "gsa-v6.0/albian",
+   "name": "Albian",
+   "origin": "gsa-v6.0",
+   "parent": "Early Cretaceous",
+   "rank": "age",
+   "top_ma": 100.5
+  },
+  {
+   "base_ma": 125,
+   "id": "gsa-v6.0/aptian",
+   "name": "Aptian",
+   "origin": "gsa-v6.0",
+   "parent": "Early Cretaceous",
+   "rank": "age",
+   "top_ma": 113
+  },
+  {
+   "base_ma": 129.4,
+   "id": "gsa-v6.0/barremian",
+   "name": "Barremian",
+   "origin": "gsa-v6.0",
+   "parent": "Early Cretaceous",
+   "rank": "age",
+   "top_ma": 125
+  },
+  {
+   "base_ma": 132.6,
+   "id": "gsa-v6.0/hauterivian",
+   "name": "Hauterivian",
+   "origin": "gsa-v6.0",
+   "parent": "Early Cretaceous",
+   "rank": "age",
+   "top_ma": 129.4
+  },
+  {
+   "base_ma": 139.8,
+   "id": "gsa-v6.0/valanginian",
+   "name": "Valanginian",
+   "origin": "gsa-v6.0",
+   "parent": "Early Cretaceous",
+   "rank": "age",
+   "top_ma": 132.6
+  },
+  {
+   "base_ma": 145,
+   "id": "gsa-v6.0/berriasian",
+   "name": "Berriasian",
+   "origin": "gsa-v6.0",
+   "parent": "Early Cretaceous",
+   "rank": "age",
+   "top_ma": 139.8
+  },
+  {
+   "base_ma": 163.5,
+   "id": "gsa-v6.0/late-jurassic",
+   "name": "Late Jurassic",
+   "origin": "gsa-v6.0",
+   "parent": "Jurassic",
+   "rank": "epoch",
+   "top_ma": 145
+  },
+  {
+   "base_ma": 152.1,
+   "id": "gsa-v6.0/tithonian",
+   "name": "Tithonian",
+   "origin": "gsa-v6.0",
+   "parent": "Late Jurassic",
+   "rank": "age",
+   "top_ma": 145
+  },
+  {
+   "base_ma": 157.3,
+   "id": "gsa-v6.0/kimmeridgian",
+   "name": "Kimmeridgian",
+   "origin": "gsa-v6.0",
+   "parent": "Late Jurassic",
+   "rank": "age",
+   "top_ma": 152.1
+  },
+  {
+   "base_ma": 163.5,
+   "id": "gsa-v6.0/oxfordian",
+   "name": "Oxfordian",
+   "origin": "gsa-v6.0",
+   "parent": "Late Jurassic",
+   "rank": "age",
+   "top_ma": 157.3
+  },
+  {
+   "base_ma": 174.1,
+   "id": "gsa-v6.0/middle-jurassic",
+   "name": "Middle Jurassic",
+   "origin": "gsa-v6.0",
+   "parent": "Jurassic",
+   "rank": "epoch",
+   "top_ma": 163.5
+  },
+  {
+   "base_ma": 166.1,
+   "id": "gsa-v6.0/callovian",
+   "name": "Callovian",
+   "origin": "gsa-v6.0",
+   "parent": "Middle Jurassic",
+   "rank": "age",
+   "top_ma": 163.5
+  },
+  {
+   "base_ma": 168.3,
+   "id": "gsa-v6.0/bathonian",
+   "name": "Bathonian",
+   "origin": "gsa-v6.0",
+   "parent": "Middle Jurassic",
+   "rank": "age",
+   "top_ma": 166.1
+  },
+  {
+   "base_ma": 170.3,
+   "id": "gsa-v6.0/bajocian",
+   "name": "Bajocian",
+   "origin": "gsa-v6.0",
+   "parent": "Middle Jurassic",
+   "rank": "age",
+   "top_ma": 168.3
+  },
+  {
+   "base_ma": 174.1,
+   "id": "gsa-v6.0/aalenian",
+   "name": "Aalenian",
+   "origin": "gsa-v6.0",
+   "parent": "Middle Jurassic",
+   "rank": "age",
+   "top_ma": 170.3
+  },
+  {
+   "base_ma": 201.3,
+   "id": "gsa-v6.0/early-jurassic",
+   "name": "Early Jurassic",
+   "origin": "gsa-v6.0",
+   "parent": "Jurassic",
+   "rank": "epoch",
+   "top_ma": 174.1
+  },
+  {
+   "base_ma": 182.7,
+   "id": "gsa-v6.0/toarcian",
+   "name": "Toarcian",
+   "origin": "gsa-v6.0",
+   "parent": "Early Jurassic",
+   "rank": "age",
+   "top_ma": 174.1
+  },
+  {
+   "base_ma": 190.8,
+   "id": "gsa-v6.0/pliensbachian",
+   "name": "Pliensbachian",
+   "origin": "gsa-v6.0",
+   "parent": "Early Jurassic",
+   "rank": "age",
+   "top_ma": 182.7
+  },
+  {
+   "base_ma": 199.3,
+   "id": "gsa-v6.0/sinemurian",
+   "name": "Sinemurian",
+   "origin": "gsa-v6.0",
+   "parent": "Early Jurassic",
+   "rank": "age",
+   "top_ma": 190.8
+  },
+  {
+   "base_ma": 201.3,
+   "id": "gsa-v6.0/hettangian",
+   "name": "Hettangian",
+   "origin": "gsa-v6.0",
+   "parent": "Early Jurassic",
+   "rank": "age",
+   "top_ma": 199.3
+  },
+  {
+   "base_ma": 237,
+   "id": "gsa-v6.0/late-triassic",
+   "name": "Late Triassic",
+   "origin": "gsa-v6.0",
+   "parent": "Triassic",
+   "rank": "epoch",
+   "top_ma": 201.3
+  },
+  {
+   "base_ma": 208.5,
+   "id": "gsa-v6.0/rhaetian",
+   "name": "Rhaetian",
+   "origin": "gsa-v6.0",
+   "parent": "Late Triassic",
+   "rank": "age",
+   "top_ma": 201.3
+  },
+  {
+   "base_ma": 227,
+   "id": "gsa-v6.0/norian",
+   "name": "Norian",
+   "origin": "gsa-v6.0",
+   "parent": "Late Triassic",
+   "rank": "age",
+   "top_ma": 208.5
+  },
+  {
+   "base_ma": 237,
+   "id": "gsa-v6.0/carnian",
+   "name": "Carnian",
+   "origin": "gsa-v6.0",
+   "parent": "Late Triassic",
+   "rank": "age",
+   "top_ma": 227
+  },
+  {
+   "base_ma": 247.2,
+   "id": "gsa-v6.0/middle-triassic",
+   "name": "Middle Triassic",
+   "origin": "gsa-v6.0",
+   "parent": "Triassic",
+   "rank": "epoch",
+   "top_ma": 237
+  },
+  {
+   "base_ma": 242,
+   "id": "gsa-v6.0/ladinian",
+   "name": "Ladinian",
+   "origin": "gsa-v6.0",
+   "parent": "Middle Triassic",
+   "rank": "age",
+   "top_ma": 237
+  },
+  {
+   "base_ma": 247.2,
+   "id": "gsa-v6.0/anisian",
+   "name": "Anisian",
+   "origin": "gsa-v6.0",
+   "parent": "Middle Triassic",
+   "rank": "age",
+   "top_ma": 242
+  },
+  {
+   "base_ma": 251.9,
+   "id": "gsa-v6.0/early-triassic",
+   "name": "Early Triassic",
+   "origin": "gsa-v6.0",
+   "parent": "Triassic",
+   "rank": "epoch",
+   "top_ma": 247.2
+  },
+  {
+   "base_ma": 251.2,
+   "id": "gsa-v6.0/olenekian",
+   "name": "Olenekian",
+   "origin": "gsa-v6.0",
+   "parent": "Early Triassic",
+   "rank": "age",
+   "top_ma": 247.2
+  },
+  {
+   "base_ma": 251.9,
+   "id": "gsa-v6.0/induan",
+   "name": "Induan",
+   "origin": "gsa-v6.0",
+   "parent": "Early Triassic",
+   "rank": "age",
+   "top_ma": 251.2
+  },
+  {
+   "base_ma": 259.51,
+   "id": "gsa-v6.0/lopingian",
+   "name": "Lopingian",
+   "origin": "gsa-v6.0",
+   "parent": "Permian",
+   "rank": "epoch",
+   "top_ma": 251.9
+  },
+  {
+   "base_ma": 254.14,
+   "id": "gsa-v6.0/changhsingian",
+   "name": "Changhsingian",
+   "origin": "gsa-v6.0",
+   "parent": "Lopingian",
+   "rank": "age",
+   "top_ma": 251.9
+  },
+  {
+   "base_ma": 259.51,
+   "id": "gsa-v6.0/wuchiapingian",
+   "name": "Wuchiapingian",
+   "origin": "gsa-v6.0",
+   "parent": "Lopingian",
+   "rank": "age",
+   "top_ma": 254.14
+  },
+  {
+   "base_ma": 273.01,
+   "id": "gsa-v6.0/guadalupian",
+   "name": "Guadalupian",
+   "origin": "gsa-v6.0",
+   "parent": "Permian",
+   "rank": "epoch",
+   "top_ma": 259.51
+  },
+  {
+   "base_ma": 264.28,
+   "id": "gsa-v6.0/capitanian",
+   "name": "Capitanian",
+   "origin": "gsa-v6.0",
+   "parent": "Guadalupian",
+   "rank": "age",
+   "top_ma": 259.51
+  },
+  {
+   "base_ma": 266.9,
+   "id": "gsa-v6.0/wordian",
+   "name": "Wordian",
+   "origin": "gsa-v6.0",
+   "parent": "Guadalupian",
+   "rank": "age",
+   "top_ma": 264.28
+  },
+  {
+   "base_ma": 273.01,
+   "id": "gsa-v6.0/roadian",
+   "name": "Roadian",
+   "origin": "gsa-v6.0",
+   "parent": "Guadalupian",
+   "rank": "age",
+   "top_ma": 266.9
+  },
+  {
+   "base_ma": 298.9,
+   "id": "gsa-v6.0/cisuralian",
+   "name": "Cisuralian",
+   "origin": "gsa-v6.0",
+   "parent": "Permian",
+   "rank": "epoch",
+   "top_ma": 273.01
+  },
+  {
+   "base_ma": 283.5,
+   "id": "gsa-v6.0/kungurian",
+   "name": "Kungurian",
+   "origin": "gsa-v6.0",
+   "parent": "Cisuralian",
+   "rank": "age",
+   "top_ma": 273.01
+  },
+  {
+   "base_ma": 290.1,
+   "id": "gsa-v6.0/artinskian",
+   "name": "Artinskian",
+   "origin": "gsa-v6.0",
+   "parent": "Cisuralian",
+   "rank": "age",
+   "top_ma": 283.5
+  },
+  {
+   "base_ma": 293.52,
+   "id": "gsa-v6.0/sakmarian",
+   "name": "Sakmarian",
+   "origin": "gsa-v6.0",
+   "parent": "Cisuralian",
+   "rank": "age",
+   "top_ma": 290.1
+  },
+  {
+   "base_ma": 298.9,
+   "id": "gsa-v6.0/asselian",
+   "name": "Asselian",
+   "origin": "gsa-v6.0",
+   "parent": "Cisuralian",
+   "rank": "age",
+   "top_ma": 293.52
+  },
+  {
+   "base_ma": 307,
+   "id": "gsa-v6.0/late-pennsylvanian",
+   "name": "Late Pennsylvanian",
+   "origin": "gsa-v6.0",
+   "parent": "Pennsylvanian",
+   "rank": "epoch",
+   "top_ma": 298.9
+  },
+  {
+   "base_ma": 303.7,
+   "id": "gsa-v6.0/gzhelian",
+   "name": "Gzhelian",
+   "origin": "gsa-v6.0",
+   "parent": "Late Pennsylvanian",
+   "rank": "age",
+   "top_ma": 298.9
+  },
+  {
+   "base_ma": 307,
+   "id": "gsa-v6.0/kasimovian",
+   "name": "Kasimovian",
+   "origin": "gsa-v6.0",
+   "parent": "Late Pennsylvanian",
+   "rank": "age",
+   "top_ma": 303.7
+  },
+  {
+   "base_ma": 315.2,
+   "id": "gsa-v6.0/middle-pennsylvanian",
+   "name": "Middle Pennsylvanian",
+   "origin": "gsa-v6.0",
+   "parent": "Pennsylvanian",
+   "rank": "epoch",
+   "top_ma": 307
+  },
+  {
+   "base_ma": 315.2,
+   "id": "gsa-v6.0/moscovian",
+   "name": "Moscovian",
+   "origin": "gsa-v6.0",
+   "parent": "Middle Pennsylvanian",
+   "rank": "age",
+   "top_ma": 307
+  },
+  {
+   "base_ma": 323.2,
+   "id": "gsa-v6.0/early-pennsylvanian",
+   "name": "Early Pennsylvanian",
+   "origin": "gsa-v6.0",
+   "parent": "Pennsylvanian",
+   "rank": "epoch",
+   "top_ma": 315.2
+  },
+  {
+   "base_ma": 323.2,
+   "id": "gsa-v6.0/bashkirian",
+   "name": "Bashkirian",
+   "origin": "gsa-v6.0",
+   "parent": "Early Pennsylvanian",
+   "rank": "age",
+   "top_ma": 315.2
+  },
+  {
+   "base_ma": 330.9,
+   "id": "gsa-v6.0/late-mississippian",
+   "name": "Late Mississippian",
+   "origin": "gsa-v6.0",
+   "parent": "Mississippian",
+   "rank": "epoch",
+   "top_ma": 323.2
+  },
+  {
+   "base_ma": 330.9,
+   "id": "gsa-v6.0/serpukhovian",
+   "name": "Serpukhovian",
+   "origin": "gsa-v6.0",
+   "parent": "Late Mississippian",
+   "rank": "age",
+   "top_ma": 323.2
+  },
+  {
+   "base_ma": 346.7,
+   "id": "gsa-v6.0/middle-mississippian",
+   "name": "Middle Mississippian",
+   "origin": "gsa-v6.0",
+   "parent": "Mississippian",
+   "rank": "epoch",
+   "top_ma": 330.9
+  },
+  {
+   "base_ma": 346.7,
+   "id": "gsa-v6.0/visean",
+   "name": "Visean",
+   "origin": "gsa-v6.0",
+   "parent": "Middle Mississippian",
+   "rank": "age",
+   "top_ma": 330.9
+  },
+  {
+   "base_ma": 358.9,
+   "id": "gsa-v6.0/early-mississippian",
+   "name": "Early Mississippian",
+   "origin": "gsa-v6.0",
+   "parent": "Mississippian",
+   "rank": "epoch",
+   "top_ma": 346.7
+  },
+  {
+   "base_ma": 358.9,
+   "id": "gsa-v6.0/tournaisian",
+   "name": "Tournaisian",
+   "origin": "gsa-v6.0",
+   "parent": "Early Mississippian",
+   "rank": "age",
+   "top_ma": 346.7
+  },
+  {
+   "base_ma": 382.7,
+   "id": "gsa-v6.0/late-devonian",
+   "name": "Late Devonian",
+   "origin": "gsa-v6.0",
+   "parent": "Devonian",
+   "rank": "epoch",
+   "top_ma": 358.9
+  },
+  {
+   "base_ma": 372.2,
+   "id": "gsa-v6.0/famennian",
+   "name": "Famennian",
+   "origin": "gsa-v6.0",
+   "parent": "Late Devonian",
+   "rank": "age",
+   "top_ma": 358.9
+  },
+  {
+   "base_ma": 382.7,
+   "id": "gsa-v6.0/frasnian",
+   "name": "Frasnian",
+   "origin": "gsa-v6.0",
+   "parent": "Late Devonian",
+   "rank": "age",
+   "top_ma": 372.2
+  },
+  {
+   "base_ma": 393.3,
+   "id": "gsa-v6.0/middle-devonian",
+   "name": "Middle Devonian",
+   "origin": "gsa-v6.0",
+   "parent": "Devonian",
+   "rank": "epoch",
+   "top_ma": 382.7
+  },
+  {
+   "base_ma": 387.7,
+   "id": "gsa-v6.0/givetian",
+   "name": "Givetian",
+   "origin": "gsa-v6.0",
+   "parent": "Middle Devonian",
+   "rank": "age",
+   "top_ma": 382.7
+  },
+  {
+   "base_ma": 393.3,
+   "id": "gsa-v6.0/eifelian",
+   "name": "Eifelian",
+   "origin": "gsa-v6.0",
+   "parent": "Middle Devonian",
+   "rank": "age",
+   "top_ma": 387.7
+  },
+  {
+   "base_ma": 419.2,
+   "id": "gsa-v6.0/early-devonian",
+   "name": "Early Devonian",
+   "origin": "gsa-v6.0",
+   "parent": "Devonian",
+   "rank": "epoch",
+   "top_ma": 393.3
+  },
+  {
+   "base_ma": 407.6,
+   "id": "gsa-v6.0/emsian",
+   "name": "Emsian",
+   "origin": "gsa-v6.0",
+   "parent": "Early Devonian",
+   "rank": "age",
+   "top_ma": 393.3
+  },
+  {
+   "base_ma": 410.8,
+   "id": "gsa-v6.0/pragian",
+   "name": "Pragian",
+   "origin": "gsa-v6.0",
+   "parent": "Early Devonian",
+   "rank": "age",
+   "top_ma": 407.6
+  },
+  {
+   "base_ma": 419.2,
+   "id": "gsa-v6.0/lochkovian",
+   "name": "Lochkovian",
+   "origin": "gsa-v6.0",
+   "parent": "Early Devonian",
+   "rank": "age",
+   "top_ma": 410.8
+  },
+  {
+   "base_ma": 427.4,
+   "id": "gsa-v6.0/ludlow",
+   "name": "Ludlow",
+   "origin": "gsa-v6.0",
+   "parent": "Silurian",
+   "rank": "epoch",
+   "top_ma": 423
+  },
+  {
+   "base_ma": 425.6,
+   "id": "gsa-v6.0/ludfordian",
+   "name": "Ludfordian",
+   "origin": "gsa-v6.0",
+   "parent": "Ludlow",
+   "rank": "age",
+   "top_ma": 423
+  },
+  {
+   "base_ma": 427.4,
+   "id": "gsa-v6.0/gorstian",
+   "name": "Gorstian",
+   "origin": "gsa-v6.0",
+   "parent": "Ludlow",
+   "rank": "age",
+   "top_ma": 425.6
+  },
+  {
+   "base_ma": 433.4,
+   "id": "gsa-v6.0/wenlock",
+   "name": "Wenlock",
+   "origin": "gsa-v6.0",
+   "parent": "Silurian",
+   "rank": "epoch",
+   "top_ma": 427.4
+  },
+  {
+   "base_ma": 430.5,
+   "id": "gsa-v6.0/homerian",
+   "name": "Homerian",
+   "origin": "gsa-v6.0",
+   "parent": "Wenlock",
+   "rank": "age",
+   "top_ma": 427.4
+  },
+  {
+   "base_ma": 433.4,
+   "id": "gsa-v6.0/sheinwoodian",
+   "name": "Sheinwoodian",
+   "origin": "gsa-v6.0",
+   "parent": "Wenlock",
+   "rank": "age",
+   "top_ma": 430.5
+  },
+  {
+   "base_ma": 443.8,
+   "id": "gsa-v6.0/llandovery",
+   "name": "Llandovery",
+   "origin": "gsa-v6.0",
+   "parent": "Silurian",
+   "rank": "epoch",
+   "top_ma": 433.4
+  },
+  {
+   "base_ma": 438.5,
+   "id": "gsa-v6.0/telychian",
+   "name": "Telychian",
+   "origin": "gsa-v6.0",
+   "parent": "Llandovery",
+   "rank": "age",
+   "top_ma": 433.4
+  },
+  {
+   "base_ma": 440.8,
+   "id": "gsa-v6.0/aeronian",
+   "name": "Aeronian",
+   "origin": "gsa-v6.0",
+   "parent": "Llandovery",
+   "rank": "age",
+   "top_ma": 438.5
+  },
+  {
+   "base_ma": 443.8,
+   "id": "gsa-v6.0/rhuddanian",
+   "name": "Rhuddanian",
+   "origin": "gsa-v6.0",
+   "parent": "Llandovery",
+   "rank": "age",
+   "top_ma": 440.8
+  },
+  {
+   "base_ma": 458.4,
+   "id": "gsa-v6.0/late-ordovician",
+   "name": "Late Ordovician",
+   "origin": "gsa-v6.0",
+   "parent": "Ordovician",
+   "rank": "epoch",
+   "top_ma": 443.8
+  },
+  {
+   "base_ma": 445.2,
+   "id": "gsa-v6.0/hirnantian",
+   "name": "Hirnantian",
+   "origin": "gsa-v6.0",
+   "parent": "Late Ordovician",
+   "rank": "age",
+   "top_ma": 443.8
+  },
+  {
+   "base_ma": 453,
+   "id": "gsa-v6.0/katian",
+   "name": "Katian",
+   "origin": "gsa-v6.0",
+   "parent": "Late Ordovician",
+   "rank": "age",
+   "top_ma": 445.2
+  },
+  {
+   "base_ma": 458.4,
+   "id": "gsa-v6.0/sandbian",
+   "name": "Sandbian",
+   "origin": "gsa-v6.0",
+   "parent": "Late Ordovician",
+   "rank": "age",
+   "top_ma": 453
+  },
+  {
+   "base_ma": 470,
+   "id": "gsa-v6.0/middle-ordovician",
+   "name": "Middle Ordovician",
+   "origin": "gsa-v6.0",
+   "parent": "Ordovician",
+   "rank": "epoch",
+   "top_ma": 458.4
+  },
+  {
+   "base_ma": 467.3,
+   "id": "gsa-v6.0/darriwilian",
+   "name": "Darriwilian",
+   "origin": "gsa-v6.0",
+   "parent": "Middle Ordovician",
+   "rank": "age",
+   "top_ma": 458.4
+  },
+  {
+   "base_ma": 470,
+   "id": "gsa-v6.0/dapingian",
+   "name": "Dapingian",
+   "origin": "gsa-v6.0",
+   "parent": "Middle Ordovician",
+   "rank": "age",
+   "top_ma": 467.3
+  },
+  {
+   "base_ma": 485.4,
+   "id": "gsa-v6.0/early-ordovician",
+   "name": "Early Ordovician",
+   "origin": "gsa-v6.0",
+   "parent": "Ordovician",
+   "rank": "epoch",
+   "top_ma": 470
+  },
+  {
+   "base_ma": 477.7,
+   "id": "gsa-v6.0/floian",
+   "name": "Floian",
+   "origin": "gsa-v6.0",
+   "parent": "Early Ordovician",
+   "rank": "age",
+   "top_ma": 470
+  },
+  {
+   "base_ma": 485.4,
+   "id": "gsa-v6.0/tremadocian",
+   "name": "Tremadocian",
+   "origin": "gsa-v6.0",
+   "parent": "Early Ordovician",
+   "rank": "age",
+   "top_ma": 477.7
+  },
+  {
+   "base_ma": 497,
+   "id": "gsa-v6.0/furongian",
+   "name": "Furongian",
+   "origin": "gsa-v6.0",
+   "parent": "Cambrian",
+   "rank": "epoch",
+   "top_ma": 485.4
+  },
+  {
+   "base_ma": 489.5,
+   "id": "gsa-v6.0/age-10",
+   "name": "Age 10",
+   "origin": "gsa-v6.0",
+   "parent": "Furongian",
+   "rank": "age",
+   "top_ma": 485.4
+  },
+  {
+   "base_ma": 494,
+   "id": "gsa-v6.0/jiangshanian",
+   "name": "Jiangshanian",
+   "origin": "gsa-v6.0",
+   "parent": "Furongian",
+   "rank": "age",
+   "top_ma": 489.5
+  },
+  {
+   "base_ma": 497,
+   "id": "gsa-v6.0/paibian",
+   "name": "Paibian",
+   "origin": "gsa-v6.0",
+   "parent": "Furongian",
+   "rank": "age",
+   "top_ma": 494
+  },
+  {
+   "base_ma": 509,
+   "id": "gsa-v6.0/miaolingian",
+   "name": "Miaolingian",
+   "origin": "gsa-v6.0",
+   "parent": "Cambrian",
+   "rank": "epoch",
+   "top_ma": 497
+  },
+  {
+   "base_ma": 500.5,
+   "id": "gsa-v6.0/guzhangian",
+   "name": "Guzhangian",
+   "origin": "gsa-v6.0",
+   "parent": "Miaolingian",
+   "rank": "age",
+   "top_ma": 497
+  },
+  {
+   "base_ma": 504.5,
+   "id": "gsa-v6.0/drumian",
+   "name": "Drumian",
+   "origin": "gsa-v6.0",
+   "parent": "Miaolingian",
+   "rank": "age",
+   "top_ma": 500.5
+  },
+  {
+   "base_ma": 509,
+   "id": "gsa-v6.0/wuliuan",
+   "name": "Wuliuan",
+   "origin": "gsa-v6.0",
+   "parent": "Miaolingian",
+   "rank": "age",
+   "top_ma": 504.5
+  },
+  {
+   "base_ma": 521,
+   "id": "gsa-v6.0/epoch-2",
+   "name": "Epoch 2",
+   "origin": "gsa-v6.0",
+   "parent": "Cambrian",
+   "rank": "epoch",
+   "top_ma": 509
+  },
+  {
+   "base_ma": 514,
+   "id": "gsa-v6.0/age-4",
+   "name": "Age 4",
+   "origin": "gsa-v6.0",
+   "parent": "Epoch 2",
+   "rank": "age",
+   "top_ma": 509
+  },
+  {
+   "base_ma": 521,
+   "id": "gsa-v6.0/age-3",
+   "name": "Age 3",
+   "origin": "gsa-v6.0",
+   "parent": "Epoch 2",
+   "rank": "age",
+   "top_ma": 514
+  },
+  {
+   "base_ma": 541,
+   "id": "gsa-v6.0/terreneuvian",
+   "name": "Terreneuvian",
+   "origin": "gsa-v6.0",
+   "parent": "Cambrian",
+   "rank": "epoch",
+   "top_ma": 521
+  },
+  {
+   "base_ma": 529,
+   "id": "gsa-v6.0/age-2",
+   "name": "Age 2",
+   "origin": "gsa-v6.0",
+   "parent": "Terreneuvian",
+   "rank": "age",
+   "top_ma": 521
+  },
+  {
+   "base_ma": 541,
+   "id": "gsa-v6.0/fortunian",
+   "name": "Fortunian",
+   "origin": "gsa-v6.0",
+   "parent": "Terreneuvian",
+   "rank": "age",
+   "top_ma": 529
+  },
+  {
+   "base_ma": 423,
+   "id": "gsa-v6.0/pridoli",
+   "name": "Pridoli",
+   "origin": "gsa-v6.0",
+   "parent": "Silurian",
+   "rank": "epoch",
+   "top_ma": 419.2
+  },
+  {
+   "base_ma": 2500,
+   "id": "gsa-v6.0/proterozoic",
+   "name": "Proterozoic",
+   "origin": "gsa-v6.0",
+   "parent": null,
+   "rank": "eon",
+   "top_ma": 541
+  },
+  {
+   "base_ma": 4000,
+   "id": "gsa-v6.0/archean",
+   "name": "Archean",
+   "origin": "gsa-v6.0",
+   "parent": null,
+   "rank": "eon",
+   "top_ma": 2500
+  },
+  {
+   "base_ma": 1000,
+   "id": "gsa-v6.0/neoproterozoic",
+   "name": "Neoproterozoic",
+   "origin": "gsa-v6.0",
+   "parent": "Proterozoic",
+   "rank": "era",
+   "top_ma": 541
+  },
+  {
+   "base_ma": 1600,
+   "id": "gsa-v6.0/mesoproterozoic",
+   "name": "Mesoproterozoic",
+   "origin": "gsa-v6.0",
+   "parent": "Proterozoic",
+   "rank": "era",
+   "top_ma": 1000
+  },
+  {
+   "base_ma": 2500,
+   "id": "gsa-v6.0/paleoproterozoic",
+   "name": "Paleoproterozoic",
+   "origin": "gsa-v6.0",
+   "parent": "Proterozoic",
+   "rank": "era",
+   "top_ma": 1600
+  },
+  {
+   "base_ma": 2800,
+   "id": "gsa-v6.0/neoarchean",
+   "name": "Neoarchean",
+   "origin": "gsa-v6.0",
+   "parent": "Archean",
+   "rank": "era",
+   "top_ma": 2500
+  },
+  {
+   "base_ma": 3200,
+   "id": "gsa-v6.0/mesoarchean",
+   "name": "Mesoarchean",
+   "origin": "gsa-v6.0",
+   "parent": "Archean",
+   "rank": "era",
+   "top_ma": 2800
+  },
+  {
+   "base_ma": 3600,
+   "id": "gsa-v6.0/paleoarchean",
+   "name": "Paleoarchean",
+   "origin": "gsa-v6.0",
+   "parent": "Archean",
+   "rank": "era",
+   "top_ma": 3200
+  },
+  {
+   "base_ma": 4000,
+   "id": "gsa-v6.0/eoarchean",
+   "name": "Eoarchean",
+   "origin": "gsa-v6.0",
+   "parent": "Archean",
+   "rank": "era",
+   "top_ma": 3600
+  },
+  {
+   "base_ma": 635,
+   "id": "gsa-v6.0/ediacaran",
+   "name": "Ediacaran",
+   "origin": "gsa-v6.0",
+   "parent": "Neoproterozoic",
+   "rank": "period",
+   "top_ma": 541
+  },
+  {
+   "base_ma": 720,
+   "id": "gsa-v6.0/cryogenian",
+   "name": "Cryogenian",
+   "origin": "gsa-v6.0",
+   "parent": "Neoproterozoic",
+   "rank": "period",
+   "top_ma": 635
+  },
+  {
+   "base_ma": 1000,
+   "id": "gsa-v6.0/tonian",
+   "name": "Tonian",
+   "origin": "gsa-v6.0",
+   "parent": "Neoproterozoic",
+   "rank": "period",
+   "top_ma": 720
+  },
+  {
+   "base_ma": 1200,
+   "id": "gsa-v6.0/stenian",
+   "name": "Stenian",
+   "origin": "gsa-v6.0",
+   "parent": "Mesoproterozoic",
+   "rank": "period",
+   "top_ma": 1000
+  },
+  {
+   "base_ma": 1400,
+   "id": "gsa-v6.0/ectasian",
+   "name": "Ectasian",
+   "origin": "gsa-v6.0",
+   "parent": "Mesoproterozoic",
+   "rank": "period",
+   "top_ma": 1200
+  },
+  {
+   "base_ma": 1600,
+   "id": "gsa-v6.0/calymmian",
+   "name": "Calymmian",
+   "origin": "gsa-v6.0",
+   "parent": "Mesoproterozoic",
+   "rank": "period",
+   "top_ma": 1400
+  },
+  {
+   "base_ma": 1800,
+   "id": "gsa-v6.0/statherian",
+   "name": "Statherian",
+   "origin": "gsa-v6.0",
+   "parent": "Paleoproterozoic",
+   "rank": "period",
+   "top_ma": 1600
+  },
+  {
+   "base_ma": 2050,
+   "id": "gsa-v6.0/orosirian",
+   "name": "Orosirian",
+   "origin": "gsa-v6.0",
+   "parent": "Paleoproterozoic",
+   "rank": "period",
+   "top_ma": 1800
+  },
+  {
+   "base_ma": 2300,
+   "id": "gsa-v6.0/rhyacian",
+   "name": "Rhyacian",
+   "origin": "gsa-v6.0",
+   "parent": "Paleoproterozoic",
+   "rank": "period",
+   "top_ma": 2050
+  },
+  {
+   "base_ma": 2500,
+   "id": "gsa-v6.0/siderian",
+   "name": "Siderian",
+   "origin": "gsa-v6.0",
+   "parent": "Paleoproterozoic",
+   "rank": "period",
+   "top_ma": 2300
+  },
+  {
+   "base_ma": 175.6,
+   "id": "geowhen-2005/aalenian",
+   "name": "Aalenian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 171.6
+  },
+  {
+   "base_ma": 471.8,
+   "id": "geowhen-2005/abereiddian",
+   "name": "Abereiddian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 464.0
+  },
+  {
+   "base_ma": 513.0,
+   "id": "geowhen-2005/acadian",
+   "name": "Acadian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 501.0
+  },
+  {
+   "base_ma": 454.0,
+   "id": "geowhen-2005/actonian",
+   "name": "Actonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 453.0
+  },
+  {
+   "base_ma": 1300.0,
+   "id": "geowhen-2005/adelaidean",
+   "name": "Adelaidean",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 542.0
+  },
+  {
+   "base_ma": 245.0,
+   "id": "geowhen-2005/aegean",
+   "name": "Aegean",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 243.0
+  },
+  {
+   "base_ma": 439.0,
+   "id": "geowhen-2005/aeronian",
+   "name": "Aeronian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 436.0
+  },
+  {
+   "base_ma": 493.0,
+   "id": "geowhen-2005/aksayan",
+   "name": "Aksayan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 491.5
+  },
+  {
+   "base_ma": 284.4,
+   "id": "geowhen-2005/aktastinian",
+   "name": "Aktastinian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 275.6
+  },
+  {
+   "base_ma": 216.0,
+   "id": "geowhen-2005/alaunian",
+   "name": "Alaunian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 211.0
+  },
+  {
+   "base_ma": 513.0,
+   "id": "geowhen-2005/albertan",
+   "name": "Albertan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 501.0
+  },
+  {
+   "base_ma": 112.0,
+   "id": "geowhen-2005/albian",
+   "name": "Albian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 99.6
+  },
+  {
+   "base_ma": 36.0,
+   "id": "geowhen-2005/aldingian",
+   "name": "Aldingian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 33.0
+  },
+  {
+   "base_ma": 443.7,
+   "id": "geowhen-2005/alexandrian",
+   "name": "Alexandrian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 436.0
+  },
+  {
+   "base_ma": 324.5,
+   "id": "geowhen-2005/alportian",
+   "name": "Alportian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 318.1
+  },
+  {
+   "base_ma": 17.5,
+   "id": "geowhen-2005/altonian",
+   "name": "Altonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 16.5
+  },
+  {
+   "base_ma": 513.0,
+   "id": "geowhen-2005/amgan",
+   "name": "Amgan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 502.0
+  },
+  {
+   "base_ma": 2225.0,
+   "id": "geowhen-2005/animikean",
+   "name": "Animikean",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 1400.0
+  },
+  {
+   "base_ma": 245.0,
+   "id": "geowhen-2005/anisian",
+   "name": "Anisian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 237.0
+  },
+  {
+   "base_ma": 2500.0,
+   "id": "geowhen-2005/aphebian",
+   "name": "Aphebian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 1600.0
+  },
+  {
+   "base_ma": 125.0,
+   "id": "geowhen-2005/aptian",
+   "name": "Aptian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 112.0
+  },
+  {
+   "base_ma": 23.03,
+   "id": "geowhen-2005/aquitanian",
+   "name": "Aquitanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 20.43
+  },
+  {
+   "base_ma": 199.6,
+   "id": "geowhen-2005/aratauran",
+   "name": "Aratauran",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 188.0
+  },
+  {
+   "base_ma": 3800.0,
+   "id": "geowhen-2005/archean",
+   "name": "Archean",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 2500.0
+  },
+  {
+   "base_ma": 3800.0,
+   "id": "geowhen-2005/archeozoic",
+   "name": "Archeozoic",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 2500.0
+  },
+  {
+   "base_ma": 478.6,
+   "id": "geowhen-2005/arenig",
+   "name": "Arenig",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 471.8
+  },
+  {
+   "base_ma": 478.6,
+   "id": "geowhen-2005/arenigian",
+   "name": "Arenigian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 471.8
+  },
+  {
+   "base_ma": 30.5,
+   "id": "geowhen-2005/arikareean",
+   "name": "Arikareean",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 19.0
+  },
+  {
+   "base_ma": 136.4,
+   "id": "geowhen-2005/aritan",
+   "name": "Aritan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 125.0
+  },
+  {
+   "base_ma": 326.0,
+   "id": "geowhen-2005/arnsbergian",
+   "name": "Arnsbergian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 325.0
+  },
+  {
+   "base_ma": 95.0,
+   "id": "geowhen-2005/arowhanan",
+   "name": "Arowhanan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 93.0
+  },
+  {
+   "base_ma": 284.4,
+   "id": "geowhen-2005/artinskian",
+   "name": "Artinskian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 275.6
+  },
+  {
+   "base_ma": 341.0,
+   "id": "geowhen-2005/arundian",
+   "name": "Arundian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 339.0
+  },
+  {
+   "base_ma": 337.5,
+   "id": "geowhen-2005/asbian",
+   "name": "Asbian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 333.0
+  },
+  {
+   "base_ma": 449.0,
+   "id": "geowhen-2005/ashgill",
+   "name": "Ashgill",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 443.7
+  },
+  {
+   "base_ma": 299.0,
+   "id": "geowhen-2005/asselian",
+   "name": "Asselian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 294.6
+  },
+  {
+   "base_ma": 3.6,
+   "id": "geowhen-2005/astian",
+   "name": "Astian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 2.588
+  },
+  {
+   "base_ma": 530.0,
+   "id": "geowhen-2005/atdabanian",
+   "name": "Atdabanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 524.0
+  },
+  {
+   "base_ma": 311.7,
+   "id": "geowhen-2005/atokan-derryan",
+   "name": "Atokan/Derryan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 308.0
+  },
+  {
+   "base_ma": 311.7,
+   "id": "geowhen-2005/atokan",
+   "name": "Atokan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 308.0
+  },
+  {
+   "base_ma": 460.9,
+   "id": "geowhen-2005/aurelucian",
+   "name": "Aurelucian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 457.0
+  },
+  {
+   "base_ma": 99.6,
+   "id": "geowhen-2005/austinian",
+   "name": "Austinian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 65.5
+  },
+  {
+   "base_ma": 40.4,
+   "id": "geowhen-2005/auversian",
+   "name": "Auversian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 37.2
+  },
+  {
+   "base_ma": 20.0,
+   "id": "geowhen-2005/awamoan",
+   "name": "Awamoan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 17.5
+  },
+  {
+   "base_ma": 501.0,
+   "id": "geowhen-2005/ayusokkanian",
+   "name": "Ayusokkanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 494.5
+  },
+  {
+   "base_ma": 4567.17,
+   "id": "geowhen-2005/azoic",
+   "name": "Azoic",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 3800.0
+  },
+  {
+   "base_ma": 284.4,
+   "id": "geowhen-2005/baigendzinian",
+   "name": "Baigendzinian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 275.6
+  },
+  {
+   "base_ma": 15.0,
+   "id": "geowhen-2005/bairnsdalian",
+   "name": "Bairnsdalian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 10.5
+  },
+  {
+   "base_ma": 433.0,
+   "id": "geowhen-2005/baishaean",
+   "name": "Baishaean",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 429.0
+  },
+  {
+   "base_ma": 171.6,
+   "id": "geowhen-2005/bajocian",
+   "name": "Bajocian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 167.7
+  },
+  {
+   "base_ma": 460.9,
+   "id": "geowhen-2005/bala",
+   "name": "Bala",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 443.7
+  },
+  {
+   "base_ma": 460.9,
+   "id": "geowhen-2005/balan",
+   "name": "Balan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 443.7
+  },
+  {
+   "base_ma": 15.5,
+   "id": "geowhen-2005/balcombian",
+   "name": "Balcombian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 15.0
+  },
+  {
+   "base_ma": 228.0,
+   "id": "geowhen-2005/bananian",
+   "name": "Bananian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 219.0
+  },
+  {
+   "base_ma": 460.9,
+   "id": "geowhen-2005/baotan",
+   "name": "Baotan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 454.5
+  },
+  {
+   "base_ma": 130.0,
+   "id": "geowhen-2005/barremian",
+   "name": "Barremian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 125.0
+  },
+  {
+   "base_ma": 15.5,
+   "id": "geowhen-2005/barstovian",
+   "name": "Barstovian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 11.8
+  },
+  {
+   "base_ma": 40.4,
+   "id": "geowhen-2005/bartonian",
+   "name": "Bartonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 37.2
+  },
+  {
+   "base_ma": 318.1,
+   "id": "geowhen-2005/bashkirian",
+   "name": "Bashkirian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 311.7
+  },
+  {
+   "base_ma": 4150.0,
+   "id": "geowhen-2005/basin-groups",
+   "name": "Basin Groups",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 3975.0
+  },
+  {
+   "base_ma": 16.5,
+   "id": "geowhen-2005/batesfordian",
+   "name": "Batesfordian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 15.5
+  },
+  {
+   "base_ma": 167.7,
+   "id": "geowhen-2005/bathonian",
+   "name": "Bathonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 164.7
+  },
+  {
+   "base_ma": 491.5,
+   "id": "geowhen-2005/batyrbayan",
+   "name": "Batyrbayan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 488.3
+  },
+  {
+   "base_ma": 70.6,
+   "id": "geowhen-2005/begudian",
+   "name": "Begudian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 68.0
+  },
+  {
+   "base_ma": 475.0,
+   "id": "geowhen-2005/bendigonian",
+   "name": "Bendigonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 473.0
+  },
+  {
+   "base_ma": 145.5,
+   "id": "geowhen-2005/berriasian",
+   "name": "Berriasian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 140.2
+  },
+  {
+   "base_ma": 243.0,
+   "id": "geowhen-2005/bithynian",
+   "name": "Bithynian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 241.0
+  },
+  {
+   "base_ma": 460.9,
+   "id": "geowhen-2005/black-riveran",
+   "name": "Black Riveran",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 459.0
+  },
+  {
+   "base_ma": 460.9,
+   "id": "geowhen-2005/blackriveran",
+   "name": "Blackriveran",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 459.0
+  },
+  {
+   "base_ma": 460.9,
+   "id": "geowhen-2005/blackriverian",
+   "name": "Blackriverian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 459.0
+  },
+  {
+   "base_ma": 4.75,
+   "id": "geowhen-2005/blancan",
+   "name": "Blancan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 1.806
+  },
+  {
+   "base_ma": 450.0,
+   "id": "geowhen-2005/bolindian",
+   "name": "Bolindian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 443.7
+  },
+  {
+   "base_ma": 311.7,
+   "id": "geowhen-2005/bolsovian",
+   "name": "Bolsovian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 306.5
+  },
+  {
+   "base_ma": 504.0,
+   "id": "geowhen-2005/boomerangian",
+   "name": "Boomerangian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 501.0
+  },
+  {
+   "base_ma": 44.0,
+   "id": "geowhen-2005/bortonian",
+   "name": "Bortonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 40.0
+  },
+  {
+   "base_ma": 524.0,
+   "id": "geowhen-2005/botomian",
+   "name": "Botomian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 518.5
+  },
+  {
+   "base_ma": 270.6,
+   "id": "geowhen-2005/braxtonian",
+   "name": "Braxtonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 260.4
+  },
+  {
+   "base_ma": 50.5,
+   "id": "geowhen-2005/bridgerian",
+   "name": "Bridgerian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 45.4
+  },
+  {
+   "base_ma": 336.0,
+   "id": "geowhen-2005/brigantian",
+   "name": "Brigantian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 326.4
+  },
+  {
+   "base_ma": 55.8,
+   "id": "geowhen-2005/bulitian",
+   "name": "Bulitian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 53.0
+  },
+  {
+   "base_ma": 251.0,
+   "id": "geowhen-2005/buntsandstein",
+   "name": "Buntsandstein",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 245.0
+  },
+  {
+   "base_ma": 20.43,
+   "id": "geowhen-2005/burdigalian",
+   "name": "Burdigalian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 15.97
+  },
+  {
+   "base_ma": 457.0,
+   "id": "geowhen-2005/burrellian",
+   "name": "Burrellian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 455.0
+  },
+  {
+   "base_ma": 1400.0,
+   "id": "geowhen-2005/burzyan",
+   "name": "Burzyan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 1375.0
+  },
+  {
+   "base_ma": 542.0,
+   "id": "geowhen-2005/caerfai",
+   "name": "Caerfai",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 513.0
+  },
+  {
+   "base_ma": 1.806,
+   "id": "geowhen-2005/calabrian",
+   "name": "Calabrian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 0.781
+  },
+  {
+   "base_ma": 164.7,
+   "id": "geowhen-2005/callovian",
+   "name": "Callovian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 161.2
+  },
+  {
+   "base_ma": 1600.0,
+   "id": "geowhen-2005/calymmian",
+   "name": "Calymmian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 1400.0
+  },
+  {
+   "base_ma": 542.0,
+   "id": "geowhen-2005/cambrian",
+   "name": "Cambrian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 488.3
+  },
+  {
+   "base_ma": 83.5,
+   "id": "geowhen-2005/campanian",
+   "name": "Campanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 70.6
+  },
+  {
+   "base_ma": 374.5,
+   "id": "geowhen-2005/canadaway",
+   "name": "Canadaway",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 359.2
+  },
+  {
+   "base_ma": 488.3,
+   "id": "geowhen-2005/canadian",
+   "name": "Canadian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 471.8
+  },
+  {
+   "base_ma": 306.5,
+   "id": "geowhen-2005/cantabrian",
+   "name": "Cantabrian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 305.0
+  },
+  {
+   "base_ma": 265.8,
+   "id": "geowhen-2005/capitanian",
+   "name": "Capitanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 260.4
+  },
+  {
+   "base_ma": 460.9,
+   "id": "geowhen-2005/caradoc",
+   "name": "Caradoc",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 449.0
+  },
+  {
+   "base_ma": 460.9,
+   "id": "geowhen-2005/caradocian",
+   "name": "Caradocian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 449.0
+  },
+  {
+   "base_ma": 359.2,
+   "id": "geowhen-2005/carboniferous",
+   "name": "Carboniferous",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 299.0
+  },
+  {
+   "base_ma": 228.0,
+   "id": "geowhen-2005/carnian",
+   "name": "Carnian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 216.5
+  },
+  {
+   "base_ma": 1800.0,
+   "id": "geowhen-2005/carpentarian",
+   "name": "Carpentarian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 1300.0
+  },
+  {
+   "base_ma": 473.0,
+   "id": "geowhen-2005/cassinian",
+   "name": "Cassinian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 471.8
+  },
+  {
+   "base_ma": 260.4,
+   "id": "geowhen-2005/castile",
+   "name": "Castile",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 253.8
+  },
+  {
+   "base_ma": 1.1,
+   "id": "geowhen-2005/castlecliffian",
+   "name": "Castlecliffian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 0.01143
+  },
+  {
+   "base_ma": 471.0,
+   "id": "geowhen-2005/castlemanian",
+   "name": "Castlemanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 470.0
+  },
+  {
+   "base_ma": 447.5,
+   "id": "geowhen-2005/cautleyan",
+   "name": "Cautleyan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 446.5
+  },
+  {
+   "base_ma": 421.3,
+   "id": "geowhen-2005/cayugan",
+   "name": "Cayugan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 416.0
+  },
+  {
+   "base_ma": 397.5,
+   "id": "geowhen-2005/cazenovian",
+   "name": "Cazenovian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 385.3
+  },
+  {
+   "base_ma": 99.6,
+   "id": "geowhen-2005/cenomanian",
+   "name": "Cenomanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 93.5
+  },
+  {
+   "base_ma": 65.5,
+   "id": "geowhen-2005/cenozoic",
+   "name": "Cenozoic",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": -5.5012e-05
+  },
+  {
+   "base_ma": 345.3,
+   "id": "geowhen-2005/chadian",
+   "name": "Chadian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 341.0
+  },
+  {
+   "base_ma": 37.0,
+   "id": "geowhen-2005/chadronian",
+   "name": "Chadronian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 33.5
+  },
+  {
+   "base_ma": 306.0,
+   "id": "geowhen-2005/chamovnicheskian",
+   "name": "Chamovnicheskian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 305.0
+  },
+  {
+   "base_ma": 253.8,
+   "id": "geowhen-2005/changhsingian",
+   "name": "Changhsingian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 251.0
+  },
+  {
+   "base_ma": 523.0,
+   "id": "geowhen-2005/changlangpuan",
+   "name": "Changlangpuan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 518.0
+  },
+  {
+   "base_ma": 496.8,
+   "id": "geowhen-2005/changshanian",
+   "name": "Changshanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 492.5
+  },
+  {
+   "base_ma": 253.8,
+   "id": "geowhen-2005/changshingian",
+   "name": "Changshingian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 251.0
+  },
+  {
+   "base_ma": 253.8,
+   "id": "geowhen-2005/changxingian",
+   "name": "Changxingian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 251.0
+  },
+  {
+   "base_ma": 189.6,
+   "id": "geowhen-2005/charmouthian",
+   "name": "Charmouthian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 183.0
+  },
+  {
+   "base_ma": 370.0,
+   "id": "geowhen-2005/chatauquan",
+   "name": "Chatauquan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 359.2
+  },
+  {
+   "base_ma": 28.4,
+   "id": "geowhen-2005/chattian",
+   "name": "Chattian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 23.03
+  },
+  {
+   "base_ma": 464.0,
+   "id": "geowhen-2005/chazyan",
+   "name": "Chazyan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 460.9
+  },
+  {
+   "base_ma": 5.0,
+   "id": "geowhen-2005/cheltenhamian",
+   "name": "Cheltenhamian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 4.3
+  },
+  {
+   "base_ma": 455.0,
+   "id": "geowhen-2005/cheneyan",
+   "name": "Cheneyan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 452.0
+  },
+  {
+   "base_ma": 314.5,
+   "id": "geowhen-2005/cheremshanskian",
+   "name": "Cheremshanskian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 313.4
+  },
+  {
+   "base_ma": 333.0,
+   "id": "geowhen-2005/chesterian",
+   "name": "Chesterian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 318.1
+  },
+  {
+   "base_ma": 473.0,
+   "id": "geowhen-2005/chewtonian",
+   "name": "Chewtonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 471.0
+  },
+  {
+   "base_ma": 28.4,
+   "id": "geowhen-2005/chickasawhayan",
+   "name": "Chickasawhayan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 23.03
+  },
+  {
+   "base_ma": 325.0,
+   "id": "geowhen-2005/chokerian",
+   "name": "Chokerian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 324.5
+  },
+  {
+   "base_ma": 325.0,
+   "id": "geowhen-2005/chokierian",
+   "name": "Chokierian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 324.5
+  },
+  {
+   "base_ma": 359.2,
+   "id": "geowhen-2005/chouteau",
+   "name": "Chouteau",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 348.0
+  },
+  {
+   "base_ma": 451.0,
+   "id": "geowhen-2005/cincinnatian",
+   "name": "Cincinnatian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 443.7
+  },
+  {
+   "base_ma": 299.0,
+   "id": "geowhen-2005/cisuralian",
+   "name": "Cisuralian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 270.6
+  },
+  {
+   "base_ma": 55.8,
+   "id": "geowhen-2005/clairbornean",
+   "name": "Clairbornean",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 33.9
+  },
+  {
+   "base_ma": 11.8,
+   "id": "geowhen-2005/clarendonian",
+   "name": "Clarendonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 9.0
+  },
+  {
+   "base_ma": 56.0,
+   "id": "geowhen-2005/clarkforkian",
+   "name": "Clarkforkian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 55.5
+  },
+  {
+   "base_ma": 16.5,
+   "id": "geowhen-2005/cliffdenian",
+   "name": "Cliffdenian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 15.0
+  },
+  {
+   "base_ma": 145.5,
+   "id": "geowhen-2005/coahulian",
+   "name": "Coahulian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 127.0
+  },
+  {
+   "base_ma": 127.0,
+   "id": "geowhen-2005/comanchean",
+   "name": "Comanchean",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 99.6
+  },
+  {
+   "base_ma": 374.5,
+   "id": "geowhen-2005/conewangan",
+   "name": "Conewangan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 359.2
+  },
+  {
+   "base_ma": 89.3,
+   "id": "geowhen-2005/coniacian",
+   "name": "Coniacian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 85.8
+  },
+  {
+   "base_ma": 374.5,
+   "id": "geowhen-2005/conneautan",
+   "name": "Conneautan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 359.2
+  },
+  {
+   "base_ma": 460.9,
+   "id": "geowhen-2005/costonian",
+   "name": "Costonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 459.0
+  },
+  {
+   "base_ma": 359.2,
+   "id": "geowhen-2005/courceyan",
+   "name": "Courceyan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 345.3
+  },
+  {
+   "base_ma": 488.3,
+   "id": "geowhen-2005/cressagian",
+   "name": "Cressagian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 486.0
+  },
+  {
+   "base_ma": 145.5,
+   "id": "geowhen-2005/cretaceous",
+   "name": "Cretaceous",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 65.5
+  },
+  {
+   "base_ma": 501.0,
+   "id": "geowhen-2005/croixian",
+   "name": "Croixian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 488.3
+  },
+  {
+   "base_ma": 850.0,
+   "id": "geowhen-2005/cryogenian",
+   "name": "Cryogenian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 630.0
+  },
+  {
+   "base_ma": 4567.17,
+   "id": "geowhen-2005/cryptic",
+   "name": "Cryptic",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 4150.0
+  },
+  {
+   "base_ma": 4567.17,
+   "id": "geowhen-2005/cryptozoic",
+   "name": "Cryptozoic",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 542.0
+  },
+  {
+   "base_ma": 5.332,
+   "id": "geowhen-2005/dacian",
+   "name": "Dacian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 3.6
+  },
+  {
+   "base_ma": 313.0,
+   "id": "geowhen-2005/dalanian",
+   "name": "Dalanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 310.0
+  },
+  {
+   "base_ma": 65.5,
+   "id": "geowhen-2005/danian",
+   "name": "Danian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 61.7
+  },
+  {
+   "base_ma": 468.1,
+   "id": "geowhen-2005/darriwilian",
+   "name": "Darriwilian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 460.9
+  },
+  {
+   "base_ma": 345.0,
+   "id": "geowhen-2005/datangian",
+   "name": "Datangian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 333.0
+  },
+  {
+   "base_ma": 488.3,
+   "id": "geowhen-2005/datsonian",
+   "name": "Datsonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 485.0
+  },
+  {
+   "base_ma": 472.0,
+   "id": "geowhen-2005/dawanian",
+   "name": "Dawanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 471.8
+  },
+  {
+   "base_ma": 407.0,
+   "id": "geowhen-2005/deer-parkian",
+   "name": "Deer Parkian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 397.5
+  },
+  {
+   "base_ma": 512.0,
+   "id": "geowhen-2005/delamaran",
+   "name": "Delamaran",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 504.0
+  },
+  {
+   "base_ma": 7.5,
+   "id": "geowhen-2005/delmontian",
+   "name": "Delmontian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 2.9
+  },
+  {
+   "base_ma": 478.6,
+   "id": "geowhen-2005/demingian",
+   "name": "Demingian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 475.0
+  },
+  {
+   "base_ma": 311.7,
+   "id": "geowhen-2005/derryan",
+   "name": "Derryan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 308.0
+  },
+  {
+   "base_ma": 308.0,
+   "id": "geowhen-2005/desmoinesian",
+   "name": "Desmoinesian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 306.5
+  },
+  {
+   "base_ma": 308.0,
+   "id": "geowhen-2005/desmoinian",
+   "name": "Desmoinian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 306.5
+  },
+  {
+   "base_ma": 416.0,
+   "id": "geowhen-2005/devonian",
+   "name": "Devonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 359.2
+  },
+  {
+   "base_ma": 253.8,
+   "id": "geowhen-2005/dewey-lake",
+   "name": "Dewey Lake",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 251.0
+  },
+  {
+   "base_ma": 333.0,
+   "id": "geowhen-2005/dewuan",
+   "name": "Dewuan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 318.1
+  },
+  {
+   "base_ma": 250.4,
+   "id": "geowhen-2005/dienerian",
+   "name": "Dienerian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 249.7
+  },
+  {
+   "base_ma": 359.2,
+   "id": "geowhen-2005/dinantian",
+   "name": "Dinantian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 326.4
+  },
+  {
+   "base_ma": 260.4,
+   "id": "geowhen-2005/djulfian",
+   "name": "Djulfian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 253.8
+  },
+  {
+   "base_ma": 175.6,
+   "id": "geowhen-2005/dogger",
+   "name": "Dogger",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 161.2
+  },
+  {
+   "base_ma": 492.5,
+   "id": "geowhen-2005/dolgellian",
+   "name": "Dolgellian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 488.3
+  },
+  {
+   "base_ma": 391.4,
+   "id": "geowhen-2005/dongganglingian",
+   "name": "Dongganglingian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 385.3
+  },
+  {
+   "base_ma": 253.8,
+   "id": "geowhen-2005/dorashamian",
+   "name": "Dorashamian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 251.0
+  },
+  {
+   "base_ma": 305.0,
+   "id": "geowhen-2005/dorogomilovksian",
+   "name": "Dorogomilovksian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 303.9
+  },
+  {
+   "base_ma": 501.0,
+   "id": "geowhen-2005/dresbachian",
+   "name": "Dresbachian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 496.8
+  },
+  {
+   "base_ma": 164.7,
+   "id": "geowhen-2005/dreussian",
+   "name": "Dreussian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 161.2
+  },
+  {
+   "base_ma": 40.0,
+   "id": "geowhen-2005/duchesnean",
+   "name": "Duchesnean",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 37.0
+  },
+  {
+   "base_ma": 313.4,
+   "id": "geowhen-2005/duckmantian",
+   "name": "Duckmantian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 311.7
+  },
+  {
+   "base_ma": 28.0,
+   "id": "geowhen-2005/duntroonian",
+   "name": "Duntroonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 27.0
+  },
+  {
+   "base_ma": 145.5,
+   "id": "geowhen-2005/durango",
+   "name": "Durango",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 99.6
+  },
+  {
+   "base_ma": 524.5,
+   "id": "geowhen-2005/dyeran",
+   "name": "Dyeran",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 512.0
+  },
+  {
+   "base_ma": 471.8,
+   "id": "geowhen-2005/dyfed",
+   "name": "Dyfed",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 460.9
+  },
+  {
+   "base_ma": 260.4,
+   "id": "geowhen-2005/dzhulfian",
+   "name": "Dzhulfian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 253.8
+  },
+  {
+   "base_ma": 99.6,
+   "id": "geowhen-2005/eagle-fordian",
+   "name": "Eagle Fordian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 65.5
+  },
+  {
+   "base_ma": 542.0,
+   "id": "geowhen-2005/early-cambrian",
+   "name": "Early Cambrian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 513.0
+  },
+  {
+   "base_ma": 359.2,
+   "id": "geowhen-2005/early-carboniferous",
+   "name": "Early Carboniferous",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 318.1
+  },
+  {
+   "base_ma": 145.5,
+   "id": "geowhen-2005/early-cretaceous",
+   "name": "Early Cretaceous",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 99.6
+  },
+  {
+   "base_ma": 416.0,
+   "id": "geowhen-2005/early-devonian",
+   "name": "Early Devonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 397.5
+  },
+  {
+   "base_ma": 55.8,
+   "id": "geowhen-2005/early-eocene",
+   "name": "Early Eocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 48.6
+  },
+  {
+   "base_ma": 3900.0,
+   "id": "geowhen-2005/early-imbrian",
+   "name": "Early Imbrian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 3800.0
+  },
+  {
+   "base_ma": 199.6,
+   "id": "geowhen-2005/early-jurassic",
+   "name": "Early Jurassic",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 175.6
+  },
+  {
+   "base_ma": 23.03,
+   "id": "geowhen-2005/early-miocene",
+   "name": "Early Miocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 15.97
+  },
+  {
+   "base_ma": 359.2,
+   "id": "geowhen-2005/early-mississippian",
+   "name": "Early Mississippian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 345.3
+  },
+  {
+   "base_ma": 33.9,
+   "id": "geowhen-2005/early-oligocene",
+   "name": "Early Oligocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 28.4
+  },
+  {
+   "base_ma": 488.3,
+   "id": "geowhen-2005/early-ordovician",
+   "name": "Early Ordovician",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 471.8
+  },
+  {
+   "base_ma": 65.5,
+   "id": "geowhen-2005/early-paleocene",
+   "name": "Early Paleocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 61.7
+  },
+  {
+   "base_ma": 318.1,
+   "id": "geowhen-2005/early-pennsylvanian",
+   "name": "Early Pennsylvanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 311.7
+  },
+  {
+   "base_ma": 299.0,
+   "id": "geowhen-2005/early-permian",
+   "name": "Early Permian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 270.6
+  },
+  {
+   "base_ma": 1.806,
+   "id": "geowhen-2005/early-pleistocene",
+   "name": "Early Pleistocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 0.781
+  },
+  {
+   "base_ma": 5.332,
+   "id": "geowhen-2005/early-pliocene",
+   "name": "Early Pliocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 3.6
+  },
+  {
+   "base_ma": 443.7,
+   "id": "geowhen-2005/early-silurian",
+   "name": "Early Silurian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 422.9
+  },
+  {
+   "base_ma": 251.0,
+   "id": "geowhen-2005/early-triassic",
+   "name": "Early Triassic",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 245.0
+  },
+  {
+   "base_ma": 456.0,
+   "id": "geowhen-2005/eastonian",
+   "name": "Eastonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 450.0
+  },
+  {
+   "base_ma": 1400.0,
+   "id": "geowhen-2005/ectasian",
+   "name": "Ectasian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 1200.0
+  },
+  {
+   "base_ma": 454.0,
+   "id": "geowhen-2005/edenian",
+   "name": "Edenian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 449.0
+  },
+  {
+   "base_ma": 630.0,
+   "id": "geowhen-2005/ediacaran",
+   "name": "Ediacaran",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 542.0
+  },
+  {
+   "base_ma": 630.0,
+   "id": "geowhen-2005/ediacarian",
+   "name": "Ediacarian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 542.0
+  },
+  {
+   "base_ma": 397.5,
+   "id": "geowhen-2005/eifelian",
+   "name": "Eifelian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 391.8
+  },
+  {
+   "base_ma": 433.0,
+   "id": "geowhen-2005/eildonian",
+   "name": "Eildonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 428.2
+  },
+  {
+   "base_ma": 251.0,
+   "id": "geowhen-2005/ellesmerian",
+   "name": "Ellesmerian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 250.4
+  },
+  {
+   "base_ma": 326.0,
+   "id": "geowhen-2005/elvirian",
+   "name": "Elvirian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 324.5
+  },
+  {
+   "base_ma": 407.0,
+   "id": "geowhen-2005/emsian",
+   "name": "Emsian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 397.5
+  },
+  {
+   "base_ma": 3800.0,
+   "id": "geowhen-2005/eoarchean",
+   "name": "Eoarchean",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 3600.0
+  },
+  {
+   "base_ma": 55.8,
+   "id": "geowhen-2005/eocene",
+   "name": "Eocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 33.9
+  },
+  {
+   "base_ma": 391.8,
+   "id": "geowhen-2005/erian",
+   "name": "Erian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 388.0
+  },
+  {
+   "base_ma": 209.0,
+   "id": "geowhen-2005/erqiaoan",
+   "name": "Erqiaoan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 199.6
+  },
+  {
+   "base_ma": 243.0,
+   "id": "geowhen-2005/etalian",
+   "name": "Etalian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 232.0
+  },
+  {
+   "base_ma": 237.0,
+   "id": "geowhen-2005/falangian",
+   "name": "Falangian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 228.0
+  },
+  {
+   "base_ma": 374.5,
+   "id": "geowhen-2005/famennian",
+   "name": "Famennian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 359.2
+  },
+  {
+   "base_ma": 237.0,
+   "id": "geowhen-2005/fassanian",
+   "name": "Fassanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 231.4
+  },
+  {
+   "base_ma": 251.0,
+   "id": "geowhen-2005/feixianguanian",
+   "name": "Feixianguanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 249.7
+  },
+  {
+   "base_ma": 492.5,
+   "id": "geowhen-2005/fengshanian",
+   "name": "Fengshanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 488.3
+  },
+  {
+   "base_ma": 473.5,
+   "id": "geowhen-2005/fennian",
+   "name": "Fennian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 471.8
+  },
+  {
+   "base_ma": 496.8,
+   "id": "geowhen-2005/festiniogian",
+   "name": "Festiniogian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 492.5
+  },
+  {
+   "base_ma": 275.6,
+   "id": "geowhen-2005/filippovian",
+   "name": "Filippovian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 270.6
+  },
+  {
+   "base_ma": 508.0,
+   "id": "geowhen-2005/florian",
+   "name": "Florian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 506.0
+  },
+  {
+   "base_ma": 496.8,
+   "id": "geowhen-2005/franconian",
+   "name": "Franconian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 492.5
+  },
+  {
+   "base_ma": 385.3,
+   "id": "geowhen-2005/frasnian",
+   "name": "Frasnian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 374.5
+  },
+  {
+   "base_ma": 112.0,
+   "id": "geowhen-2005/frederiksbergian",
+   "name": "Frederiksbergian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 99.6
+  },
+  {
+   "base_ma": 437.5,
+   "id": "geowhen-2005/fronian",
+   "name": "Fronian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 436.0
+  },
+  {
+   "base_ma": 11.1,
+   "id": "geowhen-2005/fujian",
+   "name": "Fujian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 9.5
+  },
+  {
+   "base_ma": 3100.0,
+   "id": "geowhen-2005/fupingan",
+   "name": "Fupingan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 2600.0
+  },
+  {
+   "base_ma": 501.0,
+   "id": "geowhen-2005/furongian",
+   "name": "Furongian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 488.3
+  },
+  {
+   "base_ma": 77.0,
+   "id": "geowhen-2005/fuvelian",
+   "name": "Fuvelian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 70.6
+  },
+  {
+   "base_ma": 130.0,
+   "id": "geowhen-2005/gallic",
+   "name": "Gallic",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 89.3
+  },
+  {
+   "base_ma": 445.6,
+   "id": "geowhen-2005/gamachian",
+   "name": "Gamachian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 443.7
+  },
+  {
+   "base_ma": 251.0,
+   "id": "geowhen-2005/gangetian",
+   "name": "Gangetian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 250.4
+  },
+  {
+   "base_ma": 488.3,
+   "id": "geowhen-2005/gasconadian",
+   "name": "Gasconadian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 478.6
+  },
+  {
+   "base_ma": 336.0,
+   "id": "geowhen-2005/gasperian",
+   "name": "Gasperian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 326.4
+  },
+  {
+   "base_ma": 112.0,
+   "id": "geowhen-2005/gault",
+   "name": "Gault",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 99.6
+  },
+  {
+   "base_ma": 416.0,
+   "id": "geowhen-2005/gedinnian",
+   "name": "Gedinnian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 411.2
+  },
+  {
+   "base_ma": 2.588,
+   "id": "geowhen-2005/gelasian",
+   "name": "Gelasian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 1.806
+  },
+  {
+   "base_ma": 391.8,
+   "id": "geowhen-2005/geneseean",
+   "name": "Geneseean",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 385.3
+  },
+  {
+   "base_ma": 455.0,
+   "id": "geowhen-2005/geneyan",
+   "name": "Geneyan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 452.0
+  },
+  {
+   "base_ma": 542.0,
+   "id": "geowhen-2005/georgian",
+   "name": "Georgian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 513.0
+  },
+  {
+   "base_ma": 460.9,
+   "id": "geowhen-2005/gisbornian",
+   "name": "Gisbornian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 456.0
+  },
+  {
+   "base_ma": 391.8,
+   "id": "geowhen-2005/givetian",
+   "name": "Givetian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 385.3
+  },
+  {
+   "base_ma": 425.4,
+   "id": "geowhen-2005/gleedonian",
+   "name": "Gleedonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 422.9
+  },
+  {
+   "base_ma": 422.9,
+   "id": "geowhen-2005/gorstian",
+   "name": "Gorstian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 421.3
+  },
+  {
+   "base_ma": 251.0,
+   "id": "geowhen-2005/griesbachian",
+   "name": "Griesbachian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 250.4
+  },
+  {
+   "base_ma": 270.6,
+   "id": "geowhen-2005/guadalupian",
+   "name": "Guadalupian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 260.4
+  },
+  {
+   "base_ma": 425.5,
+   "id": "geowhen-2005/guandian",
+   "name": "Guandian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 422.0
+  },
+  {
+   "base_ma": 245.0,
+   "id": "geowhen-2005/guanlingian",
+   "name": "Guanlingian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 237.0
+  },
+  {
+   "base_ma": 99.6,
+   "id": "geowhen-2005/gulfian",
+   "name": "Gulfian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 65.5
+  },
+  {
+   "base_ma": 471.8,
+   "id": "geowhen-2005/guniutanian",
+   "name": "Guniutanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 464.0
+  },
+  {
+   "base_ma": 501.0,
+   "id": "geowhen-2005/gushanian",
+   "name": "Gushanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 496.8
+  },
+  {
+   "base_ma": 96.6,
+   "id": "geowhen-2005/gyliakian",
+   "name": "Gyliakian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 89.3
+  },
+  {
+   "base_ma": 303.9,
+   "id": "geowhen-2005/gzelian",
+   "name": "Gzelian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 299.0
+  },
+  {
+   "base_ma": 303.9,
+   "id": "geowhen-2005/gzhelian",
+   "name": "Gzhelian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 299.0
+  },
+  {
+   "base_ma": 4567.17,
+   "id": "geowhen-2005/hadean",
+   "name": "Hadean",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 3800.0
+  },
+  {
+   "base_ma": 850.0,
+   "id": "geowhen-2005/hadrynian",
+   "name": "Hadrynian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 542.0
+  },
+  {
+   "base_ma": 0.01143,
+   "id": "geowhen-2005/hallian",
+   "name": "Hallian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": -5.5012e-05
+  },
+  {
+   "base_ma": 18.2,
+   "id": "geowhen-2005/haranoyan",
+   "name": "Haranoyan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 15.97
+  },
+  {
+   "base_ma": 459.0,
+   "id": "geowhen-2005/harnagian",
+   "name": "Harnagian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 458.0
+  },
+  {
+   "base_ma": 359.2,
+   "id": "geowhen-2005/hastarian",
+   "name": "Hastarian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 348.0
+  },
+  {
+   "base_ma": 70.6,
+   "id": "geowhen-2005/haumurian",
+   "name": "Haumurian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 65.5
+  },
+  {
+   "base_ma": 136.4,
+   "id": "geowhen-2005/hauterivian",
+   "name": "Hauterivian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 130.0
+  },
+  {
+   "base_ma": 0.01143,
+   "id": "geowhen-2005/hawera",
+   "name": "Hawera",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": -5.5012e-05
+  },
+  {
+   "base_ma": 58.7,
+   "id": "geowhen-2005/heersian",
+   "name": "Heersian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 55.8
+  },
+  {
+   "base_ma": 416.0,
+   "id": "geowhen-2005/helderbergian",
+   "name": "Helderbergian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 397.5
+  },
+  {
+   "base_ma": 1600.0,
+   "id": "geowhen-2005/helikian",
+   "name": "Helikian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 850.0
+  },
+  {
+   "base_ma": 19.0,
+   "id": "geowhen-2005/hemingfordian",
+   "name": "Hemingfordian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 15.5
+  },
+  {
+   "base_ma": 9.0,
+   "id": "geowhen-2005/hemphillian",
+   "name": "Hemphillian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 4.75
+  },
+  {
+   "base_ma": 50.0,
+   "id": "geowhen-2005/heretaungan",
+   "name": "Heretaungan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 47.0
+  },
+  {
+   "base_ma": 156.0,
+   "id": "geowhen-2005/heterian",
+   "name": "Heterian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 152.0
+  },
+  {
+   "base_ma": 77.1,
+   "id": "geowhen-2005/hetonian",
+   "name": "Hetonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 65.5
+  },
+  {
+   "base_ma": 199.6,
+   "id": "geowhen-2005/hettangian",
+   "name": "Hettangian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 196.5
+  },
+  {
+   "base_ma": 445.6,
+   "id": "geowhen-2005/hirnantian",
+   "name": "Hirnantian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 443.7
+  },
+  {
+   "base_ma": 339.0,
+   "id": "geowhen-2005/holkerian",
+   "name": "Holkerian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 337.5
+  },
+  {
+   "base_ma": 0.01143,
+   "id": "geowhen-2005/holocene",
+   "name": "Holocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": -5.5012e-05
+  },
+  {
+   "base_ma": 426.2,
+   "id": "geowhen-2005/homerian",
+   "name": "Homerian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 422.9
+  },
+  {
+   "base_ma": 478.6,
+   "id": "geowhen-2005/honghuayuanian",
+   "name": "Honghuayuanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 472.0
+  },
+  {
+   "base_ma": 318.1,
+   "id": "geowhen-2005/huashibanian",
+   "name": "Huashibanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 313.0
+  },
+  {
+   "base_ma": 219.0,
+   "id": "geowhen-2005/huobachengian",
+   "name": "Huobachengian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 209.0
+  },
+  {
+   "base_ma": 2500.0,
+   "id": "geowhen-2005/huronian",
+   "name": "Huronian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 1400.0
+  },
+  {
+   "base_ma": 21.0,
+   "id": "geowhen-2005/hutchinsonian",
+   "name": "Hutchinsonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 20.0
+  },
+  {
+   "base_ma": 491.0,
+   "id": "geowhen-2005/ibexian",
+   "name": "Ibexian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 471.8
+  },
+  {
+   "base_ma": 497.0,
+   "id": "geowhen-2005/idamean",
+   "name": "Idamean",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 494.0
+  },
+  {
+   "base_ma": 439.0,
+   "id": "geowhen-2005/idwian",
+   "name": "Idwian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 437.5
+  },
+  {
+   "base_ma": 239.0,
+   "id": "geowhen-2005/illyrian",
+   "name": "Illyrian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 237.0
+  },
+  {
+   "base_ma": 251.0,
+   "id": "geowhen-2005/induan",
+   "name": "Induan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 249.7
+  },
+  {
+   "base_ma": 0.781,
+   "id": "geowhen-2005/ionian",
+   "name": "Ionian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 0.126
+  },
+  {
+   "base_ma": 275.6,
+   "id": "geowhen-2005/irenian",
+   "name": "Irenian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 270.6
+  },
+  {
+   "base_ma": 1.806,
+   "id": "geowhen-2005/irvingtonian",
+   "name": "Irvingtonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 0.3
+  },
+  {
+   "base_ma": 3800.0,
+   "id": "geowhen-2005/isuan",
+   "name": "Isuan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 3500.0
+  },
+  {
+   "base_ma": 348.0,
+   "id": "geowhen-2005/ivorean",
+   "name": "Ivorean",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 345.3
+  },
+  {
+   "base_ma": 37.2,
+   "id": "geowhen-2005/jacksonian",
+   "name": "Jacksonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 33.9
+  },
+  {
+   "base_ma": 30.0,
+   "id": "geowhen-2005/janjukian",
+   "name": "Janjukian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 27.5
+  },
+  {
+   "base_ma": 475.0,
+   "id": "geowhen-2005/jeffersonian",
+   "name": "Jeffersonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 473.0
+  },
+  {
+   "base_ma": 1750.0,
+   "id": "geowhen-2005/jinningian",
+   "name": "Jinningian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 800.0
+  },
+  {
+   "base_ma": 52.0,
+   "id": "geowhen-2005/johannian",
+   "name": "Johannian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 36.0
+  },
+  {
+   "base_ma": 228.0,
+   "id": "geowhen-2005/julian",
+   "name": "Julian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 225.0
+  },
+  {
+   "base_ma": 199.6,
+   "id": "geowhen-2005/jurassic",
+   "name": "Jurassic",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 145.5
+  },
+  {
+   "base_ma": 13.5,
+   "id": "geowhen-2005/kaburan",
+   "name": "Kaburan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 11.1
+  },
+  {
+   "base_ma": 232.0,
+   "id": "geowhen-2005/kaihikuan",
+   "name": "Kaihikuan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 225.0
+  },
+  {
+   "base_ma": 4.3,
+   "id": "geowhen-2005/kalimnan",
+   "name": "Kalimnan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 3.4
+  },
+  {
+   "base_ma": 6.0,
+   "id": "geowhen-2005/kapitean",
+   "name": "Kapitean",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 4.8
+  },
+  {
+   "base_ma": 1100.0,
+   "id": "geowhen-2005/karatau",
+   "name": "Karatau",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 800.0
+  },
+  {
+   "base_ma": 309.2,
+   "id": "geowhen-2005/kashirskian",
+   "name": "Kashirskian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 308.0
+  },
+  {
+   "base_ma": 306.5,
+   "id": "geowhen-2005/kasimovian",
+   "name": "Kasimovian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 303.9
+  },
+  {
+   "base_ma": 270.6,
+   "id": "geowhen-2005/kazanian",
+   "name": "Kazanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 260.4
+  },
+  {
+   "base_ma": 1.9,
+   "id": "geowhen-2005/kechienjian",
+   "name": "Kechienjian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 1.5
+  },
+  {
+   "base_ma": 443.7,
+   "id": "geowhen-2005/keiloran",
+   "name": "Keiloran",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 433.0
+  },
+  {
+   "base_ma": 228.0,
+   "id": "geowhen-2005/keuper",
+   "name": "Keuper",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 199.6
+  },
+  {
+   "base_ma": 40.0,
+   "id": "geowhen-2005/kiaitan",
+   "name": "Kiaitan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 37.2
+  },
+  {
+   "base_ma": 155.7,
+   "id": "geowhen-2005/kimmeridgian",
+   "name": "Kimmeridgian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 150.8
+  },
+  {
+   "base_ma": 359.2,
+   "id": "geowhen-2005/kinderhookian",
+   "name": "Kinderhookian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 348.0
+  },
+  {
+   "base_ma": 318.1,
+   "id": "geowhen-2005/kinderscoutian",
+   "name": "Kinderscoutian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 317.0
+  },
+  {
+   "base_ma": 458.0,
+   "id": "geowhen-2005/kirkfield",
+   "name": "Kirkfield",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 457.0
+  },
+  {
+   "base_ma": 303.9,
+   "id": "geowhen-2005/klazminskian",
+   "name": "Klazminskian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 300.5
+  },
+  {
+   "base_ma": 145.5,
+   "id": "geowhen-2005/kochian",
+   "name": "Kochian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 136.4
+  },
+  {
+   "base_ma": 119.0,
+   "id": "geowhen-2005/korangian",
+   "name": "Korangian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 110.0
+  },
+  {
+   "base_ma": 306.5,
+   "id": "geowhen-2005/krevyakinskian",
+   "name": "Krevyakinskian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 306.0
+  },
+  {
+   "base_ma": 299.0,
+   "id": "geowhen-2005/krumaian",
+   "name": "Krumaian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 294.6
+  },
+  {
+   "base_ma": 275.6,
+   "id": "geowhen-2005/kungurian",
+   "name": "Kungurian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 270.6
+  },
+  {
+   "base_ma": 216.5,
+   "id": "geowhen-2005/lacinian",
+   "name": "Lacinian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 216.0
+  },
+  {
+   "base_ma": 237.0,
+   "id": "geowhen-2005/ladinian",
+   "name": "Ladinian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 228.0
+  },
+  {
+   "base_ma": 482.0,
+   "id": "geowhen-2005/lancefieldian",
+   "name": "Lancefieldian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 475.0
+  },
+  {
+   "base_ma": 58.7,
+   "id": "geowhen-2005/landenian",
+   "name": "Landenian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 55.8
+  },
+  {
+   "base_ma": 15.97,
+   "id": "geowhen-2005/langhian",
+   "name": "Langhian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 13.65
+  },
+  {
+   "base_ma": 314.5,
+   "id": "geowhen-2005/langsettian",
+   "name": "Langsettian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 313.4
+  },
+  {
+   "base_ma": 501.0,
+   "id": "geowhen-2005/late-cambrian",
+   "name": "Late Cambrian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 488.3
+  },
+  {
+   "base_ma": 318.1,
+   "id": "geowhen-2005/late-carboniferous",
+   "name": "Late Carboniferous",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 299.0
+  },
+  {
+   "base_ma": 99.6,
+   "id": "geowhen-2005/late-cretaceous",
+   "name": "Late Cretaceous",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 65.5
+  },
+  {
+   "base_ma": 385.3,
+   "id": "geowhen-2005/late-devonian",
+   "name": "Late Devonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 359.2
+  },
+  {
+   "base_ma": 37.2,
+   "id": "geowhen-2005/late-eocene",
+   "name": "Late Eocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 33.9
+  },
+  {
+   "base_ma": 161.2,
+   "id": "geowhen-2005/late-jurassic",
+   "name": "Late Jurassic",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 145.5
+  },
+  {
+   "base_ma": 11.608,
+   "id": "geowhen-2005/late-miocene",
+   "name": "Late Miocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 5.332
+  },
+  {
+   "base_ma": 326.4,
+   "id": "geowhen-2005/late-mississippian",
+   "name": "Late Mississippian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 318.1
+  },
+  {
+   "base_ma": 28.4,
+   "id": "geowhen-2005/late-oligocene",
+   "name": "Late Oligocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 23.03
+  },
+  {
+   "base_ma": 460.9,
+   "id": "geowhen-2005/late-ordovician",
+   "name": "Late Ordovician",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 443.7
+  },
+  {
+   "base_ma": 58.7,
+   "id": "geowhen-2005/late-paleocene",
+   "name": "Late Paleocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 55.8
+  },
+  {
+   "base_ma": 306.5,
+   "id": "geowhen-2005/late-pennsylvanian",
+   "name": "Late Pennsylvanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 299.0
+  },
+  {
+   "base_ma": 260.4,
+   "id": "geowhen-2005/late-permian",
+   "name": "Late Permian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 251.0
+  },
+  {
+   "base_ma": 0.126,
+   "id": "geowhen-2005/late-pleistocene",
+   "name": "Late Pleistocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 0.01143
+  },
+  {
+   "base_ma": 3.6,
+   "id": "geowhen-2005/late-pliocene",
+   "name": "Late Pliocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 1.806
+  },
+  {
+   "base_ma": 422.9,
+   "id": "geowhen-2005/late-silurian",
+   "name": "Late Silurian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 416.0
+  },
+  {
+   "base_ma": 228.0,
+   "id": "geowhen-2005/late-triassic",
+   "name": "Late Triassic",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 199.6
+  },
+  {
+   "base_ma": 33.9,
+   "id": "geowhen-2005/latdorfian",
+   "name": "Latdorfian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 28.4
+  },
+  {
+   "base_ma": 524.0,
+   "id": "geowhen-2005/lenian",
+   "name": "Lenian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 513.0
+  },
+  {
+   "base_ma": 280.0,
+   "id": "geowhen-2005/leonardian",
+   "name": "Leonardian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 270.6
+  },
+  {
+   "base_ma": 488.3,
+   "id": "geowhen-2005/lianghekouan",
+   "name": "Lianghekouan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 478.6
+  },
+  {
+   "base_ma": 416.0,
+   "id": "geowhen-2005/lianhuashanian",
+   "name": "Lianhuashanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 413.0
+  },
+  {
+   "base_ma": 199.6,
+   "id": "geowhen-2005/lias",
+   "name": "Lias",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 175.6
+  },
+  {
+   "base_ma": 15.0,
+   "id": "geowhen-2005/lillburnian",
+   "name": "Lillburnian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 11.5
+  },
+  {
+   "base_ma": 454.5,
+   "id": "geowhen-2005/linxiangian",
+   "name": "Linxiangian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 449.0
+  },
+  {
+   "base_ma": 464.0,
+   "id": "geowhen-2005/llandeilian",
+   "name": "Llandeilian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 460.9
+  },
+  {
+   "base_ma": 464.0,
+   "id": "geowhen-2005/llandeilo",
+   "name": "Llandeilo",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 460.9
+  },
+  {
+   "base_ma": 443.7,
+   "id": "geowhen-2005/llandovery",
+   "name": "Llandovery",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 428.2
+  },
+  {
+   "base_ma": 471.8,
+   "id": "geowhen-2005/llanvirn",
+   "name": "Llanvirn",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 464.0
+  },
+  {
+   "base_ma": 471.8,
+   "id": "geowhen-2005/llanvirnian",
+   "name": "Llanvirnian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 464.0
+  },
+  {
+   "base_ma": 416.0,
+   "id": "geowhen-2005/lochkovian",
+   "name": "Lochkovian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 411.2
+  },
+  {
+   "base_ma": 426.2,
+   "id": "geowhen-2005/lockportian",
+   "name": "Lockportian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 422.9
+  },
+  {
+   "base_ma": 27.5,
+   "id": "geowhen-2005/longfordian",
+   "name": "Longfordian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 16.5
+  },
+  {
+   "base_ma": 443.7,
+   "id": "geowhen-2005/longmaxian",
+   "name": "Longmaxian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 438.0
+  },
+  {
+   "base_ma": 231.4,
+   "id": "geowhen-2005/longobardian",
+   "name": "Longobardian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 228.0
+  },
+  {
+   "base_ma": 260.4,
+   "id": "geowhen-2005/longtanian",
+   "name": "Longtanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 253.8
+  },
+  {
+   "base_ma": 457.0,
+   "id": "geowhen-2005/longvillian",
+   "name": "Longvillian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 455.0
+  },
+  {
+   "base_ma": 518.0,
+   "id": "geowhen-2005/longwangmioan",
+   "name": "Longwangmioan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 513.0
+  },
+  {
+   "base_ma": 260.4,
+   "id": "geowhen-2005/lopingian",
+   "name": "Lopingian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 251.0
+  },
+  {
+   "base_ma": 193.3,
+   "id": "geowhen-2005/lotharingian",
+   "name": "Lotharingian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 189.6
+  },
+  {
+   "base_ma": 542.0,
+   "id": "geowhen-2005/lower-cambrian",
+   "name": "Lower Cambrian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 513.0
+  },
+  {
+   "base_ma": 359.2,
+   "id": "geowhen-2005/lower-carboniferous",
+   "name": "Lower Carboniferous",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 318.1
+  },
+  {
+   "base_ma": 145.5,
+   "id": "geowhen-2005/lower-cretaceous",
+   "name": "Lower Cretaceous",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 99.6
+  },
+  {
+   "base_ma": 416.0,
+   "id": "geowhen-2005/lower-devonian",
+   "name": "Lower Devonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 397.5
+  },
+  {
+   "base_ma": 55.8,
+   "id": "geowhen-2005/lower-eocene",
+   "name": "Lower Eocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 48.6
+  },
+  {
+   "base_ma": 199.6,
+   "id": "geowhen-2005/lower-jurassic",
+   "name": "Lower Jurassic",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 175.6
+  },
+  {
+   "base_ma": 23.03,
+   "id": "geowhen-2005/lower-miocene",
+   "name": "Lower Miocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 15.97
+  },
+  {
+   "base_ma": 359.2,
+   "id": "geowhen-2005/lower-mississipian",
+   "name": "Lower Mississipian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 345.3
+  },
+  {
+   "base_ma": 33.9,
+   "id": "geowhen-2005/lower-oligocene",
+   "name": "Lower Oligocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 28.4
+  },
+  {
+   "base_ma": 488.3,
+   "id": "geowhen-2005/lower-ordovician",
+   "name": "Lower Ordovician",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 471.8
+  },
+  {
+   "base_ma": 65.5,
+   "id": "geowhen-2005/lower-paleocene",
+   "name": "Lower Paleocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 61.7
+  },
+  {
+   "base_ma": 318.1,
+   "id": "geowhen-2005/lower-pennsylvanian",
+   "name": "Lower Pennsylvanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 311.7
+  },
+  {
+   "base_ma": 299.0,
+   "id": "geowhen-2005/lower-permian",
+   "name": "Lower Permian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 270.6
+  },
+  {
+   "base_ma": 1.806,
+   "id": "geowhen-2005/lower-pleistocene",
+   "name": "Lower Pleistocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 0.781
+  },
+  {
+   "base_ma": 5.332,
+   "id": "geowhen-2005/lower-pliocene",
+   "name": "Lower Pliocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 3.6
+  },
+  {
+   "base_ma": 443.7,
+   "id": "geowhen-2005/lower-silurian",
+   "name": "Lower Silurian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 422.9
+  },
+  {
+   "base_ma": 251.0,
+   "id": "geowhen-2005/lower-triassic",
+   "name": "Lower Triassic",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 245.0
+  },
+  {
+   "base_ma": 421.3,
+   "id": "geowhen-2005/ludfordian",
+   "name": "Ludfordian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 418.7
+  },
+  {
+   "base_ma": 422.9,
+   "id": "geowhen-2005/ludlow",
+   "name": "Ludlow",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 418.7
+  },
+  {
+   "base_ma": 15.5,
+   "id": "geowhen-2005/luisian",
+   "name": "Luisian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 13.5
+  },
+  {
+   "base_ma": 2350.0,
+   "id": "geowhen-2005/luliangian",
+   "name": "Luliangian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 1750.0
+  },
+  {
+   "base_ma": 48.6,
+   "id": "geowhen-2005/lutetian",
+   "name": "Lutetian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 40.4
+  },
+  {
+   "base_ma": 70.6,
+   "id": "geowhen-2005/maastrichtian",
+   "name": "Maastrichtian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 65.5
+  },
+  {
+   "base_ma": 501.0,
+   "id": "geowhen-2005/maentwrogian",
+   "name": "Maentwrogian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 496.8
+  },
+  {
+   "base_ma": 70.6,
+   "id": "geowhen-2005/maestrichtian",
+   "name": "Maestrichtian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 65.5
+  },
+  {
+   "base_ma": 253.8,
+   "id": "geowhen-2005/makabewan",
+   "name": "Makabewan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 251.0
+  },
+  {
+   "base_ma": 248.0,
+   "id": "geowhen-2005/malakovian",
+   "name": "Malakovian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 243.0
+  },
+  {
+   "base_ma": 161.2,
+   "id": "geowhen-2005/malm",
+   "name": "Malm",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 145.5
+  },
+  {
+   "base_ma": 52.0,
+   "id": "geowhen-2005/mangaorapan",
+   "name": "Mangaorapan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 50.0
+  },
+  {
+   "base_ma": 93.0,
+   "id": "geowhen-2005/mangaotanean",
+   "name": "Mangaotanean",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 87.0
+  },
+  {
+   "base_ma": 2.6,
+   "id": "geowhen-2005/mangapanian",
+   "name": "Mangapanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 1.96
+  },
+  {
+   "base_ma": 278.0,
+   "id": "geowhen-2005/mangapirian",
+   "name": "Mangapirian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 270.6
+  },
+  {
+   "base_ma": 270.6,
+   "id": "geowhen-2005/maokovian",
+   "name": "Maokovian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 260.4
+  },
+  {
+   "base_ma": 513.0,
+   "id": "geowhen-2005/maozhangian",
+   "name": "Maozhangian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 509.0
+  },
+  {
+   "base_ma": 310.0,
+   "id": "geowhen-2005/mapingian",
+   "name": "Mapingian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 299.0
+  },
+  {
+   "base_ma": 504.0,
+   "id": "geowhen-2005/marjuman",
+   "name": "Marjuman",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 494.5
+  },
+  {
+   "base_ma": 317.0,
+   "id": "geowhen-2005/marsdenian",
+   "name": "Marsdenian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 315.5
+  },
+  {
+   "base_ma": 455.0,
+   "id": "geowhen-2005/marshbrookian",
+   "name": "Marshbrookian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 454.0
+  },
+  {
+   "base_ma": 502.0,
+   "id": "geowhen-2005/mayan",
+   "name": "Mayan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 501.0
+  },
+  {
+   "base_ma": 453.0,
+   "id": "geowhen-2005/mayvillian",
+   "name": "Mayvillian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 447.5
+  },
+  {
+   "base_ma": 443.7,
+   "id": "geowhen-2005/medinan",
+   "name": "Medinan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 438.0
+  },
+  {
+   "base_ma": 542.0,
+   "id": "geowhen-2005/meishuchuan",
+   "name": "Meishuchuan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 532.0
+  },
+  {
+   "base_ma": 428.2,
+   "id": "geowhen-2005/melbournian",
+   "name": "Melbournian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 416.0
+  },
+  {
+   "base_ma": 313.4,
+   "id": "geowhen-2005/melekesskian",
+   "name": "Melekesskian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 311.7
+  },
+  {
+   "base_ma": 502.0,
+   "id": "geowhen-2005/menevian",
+   "name": "Menevian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 501.0
+  },
+  {
+   "base_ma": 340.0,
+   "id": "geowhen-2005/meramecian",
+   "name": "Meramecian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 333.0
+  },
+  {
+   "base_ma": 501.0,
+   "id": "geowhen-2005/merioneth",
+   "name": "Merioneth",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 488.3
+  },
+  {
+   "base_ma": 3200.0,
+   "id": "geowhen-2005/mesoarchean",
+   "name": "Mesoarchean",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 2800.0
+  },
+  {
+   "base_ma": 1600.0,
+   "id": "geowhen-2005/mesoproterozoic",
+   "name": "Mesoproterozoic",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 1000.0
+  },
+  {
+   "base_ma": 251.0,
+   "id": "geowhen-2005/mesozoic",
+   "name": "Mesozoic",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 65.5
+  },
+  {
+   "base_ma": 7.246,
+   "id": "geowhen-2005/messinian",
+   "name": "Messinian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 5.332
+  },
+  {
+   "base_ma": 422.0,
+   "id": "geowhen-2005/miaogoalingian",
+   "name": "Miaogoalingian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 418.7
+  },
+  {
+   "base_ma": 464.0,
+   "id": "geowhen-2005/miaopoan",
+   "name": "Miaopoan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 460.9
+  },
+  {
+   "base_ma": 513.0,
+   "id": "geowhen-2005/middle-cambrian",
+   "name": "Middle Cambrian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 501.0
+  },
+  {
+   "base_ma": 397.5,
+   "id": "geowhen-2005/middle-devonian",
+   "name": "Middle Devonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 385.3
+  },
+  {
+   "base_ma": 48.6,
+   "id": "geowhen-2005/middle-eocene",
+   "name": "Middle Eocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 37.2
+  },
+  {
+   "base_ma": 175.6,
+   "id": "geowhen-2005/middle-jurassic",
+   "name": "Middle Jurassic",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 161.2
+  },
+  {
+   "base_ma": 15.97,
+   "id": "geowhen-2005/middle-miocene",
+   "name": "Middle Miocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 11.608
+  },
+  {
+   "base_ma": 345.3,
+   "id": "geowhen-2005/middle-mississippian",
+   "name": "Middle Mississippian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 326.4
+  },
+  {
+   "base_ma": 471.8,
+   "id": "geowhen-2005/middle-ordovician",
+   "name": "Middle Ordovician",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 460.9
+  },
+  {
+   "base_ma": 61.7,
+   "id": "geowhen-2005/middle-paleocene",
+   "name": "Middle Paleocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 58.7
+  },
+  {
+   "base_ma": 311.7,
+   "id": "geowhen-2005/middle-pennsylvanian",
+   "name": "Middle Pennsylvanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 306.5
+  },
+  {
+   "base_ma": 270.6,
+   "id": "geowhen-2005/middle-permian",
+   "name": "Middle Permian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 260.4
+  },
+  {
+   "base_ma": 0.781,
+   "id": "geowhen-2005/middle-pleistocene",
+   "name": "Middle Pleistocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 0.126
+  },
+  {
+   "base_ma": 245.0,
+   "id": "geowhen-2005/middle-triassic",
+   "name": "Middle Triassic",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 228.0
+  },
+  {
+   "base_ma": 33.9,
+   "id": "geowhen-2005/midwayan",
+   "name": "Midwayan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 23.03
+  },
+  {
+   "base_ma": 486.0,
+   "id": "geowhen-2005/migneintian",
+   "name": "Migneintian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 478.6
+  },
+  {
+   "base_ma": 501.0,
+   "id": "geowhen-2005/mindyallan",
+   "name": "Mindyallan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 497.0
+  },
+  {
+   "base_ma": 23.03,
+   "id": "geowhen-2005/miocene",
+   "name": "Miocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 5.332
+  },
+  {
+   "base_ma": 359.2,
+   "id": "geowhen-2005/mississippian",
+   "name": "Mississippian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 318.1
+  },
+  {
+   "base_ma": 306.5,
+   "id": "geowhen-2005/missourian",
+   "name": "Missourian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 305.0
+  },
+  {
+   "base_ma": 10.5,
+   "id": "geowhen-2005/mitchellian",
+   "name": "Mitchellian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 5.0
+  },
+  {
+   "base_ma": 125.0,
+   "id": "geowhen-2005/miyakoan",
+   "name": "Miyakoan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 96.6
+  },
+  {
+   "base_ma": 462.0,
+   "id": "geowhen-2005/mohawkian",
+   "name": "Mohawkian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 451.0
+  },
+  {
+   "base_ma": 13.5,
+   "id": "geowhen-2005/mohnian",
+   "name": "Mohnian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 7.5
+  },
+  {
+   "base_ma": 145.5,
+   "id": "geowhen-2005/mokoiwian",
+   "name": "Mokoiwian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 119.0
+  },
+  {
+   "base_ma": 2050.0,
+   "id": "geowhen-2005/mokolian",
+   "name": "Mokolian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 900.0
+  },
+  {
+   "base_ma": 529.5,
+   "id": "geowhen-2005/montezuman",
+   "name": "Montezuman",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 524.5
+  },
+  {
+   "base_ma": 65.5,
+   "id": "geowhen-2005/montian",
+   "name": "Montian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 61.7
+  },
+  {
+   "base_ma": 478.6,
+   "id": "geowhen-2005/moridunian",
+   "name": "Moridunian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 475.0
+  },
+  {
+   "base_ma": 161.2,
+   "id": "geowhen-2005/morrisonian",
+   "name": "Morrisonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 145.5
+  },
+  {
+   "base_ma": 318.1,
+   "id": "geowhen-2005/morrowan",
+   "name": "Morrowan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 311.7
+  },
+  {
+   "base_ma": 640.0,
+   "id": "geowhen-2005/mortesnes",
+   "name": "Mortesnes",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 630.0
+  },
+  {
+   "base_ma": 311.7,
+   "id": "geowhen-2005/moscovian",
+   "name": "Moscovian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 306.5
+  },
+  {
+   "base_ma": 104.0,
+   "id": "geowhen-2005/motuan",
+   "name": "Motuan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 99.6
+  },
+  {
+   "base_ma": 245.0,
+   "id": "geowhen-2005/muschelkalk",
+   "name": "Muschelkalk",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 228.0
+  },
+  {
+   "base_ma": 307.2,
+   "id": "geowhen-2005/myachkovskian",
+   "name": "Myachkovskian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 306.5
+  },
+  {
+   "base_ma": 413.0,
+   "id": "geowhen-2005/nagaolingian",
+   "name": "Nagaolingian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 410.0
+  },
+  {
+   "base_ma": 900.0,
+   "id": "geowhen-2005/namibian",
+   "name": "Namibian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 542.0
+  },
+  {
+   "base_ma": 249.7,
+   "id": "geowhen-2005/nammalian",
+   "name": "Nammalian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 247.4
+  },
+  {
+   "base_ma": 326.4,
+   "id": "geowhen-2005/namurian",
+   "name": "Namurian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 315.0
+  },
+  {
+   "base_ma": 48.0,
+   "id": "geowhen-2005/narizian",
+   "name": "Narizian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 35.0
+  },
+  {
+   "base_ma": 70.6,
+   "id": "geowhen-2005/navarroan",
+   "name": "Navarroan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 65.5
+  },
+  {
+   "base_ma": 3975.0,
+   "id": "geowhen-2005/nectarian",
+   "name": "Nectarian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 3900.0
+  },
+  {
+   "base_ma": 542.0,
+   "id": "geowhen-2005/nemakit-daldynian",
+   "name": "Nemakit-Daldynian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 534.0
+  },
+  {
+   "base_ma": 2800.0,
+   "id": "geowhen-2005/neoarchean",
+   "name": "Neoarchean",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 2500.0
+  },
+  {
+   "base_ma": 145.5,
+   "id": "geowhen-2005/neocomian",
+   "name": "Neocomian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 130.0
+  },
+  {
+   "base_ma": 23.03,
+   "id": "geowhen-2005/neogene",
+   "name": "Neogene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": -5.5012e-05
+  },
+  {
+   "base_ma": 1000.0,
+   "id": "geowhen-2005/neoproterozoic",
+   "name": "Neoproterozoic",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 542.0
+  },
+  {
+   "base_ma": 630.0,
+   "id": "geowhen-2005/neoproterozoic-iii",
+   "name": "Neoproterozoic III",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 542.0
+  },
+  {
+   "base_ma": 99.6,
+   "id": "geowhen-2005/ngaterian",
+   "name": "Ngaterian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 95.0
+  },
+  {
+   "base_ma": 438.0,
+   "id": "geowhen-2005/niagaran",
+   "name": "Niagaran",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 421.3
+  },
+  {
+   "base_ma": 300.5,
+   "id": "geowhen-2005/noginskian",
+   "name": "Noginskian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 299.0
+  },
+  {
+   "base_ma": 216.5,
+   "id": "geowhen-2005/norian",
+   "name": "Norian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 203.6
+  },
+  {
+   "base_ma": 130.0,
+   "id": "geowhen-2005/nuevo-leonian",
+   "name": "Nuevo Leonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 89.3
+  },
+  {
+   "base_ma": 1.96,
+   "id": "geowhen-2005/nukumaruan",
+   "name": "Nukumaruan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 1.1
+  },
+  {
+   "base_ma": 2500.0,
+   "id": "geowhen-2005/nullaginian",
+   "name": "Nullaginian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 1800.0
+  },
+  {
+   "base_ma": 260.4,
+   "id": "geowhen-2005/ochoan",
+   "name": "Ochoan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 251.0
+  },
+  {
+   "base_ma": 152.0,
+   "id": "geowhen-2005/ohauan",
+   "name": "Ohauan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 150.0
+  },
+  {
+   "base_ma": 1.1,
+   "id": "geowhen-2005/okehuan",
+   "name": "Okehuan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 0.48
+  },
+  {
+   "base_ma": 249.7,
+   "id": "geowhen-2005/olenekian",
+   "name": "Olenekian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 245.0
+  },
+  {
+   "base_ma": 33.9,
+   "id": "geowhen-2005/oligocene",
+   "name": "Oligocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 23.03
+  },
+  {
+   "base_ma": 453.0,
+   "id": "geowhen-2005/onnian",
+   "name": "Onnian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 449.0
+  },
+  {
+   "base_ma": 436.0,
+   "id": "geowhen-2005/ontarian",
+   "name": "Ontarian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 428.2
+  },
+  {
+   "base_ma": 4.8,
+   "id": "geowhen-2005/opoitian",
+   "name": "Opoitian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 3.6
+  },
+  {
+   "base_ma": 520.0,
+   "id": "geowhen-2005/ordian",
+   "name": "Ordian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 510.0
+  },
+  {
+   "base_ma": 478.6,
+   "id": "geowhen-2005/ordovician-ii",
+   "name": "Ordovician II",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 471.8
+  },
+  {
+   "base_ma": 471.8,
+   "id": "geowhen-2005/ordovician-iii",
+   "name": "Ordovician III",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 468.1
+  },
+  {
+   "base_ma": 460.9,
+   "id": "geowhen-2005/ordovician-v",
+   "name": "Ordovician V",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 455.8
+  },
+  {
+   "base_ma": 455.8,
+   "id": "geowhen-2005/ordovician-vi",
+   "name": "Ordovician VI",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 445.6
+  },
+  {
+   "base_ma": 488.3,
+   "id": "geowhen-2005/ordovician",
+   "name": "Ordovician",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 443.7
+  },
+  {
+   "base_ma": 33.5,
+   "id": "geowhen-2005/orellan",
+   "name": "Orellan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 32.0
+  },
+  {
+   "base_ma": 225.0,
+   "id": "geowhen-2005/oretian",
+   "name": "Oretian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 218.0
+  },
+  {
+   "base_ma": 2050.0,
+   "id": "geowhen-2005/orosirian",
+   "name": "Orosirian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 1800.0
+  },
+  {
+   "base_ma": 348.0,
+   "id": "geowhen-2005/osagean",
+   "name": "Osagean",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 340.0
+  },
+  {
+   "base_ma": 23.03,
+   "id": "geowhen-2005/otaian",
+   "name": "Otaian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 21.0
+  },
+  {
+   "base_ma": 218.0,
+   "id": "geowhen-2005/otamitan",
+   "name": "Otamitan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 206.0
+  },
+  {
+   "base_ma": 203.0,
+   "id": "geowhen-2005/otapirian",
+   "name": "Otapirian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 199.6
+  },
+  {
+   "base_ma": 161.2,
+   "id": "geowhen-2005/oxfordian",
+   "name": "Oxfordian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 155.7
+  },
+  {
+   "base_ma": 501.0,
+   "id": "geowhen-2005/paibian",
+   "name": "Paibian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 496.0
+  },
+  {
+   "base_ma": 3600.0,
+   "id": "geowhen-2005/paleoarchean",
+   "name": "Paleoarchean",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 3200.0
+  },
+  {
+   "base_ma": 65.5,
+   "id": "geowhen-2005/paleocene",
+   "name": "Paleocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 55.8
+  },
+  {
+   "base_ma": 65.5,
+   "id": "geowhen-2005/paleogene",
+   "name": "Paleogene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 23.03
+  },
+  {
+   "base_ma": 2500.0,
+   "id": "geowhen-2005/paleoproterozoic",
+   "name": "Paleoproterozoic",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 1600.0
+  },
+  {
+   "base_ma": 542.0,
+   "id": "geowhen-2005/paleozoic",
+   "name": "Paleozoic",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 251.0
+  },
+  {
+   "base_ma": 491.0,
+   "id": "geowhen-2005/payntonian",
+   "name": "Payntonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 488.3
+  },
+  {
+   "base_ma": 241.0,
+   "id": "geowhen-2005/pelsonian",
+   "name": "Pelsonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 239.0
+  },
+  {
+   "base_ma": 326.4,
+   "id": "geowhen-2005/pendleian",
+   "name": "Pendleian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 326.0
+  },
+  {
+   "base_ma": 149.0,
+   "id": "geowhen-2005/penglaizhenian",
+   "name": "Penglaizhenian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 145.5
+  },
+  {
+   "base_ma": 318.1,
+   "id": "geowhen-2005/pennsylvanian",
+   "name": "Pennsylvanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 299.0
+  },
+  {
+   "base_ma": 53.0,
+   "id": "geowhen-2005/penutian",
+   "name": "Penutian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 51.0
+  },
+  {
+   "base_ma": 299.0,
+   "id": "geowhen-2005/permian",
+   "name": "Permian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 251.0
+  },
+  {
+   "base_ma": 542.0,
+   "id": "geowhen-2005/phanerozoic",
+   "name": "Phanerozoic",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": -5.5012e-05
+  },
+  {
+   "base_ma": 3.6,
+   "id": "geowhen-2005/piacenzian",
+   "name": "Piacenzian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 2.588
+  },
+  {
+   "base_ma": 83.5,
+   "id": "geowhen-2005/piripauan",
+   "name": "Piripauan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 70.6
+  },
+  {
+   "base_ma": 1.806,
+   "id": "geowhen-2005/pleistocene",
+   "name": "Pleistocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 0.01143
+  },
+  {
+   "base_ma": 1.806,
+   "id": "geowhen-2005/pleistogene",
+   "name": "Pleistogene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": -5.5012e-05
+  },
+  {
+   "base_ma": 189.6,
+   "id": "geowhen-2005/pliensbachian",
+   "name": "Pliensbachian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 183.0
+  },
+  {
+   "base_ma": 5.332,
+   "id": "geowhen-2005/pliocene",
+   "name": "Pliocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 1.806
+  },
+  {
+   "base_ma": 308.0,
+   "id": "geowhen-2005/podolskian",
+   "name": "Podolskian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 307.2
+  },
+  {
+   "base_ma": 47.0,
+   "id": "geowhen-2005/porangan",
+   "name": "Porangan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 44.0
+  },
+  {
+   "base_ma": 146.0,
+   "id": "geowhen-2005/portlandian",
+   "name": "Portlandian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 142.0
+  },
+  {
+   "base_ma": 501.0,
+   "id": "geowhen-2005/potsdamian",
+   "name": "Potsdamian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 488.3
+  },
+  {
+   "base_ma": 570.0,
+   "id": "geowhen-2005/poundian",
+   "name": "Poundian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 542.0
+  },
+  {
+   "base_ma": 411.2,
+   "id": "geowhen-2005/praghian",
+   "name": "Praghian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 407.0
+  },
+  {
+   "base_ma": 4567.17,
+   "id": "geowhen-2005/precambrian",
+   "name": "Precambrian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 542.0
+  },
+  {
+   "base_ma": 37.2,
+   "id": "geowhen-2005/priabonian",
+   "name": "Priabonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 33.9
+  },
+  {
+   "base_ma": 418.7,
+   "id": "geowhen-2005/pridoli",
+   "name": "Pridoli",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 416.0
+  },
+  {
+   "base_ma": 542.0,
+   "id": "geowhen-2005/primary",
+   "name": "Primary",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 251.0
+  },
+  {
+   "base_ma": 4567.17,
+   "id": "geowhen-2005/primordial",
+   "name": "Primordial",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 542.0
+  },
+  {
+   "base_ma": 4567.17,
+   "id": "geowhen-2005/priscoan",
+   "name": "Priscoan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 3800.0
+  },
+  {
+   "base_ma": 2500.0,
+   "id": "geowhen-2005/proterozoic",
+   "name": "Proterozoic",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 542.0
+  },
+  {
+   "base_ma": 150.0,
+   "id": "geowhen-2005/puaroan",
+   "name": "Puaroan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 145.5
+  },
+  {
+   "base_ma": 65.5,
+   "id": "geowhen-2005/puercan",
+   "name": "Puercan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 62.5
+  },
+  {
+   "base_ma": 260.4,
+   "id": "geowhen-2005/puruhuahuaun",
+   "name": "Puruhuahuaun",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 253.8
+  },
+  {
+   "base_ma": 449.0,
+   "id": "geowhen-2005/pusgillian",
+   "name": "Pusgillian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 447.5
+  },
+  {
+   "base_ma": 0.48,
+   "id": "geowhen-2005/putikian",
+   "name": "Putikian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 0.01143
+  },
+  {
+   "base_ma": 3800.0,
+   "id": "geowhen-2005/qianxin",
+   "name": "Qianxin",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 3400.0
+  },
+  {
+   "base_ma": 1.806,
+   "id": "geowhen-2005/quaternary",
+   "name": "Quaternary",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": -5.5012e-05
+  },
+  {
+   "base_ma": 532.0,
+   "id": "geowhen-2005/qungzusian",
+   "name": "Qungzusian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 523.0
+  },
+  {
+   "base_ma": 0.3,
+   "id": "geowhen-2005/rancholabrean",
+   "name": "Rancholabrean",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 0.01143
+  },
+  {
+   "base_ma": 3000.0,
+   "id": "geowhen-2005/randian",
+   "name": "Randian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 2500.0
+  },
+  {
+   "base_ma": 446.5,
+   "id": "geowhen-2005/rawtheyan",
+   "name": "Rawtheyan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 445.6
+  },
+  {
+   "base_ma": 0.01143,
+   "id": "geowhen-2005/recent",
+   "name": "Recent",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": -5.5012e-05
+  },
+  {
+   "base_ma": 3.6,
+   "id": "geowhen-2005/redonian",
+   "name": "Redonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 2.588
+  },
+  {
+   "base_ma": 35.0,
+   "id": "geowhen-2005/refugian",
+   "name": "Refugian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 33.5
+  },
+  {
+   "base_ma": 16.5,
+   "id": "geowhen-2005/relizian",
+   "name": "Relizian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 15.5
+  },
+  {
+   "base_ma": 2.9,
+   "id": "geowhen-2005/repettian",
+   "name": "Repettian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 2.2
+  },
+  {
+   "base_ma": 203.6,
+   "id": "geowhen-2005/rhaetian",
+   "name": "Rhaetian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 199.6
+  },
+  {
+   "base_ma": 443.7,
+   "id": "geowhen-2005/rhuddanian",
+   "name": "Rhuddanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 439.0
+  },
+  {
+   "base_ma": 2300.0,
+   "id": "geowhen-2005/rhyacian",
+   "name": "Rhyacian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 2050.0
+  },
+  {
+   "base_ma": 449.0,
+   "id": "geowhen-2005/richmondian",
+   "name": "Richmondian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 445.6
+  },
+  {
+   "base_ma": 1400.0,
+   "id": "geowhen-2005/riphean",
+   "name": "Riphean",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 800.0
+  },
+  {
+   "base_ma": 270.6,
+   "id": "geowhen-2005/roadian",
+   "name": "Roadian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 268.0
+  },
+  {
+   "base_ma": 459.0,
+   "id": "geowhen-2005/rocklandian",
+   "name": "Rocklandian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 458.0
+  },
+  {
+   "base_ma": 68.0,
+   "id": "geowhen-2005/rognacian",
+   "name": "Rognacian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 65.5
+  },
+  {
+   "base_ma": 3.6,
+   "id": "geowhen-2005/romanian",
+   "name": "Romanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 2.588
+  },
+  {
+   "base_ma": 299.0,
+   "id": "geowhen-2005/rotliegendes",
+   "name": "Rotliegendes",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 270.6
+  },
+  {
+   "base_ma": 37.2,
+   "id": "geowhen-2005/runangan",
+   "name": "Runangan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 33.9
+  },
+  {
+   "base_ma": 33.9,
+   "id": "geowhen-2005/rupelian",
+   "name": "Rupelian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 28.4
+  },
+  {
+   "base_ma": 260.4,
+   "id": "geowhen-2005/rustlerian",
+   "name": "Rustlerian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 253.8
+  },
+  {
+   "base_ma": 142.0,
+   "id": "geowhen-2005/ryzanian",
+   "name": "Ryzanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 136.5
+  },
+  {
+   "base_ma": 513.0,
+   "id": "geowhen-2005/saint-david-s",
+   "name": "Saint David's",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 501.0
+  },
+  {
+   "base_ma": 336.0,
+   "id": "geowhen-2005/saint-geneviere",
+   "name": "Saint Geneviere",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 326.4
+  },
+  {
+   "base_ma": 494.5,
+   "id": "geowhen-2005/sakian",
+   "name": "Sakian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 493.0
+  },
+  {
+   "base_ma": 294.6,
+   "id": "geowhen-2005/sakmarian",
+   "name": "Sakmarian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 284.4
+  },
+  {
+   "base_ma": 260.4,
+   "id": "geowhen-2005/saladoan",
+   "name": "Saladoan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 253.8
+  },
+  {
+   "base_ma": 339.0,
+   "id": "geowhen-2005/salem",
+   "name": "Salem",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 337.5
+  },
+  {
+   "base_ma": 85.8,
+   "id": "geowhen-2005/santonian",
+   "name": "Santonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 83.5
+  },
+  {
+   "base_ma": 22.0,
+   "id": "geowhen-2005/saucesian",
+   "name": "Saucesian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 16.5
+  },
+  {
+   "base_ma": 407.0,
+   "id": "geowhen-2005/sawkillian",
+   "name": "Sawkillian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 397.5
+  },
+  {
+   "base_ma": 251.0,
+   "id": "geowhen-2005/scythian",
+   "name": "Scythian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 245.0
+  },
+  {
+   "base_ma": 251.0,
+   "id": "geowhen-2005/secondary",
+   "name": "Secondary",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 65.5
+  },
+  {
+   "base_ma": 61.7,
+   "id": "geowhen-2005/selandian",
+   "name": "Selandian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 58.7
+  },
+  {
+   "base_ma": 388.0,
+   "id": "geowhen-2005/senecan",
+   "name": "Senecan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 370.0
+  },
+  {
+   "base_ma": 89.3,
+   "id": "geowhen-2005/senonian",
+   "name": "Senonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 65.5
+  },
+  {
+   "base_ma": 326.4,
+   "id": "geowhen-2005/serpukhovian",
+   "name": "Serpukhovian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 318.1
+  },
+  {
+   "base_ma": 13.65,
+   "id": "geowhen-2005/serravallian",
+   "name": "Serravallian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 11.608
+  },
+  {
+   "base_ma": 211.0,
+   "id": "geowhen-2005/sevatian",
+   "name": "Sevatian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 203.6
+  },
+  {
+   "base_ma": 359.2,
+   "id": "geowhen-2005/shaodongian",
+   "name": "Shaodongian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 349.5
+  },
+  {
+   "base_ma": 167.0,
+   "id": "geowhen-2005/shaximioan",
+   "name": "Shaximioan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 161.2
+  },
+  {
+   "base_ma": 428.2,
+   "id": "geowhen-2005/sheinwoodian",
+   "name": "Sheinwoodian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 426.2
+  },
+  {
+   "base_ma": 457.0,
+   "id": "geowhen-2005/shermanian",
+   "name": "Shermanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 454.0
+  },
+  {
+   "base_ma": 385.3,
+   "id": "geowhen-2005/shetianqiaoan",
+   "name": "Shetianqiaoan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 374.5
+  },
+  {
+   "base_ma": 438.0,
+   "id": "geowhen-2005/shinulanian",
+   "name": "Shinulanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 433.0
+  },
+  {
+   "base_ma": 0.781,
+   "id": "geowhen-2005/sicilian",
+   "name": "Sicilian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 0.26
+  },
+  {
+   "base_ma": 2500.0,
+   "id": "geowhen-2005/siderian",
+   "name": "Siderian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 2300.0
+  },
+  {
+   "base_ma": 411.2,
+   "id": "geowhen-2005/siegenian",
+   "name": "Siegenian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 407.0
+  },
+  {
+   "base_ma": 326.4,
+   "id": "geowhen-2005/silesian",
+   "name": "Silesian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 299.0
+  },
+  {
+   "base_ma": 443.7,
+   "id": "geowhen-2005/silurian",
+   "name": "Silurian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 416.0
+  },
+  {
+   "base_ma": 196.5,
+   "id": "geowhen-2005/sinemurian",
+   "name": "Sinemurian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 189.6
+  },
+  {
+   "base_ma": 800.0,
+   "id": "geowhen-2005/sinian",
+   "name": "Sinian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 542.0
+  },
+  {
+   "base_ma": 407.0,
+   "id": "geowhen-2005/sipaian",
+   "name": "Sipaian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 397.5
+  },
+  {
+   "base_ma": 650.0,
+   "id": "geowhen-2005/smalfjord",
+   "name": "Smalfjord",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 640.0
+  },
+  {
+   "base_ma": 249.7,
+   "id": "geowhen-2005/smithian",
+   "name": "Smithian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 247.4
+  },
+  {
+   "base_ma": 513.0,
+   "id": "geowhen-2005/solvan",
+   "name": "Solvan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 502.0
+  },
+  {
+   "base_ma": 385.3,
+   "id": "geowhen-2005/sonyean",
+   "name": "Sonyean",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 374.5
+  },
+  {
+   "base_ma": 458.0,
+   "id": "geowhen-2005/soudleyan",
+   "name": "Soudleyan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 457.0
+  },
+  {
+   "base_ma": 397.5,
+   "id": "geowhen-2005/southwoodian",
+   "name": "Southwoodian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 391.8
+  },
+  {
+   "base_ma": 247.4,
+   "id": "geowhen-2005/spathian",
+   "name": "Spathian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 245.0
+  },
+  {
+   "base_ma": 513.0,
+   "id": "geowhen-2005/st-david-s",
+   "name": "St. David's",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 501.0
+  },
+  {
+   "base_ma": 336.0,
+   "id": "geowhen-2005/st-geneviere",
+   "name": "St. Geneviere",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 326.4
+  },
+  {
+   "base_ma": 33.9,
+   "id": "geowhen-2005/stampian",
+   "name": "Stampian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 28.4
+  },
+  {
+   "base_ma": 1800.0,
+   "id": "geowhen-2005/statherian",
+   "name": "Statherian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 1600.0
+  },
+  {
+   "base_ma": 1200.0,
+   "id": "geowhen-2005/stenian",
+   "name": "Stenian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 1000.0
+  },
+  {
+   "base_ma": 306.5,
+   "id": "geowhen-2005/stephanian",
+   "name": "Stephanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 299.0
+  },
+  {
+   "base_ma": 494.5,
+   "id": "geowhen-2005/steptoan",
+   "name": "Steptoan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 493.0
+  },
+  {
+   "base_ma": 294.6,
+   "id": "geowhen-2005/sterlitamakian",
+   "name": "Sterlitamakian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 284.4
+  },
+  {
+   "base_ma": 452.0,
+   "id": "geowhen-2005/streffordian",
+   "name": "Streffordian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 449.0
+  },
+  {
+   "base_ma": 800.0,
+   "id": "geowhen-2005/sturtian",
+   "name": "Sturtian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 650.0
+  },
+  {
+   "base_ma": 3.0,
+   "id": "geowhen-2005/suchian",
+   "name": "Suchian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 1.9
+  },
+  {
+   "base_ma": 161.2,
+   "id": "geowhen-2005/suiningian",
+   "name": "Suiningian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 149.0
+  },
+  {
+   "base_ma": 493.0,
+   "id": "geowhen-2005/sunwaptan",
+   "name": "Sunwaptan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 491.0
+  },
+  {
+   "base_ma": 299.0,
+   "id": "geowhen-2005/surenian",
+   "name": "Surenian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 294.6
+  },
+  {
+   "base_ma": 4000.0,
+   "id": "geowhen-2005/swazian",
+   "name": "Swazian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 3000.0
+  },
+  {
+   "base_ma": 5.332,
+   "id": "geowhen-2005/tabianian",
+   "name": "Tabianian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 3.6
+  },
+  {
+   "base_ma": 391.8,
+   "id": "geowhen-2005/taghanican",
+   "name": "Taghanican",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 385.3
+  },
+  {
+   "base_ma": 0.126,
+   "id": "geowhen-2005/tarantian",
+   "name": "Tarantian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 0.01143
+  },
+  {
+   "base_ma": 294.6,
+   "id": "geowhen-2005/tastubian",
+   "name": "Tastubian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 284.4
+  },
+  {
+   "base_ma": 260.4,
+   "id": "geowhen-2005/tatarian",
+   "name": "Tatarian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 251.0
+  },
+  {
+   "base_ma": 83.5,
+   "id": "geowhen-2005/taylorian",
+   "name": "Taylorian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 70.6
+  },
+  {
+   "base_ma": 289.0,
+   "id": "geowhen-2005/telfordian",
+   "name": "Telfordian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 278.0
+  },
+  {
+   "base_ma": 436.0,
+   "id": "geowhen-2005/telychian",
+   "name": "Telychian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 428.2
+  },
+  {
+   "base_ma": 169.0,
+   "id": "geowhen-2005/temaikan",
+   "name": "Temaikan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 161.2
+  },
+  {
+   "base_ma": 510.0,
+   "id": "geowhen-2005/templetonian",
+   "name": "Templetonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 508.0
+  },
+  {
+   "base_ma": 87.0,
+   "id": "geowhen-2005/teratan",
+   "name": "Teratan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 83.5
+  },
+  {
+   "base_ma": 65.5,
+   "id": "geowhen-2005/tertiary",
+   "name": "Tertiary",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 1.806
+  },
+  {
+   "base_ma": 65.5,
+   "id": "geowhen-2005/teurian",
+   "name": "Teurian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 56.5
+  },
+  {
+   "base_ma": 58.7,
+   "id": "geowhen-2005/thanetian",
+   "name": "Thanetian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 55.8
+  },
+  {
+   "base_ma": 270.6,
+   "id": "geowhen-2005/thuringian",
+   "name": "Thuringian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 251.0
+  },
+  {
+   "base_ma": 60.5,
+   "id": "geowhen-2005/tiffanian",
+   "name": "Tiffanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 56.0
+  },
+  {
+   "base_ma": 391.8,
+   "id": "geowhen-2005/tioughniogan",
+   "name": "Tioughniogan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 385.3
+  },
+  {
+   "base_ma": 150.8,
+   "id": "geowhen-2005/tithonian",
+   "name": "Tithonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 145.5
+  },
+  {
+   "base_ma": 183.0,
+   "id": "geowhen-2005/toarcian",
+   "name": "Toarcian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 175.6
+  },
+  {
+   "base_ma": 534.0,
+   "id": "geowhen-2005/tommotian",
+   "name": "Tommotian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 530.0
+  },
+  {
+   "base_ma": 428.2,
+   "id": "geowhen-2005/tonawandian",
+   "name": "Tonawandian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 426.2
+  },
+  {
+   "base_ma": 10.0,
+   "id": "geowhen-2005/tongaporutuan",
+   "name": "Tongaporutuan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 6.0
+  },
+  {
+   "base_ma": 33.9,
+   "id": "geowhen-2005/tongrian",
+   "name": "Tongrian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 28.4
+  },
+  {
+   "base_ma": 1000.0,
+   "id": "geowhen-2005/tonian",
+   "name": "Tonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 850.0
+  },
+  {
+   "base_ma": 62.5,
+   "id": "geowhen-2005/torrejonian",
+   "name": "Torrejonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 60.5
+  },
+  {
+   "base_ma": 11.608,
+   "id": "geowhen-2005/tortonian",
+   "name": "Tortonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 7.246
+  },
+  {
+   "base_ma": 3.6,
+   "id": "geowhen-2005/totomian",
+   "name": "Totomian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 3.0
+  },
+  {
+   "base_ma": 359.2,
+   "id": "geowhen-2005/tournaisian",
+   "name": "Tournaisian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 345.3
+  },
+  {
+   "base_ma": 518.5,
+   "id": "geowhen-2005/toyonian",
+   "name": "Toyonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 513.0
+  },
+  {
+   "base_ma": 15.97,
+   "id": "geowhen-2005/tozawan",
+   "name": "Tozawan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 13.5
+  },
+  {
+   "base_ma": 488.3,
+   "id": "geowhen-2005/tremadoc",
+   "name": "Tremadoc",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 478.6
+  },
+  {
+   "base_ma": 488.3,
+   "id": "geowhen-2005/tremadocian",
+   "name": "Tremadocian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 478.6
+  },
+  {
+   "base_ma": 492.5,
+   "id": "geowhen-2005/trempealeauan",
+   "name": "Trempealeauan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 488.3
+  },
+  {
+   "base_ma": 460.9,
+   "id": "geowhen-2005/trentonian",
+   "name": "Trentonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 449.0
+  },
+  {
+   "base_ma": 251.0,
+   "id": "geowhen-2005/triassic",
+   "name": "Triassic",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 199.6
+  },
+  {
+   "base_ma": 130.0,
+   "id": "geowhen-2005/trinitian",
+   "name": "Trinitian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 89.3
+  },
+  {
+   "base_ma": 93.5,
+   "id": "geowhen-2005/turonian",
+   "name": "Turonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 89.3
+  },
+  {
+   "base_ma": 225.0,
+   "id": "geowhen-2005/tuvalian",
+   "name": "Tuvalian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 216.5
+  },
+  {
+   "base_ma": 0.26,
+   "id": "geowhen-2005/tyrrhenian",
+   "name": "Tyrrhenian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 0.01143
+  },
+  {
+   "base_ma": 270.6,
+   "id": "geowhen-2005/ufimian",
+   "name": "Ufimian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 268.0
+  },
+  {
+   "base_ma": 45.4,
+   "id": "geowhen-2005/uintan",
+   "name": "Uintan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 40.0
+  },
+  {
+   "base_ma": 51.0,
+   "id": "geowhen-2005/ulatisian",
+   "name": "Ulatisian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 48.0
+  },
+  {
+   "base_ma": 416.0,
+   "id": "geowhen-2005/ulsterian",
+   "name": "Ulsterian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 391.8
+  },
+  {
+   "base_ma": 506.0,
+   "id": "geowhen-2005/undillian",
+   "name": "Undillian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 504.0
+  },
+  {
+   "base_ma": 501.0,
+   "id": "geowhen-2005/upper-cambrian",
+   "name": "Upper Cambrian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 488.3
+  },
+  {
+   "base_ma": 318.1,
+   "id": "geowhen-2005/upper-carboniferous",
+   "name": "Upper Carboniferous",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 299.0
+  },
+  {
+   "base_ma": 99.6,
+   "id": "geowhen-2005/upper-cretaceous",
+   "name": "Upper Cretaceous",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 65.5
+  },
+  {
+   "base_ma": 385.3,
+   "id": "geowhen-2005/upper-devonian",
+   "name": "Upper Devonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 359.2
+  },
+  {
+   "base_ma": 37.2,
+   "id": "geowhen-2005/upper-eocene",
+   "name": "Upper Eocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 33.9
+  },
+  {
+   "base_ma": 161.2,
+   "id": "geowhen-2005/upper-jurassic",
+   "name": "Upper Jurassic",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 145.5
+  },
+  {
+   "base_ma": 11.608,
+   "id": "geowhen-2005/upper-miocene",
+   "name": "Upper Miocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 5.332
+  },
+  {
+   "base_ma": 326.4,
+   "id": "geowhen-2005/upper-mississippian",
+   "name": "Upper Mississippian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 318.1
+  },
+  {
+   "base_ma": 28.4,
+   "id": "geowhen-2005/upper-oligocene",
+   "name": "Upper Oligocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 23.03
+  },
+  {
+   "base_ma": 460.9,
+   "id": "geowhen-2005/upper-ordovician",
+   "name": "Upper Ordovician",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 443.7
+  },
+  {
+   "base_ma": 58.7,
+   "id": "geowhen-2005/upper-paleocene",
+   "name": "Upper Paleocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 55.8
+  },
+  {
+   "base_ma": 306.5,
+   "id": "geowhen-2005/upper-pennsylvanian",
+   "name": "Upper Pennsylvanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 299.0
+  },
+  {
+   "base_ma": 260.4,
+   "id": "geowhen-2005/upper-permian",
+   "name": "Upper Permian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 251.0
+  },
+  {
+   "base_ma": 0.126,
+   "id": "geowhen-2005/upper-pleistocene",
+   "name": "Upper Pleistocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 0.01143
+  },
+  {
+   "base_ma": 3.6,
+   "id": "geowhen-2005/upper-pliocene",
+   "name": "Upper Pliocene",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 1.806
+  },
+  {
+   "base_ma": 422.9,
+   "id": "geowhen-2005/upper-silurian",
+   "name": "Upper Silurian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 416.0
+  },
+  {
+   "base_ma": 228.0,
+   "id": "geowhen-2005/upper-triassic",
+   "name": "Upper Triassic",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 199.6
+  },
+  {
+   "base_ma": 89.3,
+   "id": "geowhen-2005/urakawan",
+   "name": "Urakawan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 77.1
+  },
+  {
+   "base_ma": 125.0,
+   "id": "geowhen-2005/urgonian",
+   "name": "Urgonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 112.0
+  },
+  {
+   "base_ma": 188.0,
+   "id": "geowhen-2005/uruoan",
+   "name": "Uruoan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 169.0
+  },
+  {
+   "base_ma": 110.0,
+   "id": "geowhen-2005/urutawan",
+   "name": "Urutawan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 104.0
+  },
+  {
+   "base_ma": 299.0,
+   "id": "geowhen-2005/uskalikian",
+   "name": "Uskalikian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 294.6
+  },
+  {
+   "base_ma": 2500.0,
+   "id": "geowhen-2005/vaalian",
+   "name": "Vaalian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 2050.0
+  },
+  {
+   "base_ma": 140.2,
+   "id": "geowhen-2005/valanginian",
+   "name": "Valanginian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 136.4
+  },
+  {
+   "base_ma": 83.5,
+   "id": "geowhen-2005/valdonnian",
+   "name": "Valdonnian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 77.0
+  },
+  {
+   "base_ma": 650.0,
+   "id": "geowhen-2005/varanger",
+   "name": "Varanger",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 630.0
+  },
+  {
+   "base_ma": 650.0,
+   "id": "geowhen-2005/varangian",
+   "name": "Varangian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 630.0
+  },
+  {
+   "base_ma": 650.0,
+   "id": "geowhen-2005/vendian",
+   "name": "Vendian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 542.0
+  },
+  {
+   "base_ma": 2.2,
+   "id": "geowhen-2005/venturian",
+   "name": "Venturian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 1.9
+  },
+  {
+   "base_ma": 311.7,
+   "id": "geowhen-2005/vereiskian",
+   "name": "Vereiskian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 309.2
+  },
+  {
+   "base_ma": 33.9,
+   "id": "geowhen-2005/vicksburgian",
+   "name": "Vicksburgian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 28.4
+  },
+  {
+   "base_ma": 305.0,
+   "id": "geowhen-2005/virgilian",
+   "name": "Virgilian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 299.0
+  },
+  {
+   "base_ma": 345.3,
+   "id": "geowhen-2005/visean",
+   "name": "Visean",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 326.4
+  },
+  {
+   "base_ma": 150.8,
+   "id": "geowhen-2005/volgian",
+   "name": "Volgian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 142.0
+  },
+  {
+   "base_ma": 11.5,
+   "id": "geowhen-2005/waiauan",
+   "name": "Waiauan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 10.0
+  },
+  {
+   "base_ma": 260.4,
+   "id": "geowhen-2005/waiitian",
+   "name": "Waiitian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 253.8
+  },
+  {
+   "base_ma": 56.5,
+   "id": "geowhen-2005/waipawan",
+   "name": "Waipawan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 52.0
+  },
+  {
+   "base_ma": 3.6,
+   "id": "geowhen-2005/waipipian",
+   "name": "Waipipian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 2.6
+  },
+  {
+   "base_ma": 27.0,
+   "id": "geowhen-2005/waitakian",
+   "name": "Waitakian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 23.03
+  },
+  {
+   "base_ma": 2.588,
+   "id": "geowhen-2005/waltonian",
+   "name": "Waltonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 1.806
+  },
+  {
+   "base_ma": 61.7,
+   "id": "geowhen-2005/wangerripian",
+   "name": "Wangerripian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 52.0
+  },
+  {
+   "base_ma": 485.0,
+   "id": "geowhen-2005/warendian-lancefieldian",
+   "name": "Warendian/Lancefieldian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 475.0
+  },
+  {
+   "base_ma": 485.0,
+   "id": "geowhen-2005/warendian",
+   "name": "Warendian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 478.6
+  },
+  {
+   "base_ma": 206.0,
+   "id": "geowhen-2005/warepan",
+   "name": "Warepan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 203.0
+  },
+  {
+   "base_ma": 341.0,
+   "id": "geowhen-2005/warsaw",
+   "name": "Warsaw",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 339.0
+  },
+  {
+   "base_ma": 55.5,
+   "id": "geowhen-2005/wasatchian",
+   "name": "Wasatchian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 50.5
+  },
+  {
+   "base_ma": 542.0,
+   "id": "geowhen-2005/waucoban",
+   "name": "Waucoban",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 513.0
+  },
+  {
+   "base_ma": 428.2,
+   "id": "geowhen-2005/wenlock",
+   "name": "Wenlock",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 422.9
+  },
+  {
+   "base_ma": 1.806,
+   "id": "geowhen-2005/werrikooian",
+   "name": "Werrikooian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 1.0
+  },
+  {
+   "base_ma": 385.3,
+   "id": "geowhen-2005/west-fallsian",
+   "name": "West Fallsian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 374.5
+  },
+  {
+   "base_ma": 315.0,
+   "id": "geowhen-2005/westphalian",
+   "name": "Westphalian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 306.5
+  },
+  {
+   "base_ma": 33.9,
+   "id": "geowhen-2005/whaingaroan",
+   "name": "Whaingaroan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 28.0
+  },
+  {
+   "base_ma": 1.9,
+   "id": "geowhen-2005/wheelerian",
+   "name": "Wheelerian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 0.01143
+  },
+  {
+   "base_ma": 471.8,
+   "id": "geowhen-2005/white-rockian",
+   "name": "White Rockian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 462.0
+  },
+  {
+   "base_ma": 475.0,
+   "id": "geowhen-2005/whitlandian",
+   "name": "Whitlandian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 473.5
+  },
+  {
+   "base_ma": 32.0,
+   "id": "geowhen-2005/whitneyan",
+   "name": "Whitneyan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 30.5
+  },
+  {
+   "base_ma": 426.2,
+   "id": "geowhen-2005/whitwellian",
+   "name": "Whitwellian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 425.4
+  },
+  {
+   "base_ma": 299.0,
+   "id": "geowhen-2005/wolfcampian",
+   "name": "Wolfcampian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 280.0
+  },
+  {
+   "base_ma": 630.0,
+   "id": "geowhen-2005/wonokan",
+   "name": "Wonokan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 570.0
+  },
+  {
+   "base_ma": 99.6,
+   "id": "geowhen-2005/woodbinian",
+   "name": "Woodbinian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 93.5
+  },
+  {
+   "base_ma": 268.0,
+   "id": "geowhen-2005/wordian",
+   "name": "Wordian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 265.8
+  },
+  {
+   "base_ma": 260.4,
+   "id": "geowhen-2005/wuchiapingian",
+   "name": "Wuchiapingian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 253.8
+  },
+  {
+   "base_ma": 449.0,
+   "id": "geowhen-2005/wufengian",
+   "name": "Wufengian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 443.7
+  },
+  {
+   "base_ma": 260.4,
+   "id": "geowhen-2005/wujiapingian",
+   "name": "Wujiapingian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 253.8
+  },
+  {
+   "base_ma": 2600.0,
+   "id": "geowhen-2005/wutaian",
+   "name": "Wutaian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 2350.0
+  },
+  {
+   "base_ma": 374.5,
+   "id": "geowhen-2005/xikuangshanian",
+   "name": "Xikuangshanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 359.2
+  },
+  {
+   "base_ma": 175.6,
+   "id": "geowhen-2005/xintiangouan",
+   "name": "Xintiangouan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 167.0
+  },
+  {
+   "base_ma": 429.0,
+   "id": "geowhen-2005/xiushanian",
+   "name": "Xiushanian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 425.5
+  },
+  {
+   "base_ma": 299.0,
+   "id": "geowhen-2005/xixianian",
+   "name": "Xixianian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 270.6
+  },
+  {
+   "base_ma": 349.5,
+   "id": "geowhen-2005/yanguan",
+   "name": "Yanguan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 345.0
+  },
+  {
+   "base_ma": 3.4,
+   "id": "geowhen-2005/yatalan",
+   "name": "Yatalan",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 2.0
+  },
+  {
+   "base_ma": 315.5,
+   "id": "geowhen-2005/yeadonian",
+   "name": "Yeadonian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 314.5
+  },
+  {
+   "base_ma": 397.5,
+   "id": "geowhen-2005/yingtangian",
+   "name": "Yingtangian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 391.4
+  },
+  {
+   "base_ma": 61.5,
+   "id": "geowhen-2005/ynezian",
+   "name": "Ynezian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 55.8
+  },
+  {
+   "base_ma": 249.7,
+   "id": "geowhen-2005/yongningzhenian",
+   "name": "Yongningzhenian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 245.0
+  },
+  {
+   "base_ma": 470.0,
+   "id": "geowhen-2005/ypeenian",
+   "name": "Ypeenian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 468.1
+  },
+  {
+   "base_ma": 55.8,
+   "id": "geowhen-2005/ypresian",
+   "name": "Ypresian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 48.6
+  },
+  {
+   "base_ma": 9.5,
+   "id": "geowhen-2005/yuian",
+   "name": "Yuian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 3.6
+  },
+  {
+   "base_ma": 410.0,
+   "id": "geowhen-2005/yujianian",
+   "name": "Yujianian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 407.0
+  },
+  {
+   "base_ma": 418.7,
+   "id": "geowhen-2005/yulongsian",
+   "name": "Yulongsian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 416.0
+  },
+  {
+   "base_ma": 1375.0,
+   "id": "geowhen-2005/yurmatian",
+   "name": "Yurmatian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 1100.0
+  },
+  {
+   "base_ma": 1.5,
+   "id": "geowhen-2005/yuzanjian",
+   "name": "Yuzanjian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 0.75
+  },
+  {
+   "base_ma": 5.332,
+   "id": "geowhen-2005/zanclean",
+   "name": "Zanclean",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 3.6
+  },
+  {
+   "base_ma": 5.332,
+   "id": "geowhen-2005/zanclian",
+   "name": "Zanclian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 3.6
+  },
+  {
+   "base_ma": 260.4,
+   "id": "geowhen-2005/zechstein",
+   "name": "Zechstein",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 251.0
+  },
+  {
+   "base_ma": 33.5,
+   "id": "geowhen-2005/zemorrian",
+   "name": "Zemorrian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 22.0
+  },
+  {
+   "base_ma": 505.0,
+   "id": "geowhen-2005/zhungxian",
+   "name": "Zhungxian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 501.0
+  },
+  {
+   "base_ma": 199.6,
+   "id": "geowhen-2005/ziliujingian",
+   "name": "Ziliujingian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 175.6
+  },
+  {
+   "base_ma": 509.0,
+   "id": "geowhen-2005/zuzhuangian",
+   "name": "Zuzhuangian",
+   "origin": "geowhen-2005",
+   "parent": null,
+   "rank": "stage",
+   "top_ma": 505.0
+  }
+ ],
+ "origins": [
+  {
+   "citation": "Walker, J.D., and Geissman, J.W., compilers, 2022, Geologic Time Scale v. 6.0: Geological Society of America, https://doi.org/10.1130/2022.CTS006C",
+   "digest": "sha256:8956694817733181b7eb16d89de2484fd37cdcecf937856663afaaca2d4cc482",
+   "id": "gsa-v6.0",
+   "retrieved": "2026-12-03",
+   "title": "GSA Geologic Time Scale v. 6.0",
+   "url": "https://rock.geosociety.org/net/documents/gsa/timescale/timescl.pdf"
+  },
+  {
+   "citation": "Robert A. Rohde, GeoWhen Database, page last updated 2005-01-17; regional and obsolete names included.",
+   "digest": "sha256:8cd0a7b7e0be2cf02312104114352c0f99e8a4bec43b4c7361aabab40c102d9f",
+   "id": "geowhen-2005",
+   "retrieved": "2026-12-03",
+   "title": "GeoWhen Database",
+   "url": "https://timescalefoundation.org/resources/geowhen/downloads/geolist.txt"
+  }
+ ],
+ "version": "time-scale-2026-12-03"
+}

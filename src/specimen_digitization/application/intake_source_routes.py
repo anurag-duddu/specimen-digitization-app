@@ -112,7 +112,7 @@ def install_source_routes(app, prefix, service, manager, *, identity, principal,
         # staging. Temporary private bytes are removed without creating a draft.
         with tempfile.TemporaryDirectory(prefix='intake-preview-') as directory:
             blobs = LocalBlobs(Path(directory))
-            asset = verify_photo(content, dict(media_type=media_type, width=None, height=None), blobs, service.codec_policy)
+            asset = verify_photo(content, dict(media_type=media_type, width=None, height=None), blobs, service.scope_codec_policy(p))
             with Image.open(io.BytesIO(blobs.get(asset['view_derivative']['blob_ref']))) as image:
                 image.thumbnail((800, 800))
                 out = io.BytesIO()

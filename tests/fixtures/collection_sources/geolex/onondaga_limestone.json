@@ -1,0 +1,12 @@
+{
+ "name": "onondaga_limestone",
+ "method": "GET",
+ "url": "https://ngmdb.usgs.gov/connect/apiv1/geolex/units/?units_in=Onondaga%20Limestone&format=json",
+ "form": null,
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":3109,\"unit_name\":\"Onondaga\",\"age_description\":[\"Middle Devonian*\"],\"usages\":[{\"usage\":\"Onondaga Formation\",\"states\":[\"VA\",\"PA\"]},{\"usage\":\"Onondaga Limestone\",\"states\":[\"PA\",\"NY\",\"NJ\",\"MD\",\"VA\",\"WV\"]},{\"usage\":\"Onondaga Group\",\"states\":[\"PA\",\"OH\",\"WV\"]}],\"nomenclature_remarks\":[],\"url\":\"https://ngmdb.usgs.gov/Geolex/Units/Onondaga_3109.html\",\"details\":\"https://ngmdb.usgs.gov/connect/apiv1/geolex/units/3109/?format=json\"}]}",
+ "recorded": "2026-12-03T23:16:24Z"
+}

@@ -1,0 +1,10 @@
+{
+ "name": "not_found",
+ "method": "GET",
+ "url": "https://www.marinespecies.org/rest/AphiaRecordsByName/Zzyqxv%20alba?like=false&marine_only=false",
+ "form": null,
+ "status": 204,
+ "headers": {},
+ "body": "",
+ "recorded": "2026-12-03T22:59:46Z"
+}
