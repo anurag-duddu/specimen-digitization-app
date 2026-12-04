@@ -549,6 +549,12 @@ ClearanceBlocker _issueFor(
     } else if (code == 'identified_by_irn_identity_unproved') {
       field ??= _matchingField(specimen, 'identified_by_irn');
     }
+  } else if (base == 'identifier_format' && suffix.isNotEmpty) {
+    // A profile that declares its own catalogue number names that field in
+    // the code (identifier_format:<field>, field_research/step.py). It is
+    // the same check, in the same words.
+    message = _recordMessages[base];
+    field ??= _matchingField(specimen, suffix);
   } else if ((base == 'elevation_invalid' || base == 'elevation_range') &&
       (suffix == 'm' || suffix == 'ft')) {
     message = 'Check the elevation range ($suffix)';
@@ -613,11 +619,12 @@ ClearanceBlocker _issueFor(
 String? _nonempty(Object? value) =>
     value is String && value.trim().isNotEmpty ? value : null;
 
+/// [key] when it is one of the record's own fields, else null. The server
+/// names a field by the same rule (`review_summary.attention_fields`), so a
+/// reason reaches the fields a collection profile declares as it reaches the
+/// 20 of the insect contract (tests/fixtures/field_attention.json).
 String? _matchingField(Specimen specimen, String key) =>
-    contractFieldNames.containsKey(key) &&
-        specimen.fields.any((Json field) => field['field_key'] == key)
-    ? key
-    : null;
+    specimen.fields.any((Json field) => field['field_key'] == key) ? key : null;
 
 String? _matchingRegion(Specimen specimen, Object? id) =>
     id is String &&
