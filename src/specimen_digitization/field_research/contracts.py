@@ -193,6 +193,10 @@ class FieldTask:
     # sentence naming the check of the stage the expert's earlier answer failed
     # and what it saw, which the expert's request carries after its input.
     reask: str | None = None
+    # The run's profile declares its fields (step.declared_profile_of). On such a run a text every
+    # reader of the label writes alike is named by the image at its own units alone
+    # (agreement.image_backs); False, and nothing changes, on an insect run.
+    declared: bool = False
 
 
 @dataclass(frozen=True)
