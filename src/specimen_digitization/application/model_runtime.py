@@ -22,6 +22,7 @@ from .field_resolution import Reading
 from .organiser import extraction_readings
 from .reading_units import ReadingUnits, declared_profile_for_run
 from .reading_units import problems as unit_problems
+from .region_pixels import CROP_BOUND_KEY
 from .reliability import (
     AdapterFailure,
     ReadingStopped,
@@ -147,11 +148,16 @@ def _model_child(payload):
                 "refused": exc.refused,
                 # A malformed answer's reported tokens (reliability.reported_usage).
                 "usage": exc.usage,
+                # The provider's HTTP status, and what it said about a request it
+                # refused as invalid: bounded and cleaned (reliability.provider_message).
+                "http_status": exc.http_status,
+                "detail": exc.detail,
             }
         ).encode()
     except OperationalBlock as exc:
         # Only application-owned fixed codes cross this boundary. Provider error
-        # strings and tracebacks are suppressed by the worker process runner.
+        # strings and tracebacks are suppressed by the worker process runner; the
+        # one exception is an adapter failure's bounded, cleaned ``detail`` above.
         return json.dumps({"status": "blocked", "code": str(exc)}).encode()
 
 
@@ -199,7 +205,10 @@ def invoke_model(
         "profile": run.profile.model_dump(mode="json"),
         "dependencies": {
             k: run.dependencies[k]
-            for k in ("routes", "prompts")
+            # The crop bound too: the child cuts the crop it sends (region_pixels).
+            # The first-pass route's second provider: the child serves a pin at
+            # it only when the run pinned it (first_pass.serving_route).
+            for k in ("routes", "prompts", CROP_BOUND_KEY, "first_pass_fallback")
             if k in run.dependencies
         },
     }
@@ -270,6 +279,9 @@ def invoke_model(
             outcome_unknown=body["outcome_unknown"],
             refused=body.get("refused") is True,
             usage=checked_usage(body.get("usage")),
+            # Checked again on this side of the process boundary (AdapterFailure).
+            http_status=body.get("http_status"),
+            detail=body.get("detail"),
         )
     if body["status"] == "blocked":
         raise OperationalBlock(body["code"])
