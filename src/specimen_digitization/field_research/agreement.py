@@ -1908,7 +1908,12 @@ def labels_by_rule(task: FieldTask, regions: Mapping[str, Sequence[Reading]],
     5. Several have (a candidate inside a backed one at the same place, _nested, is no
        rival of it at those places and takes no part): with an IMAGE or a SOURCE backing among them, the best-backed settles
        (SOURCE above IMAGE above TEXT, then more readers, then the earlier reader), marked
-       (CONTESTED), the others listed in Label.others; when two or more rank first alike
+       (CONTESTED), the others listed in Label.others; on a run whose profile declares its
+       fields, a candidate the image names and no source backs ranks as TEXT where another
+       backed candidate is written over the same units by MIN_BACKING_READERS readers or
+       more and by more readers than it (the owner, 2026-12-04, of one reader's "Nininge"
+       settled over two readers' "Nininger": "Nininger should have been fixed by
+       harness"); when two or more rank first alike
        (the same first reader too), the label does not settle and their texts are its
        options (Label.tied); with no IMAGE or SOURCE backing among them, the label does not
        settle, and the backed candidates' texts are its options.
@@ -2036,8 +2041,24 @@ def _settle_by_rule(task: FieldTask, group: Sequence[Reading], each: Sequence[fr
         return Label(texts, candidates=tuple(candidates), blocked=blocked,
             options=tuple(literal_of[candidate] for candidate in sorted(backed, key=lambda c: c.first)))
 
+    def places(candidate: Backed) -> set[tuple[str, ...]]:
+        """The units each place of the candidate's texts covers, whole, in its readers."""
+        return {tuple(unit.id for unit in cover) for reading, own in zip(group, each)
+            for text in own & candidate.texts for _, cover in _covered(reading, text) if cover}
+
+    def outvoted(candidate: Backed) -> bool:
+        """On a declared run, a candidate the image names and no source backs, where another
+        backed candidate is written over the same units by MIN_BACKING_READERS readers or
+        more and by more readers than it: one reader's spelling against two ("Nininge"
+        beside two "Nininger"). The image's judgement there is a choice between the
+        readers' texts, so it repeats the one reader and does not outweigh the others."""
+        return (task.declared and IMAGE in candidate.backings and SOURCE not in candidate.backings and any(
+            other is not candidate and other.readers >= MIN_BACKING_READERS and other.readers > candidate.readers
+            and places(candidate) & places(other) for other in backed))
+
     def rank(candidate: Backed) -> tuple[int, int, int]:
-        return max(STRENGTH[kind] for kind in candidate.backings), candidate.readers, -candidate.first
+        strength = STRENGTH[TEXT] if outvoted(candidate) else max(STRENGTH[kind] for kind in candidate.backings)
+        return strength, candidate.readers, -candidate.first
 
     best = max(backed, key=rank)
     if sum(rank(candidate) == rank(best) for candidate in backed) > 1:

@@ -932,7 +932,16 @@ handover runs field research instead of the six specialists:
      label one reader read backs nothing). Exactly one backed candidate settles the label: cleared
      with an IMAGE or a SOURCE backing, else marked for a person
      (`text_only`); among rival backed candidates the best backed settles,
-     marked (`conflict`), and when none of them has an IMAGE or a SOURCE
+     marked (`conflict`; on a run whose profile declares its fields, a
+     candidate the image names and no source backs ranks as one readers
+     alone back where another backed candidate is written over the same
+     units by two readers or more and by more readers than it: the first
+     pass's judgement of a unit is a choice between its readers' texts and
+     does not outweigh two of them, `outvoted` in
+     `agreement._settle_by_rule`, after the owner's words of 2026-12-04
+     on one reader's "Nininge" settled over two readers' "Nininger",
+     "Nininger should have been fixed by harness"), and when none of them
+     has an IMAGE or a SOURCE
      backing, or two rank first alike, the label does not settle and their
      texts are a person's options. For each label that settles, the step
      records a finding, rule `field_settlement`: an info finding
