@@ -97,6 +97,15 @@ share the `handwriting-muse` reader's provider and no reader's model family.
 Each is pinned by model id and provider, as the readers are, and a reader or
 first-pass call refuses a route outside its role (HARNESS.md section 5).
 
+A route may also name a second concrete provider of the same model
+(`HuggingFaceInferenceRoute.fallback_provider`), on the router and at the same
+list price. Hugging Face's automatic fallback is still not used: a run pins the
+second provider beside the route, and its workflow sends a first-pass attempt
+there only after the route's provider refused one with a rate limit, inside the
+same attempt limit (HARNESS.md section 3, Failures, and section 5). Since
+2026-12-04 `first-pass-glm` names `together` beside `baseten`; no other route
+names one.
+
 A route may also carry request options: provider-specific fields sent in the
 body of every request on it (`HuggingFaceInferenceRoute.request_options`, sent
 as Pydantic AI's `extra_body`). They are not part of the pin. Since 2026-10-18

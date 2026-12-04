@@ -7,6 +7,87 @@ from pydantic_ai.models.instrumented import InstrumentationSettings
 from pydantic_ai.models.wrapper import WrapperModel
 
 
+# The longest provider message kept, in characters.
+DETAIL_LIMIT = 200
+# What stands for every part of a provider's message that is not kept.
+REMOVED = "_"
+# The words a provider's message may keep: the terms a refusal is written in.
+# No name, place, identifier, number or key is among them, so none can be kept.
+_WORDS = frozenset(
+    """
+    a an the this that it its is are was were be been being has have had do does did
+    not no of to in on at by for from with without and or but than as if when while
+    must should can cannot could may might will would please try again later
+    too exceed exceeds exceeded exceeding over under above below within beyond
+    large larger largest small smaller smallest long longer short shorter big bigger
+    high higher low lower less more least most greater fewer equal between up down only
+    max maximum min minimum limit limits limited size sizes length width height side
+    dimension dimensions resolution aspect ratio area megapixel megapixels mp
+    pixel pixels px byte bytes kb mb gb kib mib gib token tokens context window
+    input inputs output outputs request requests response body payload content contents
+    media image images image_url picture photo url uri base64 data file files upload
+    format formats type types mime png jpeg jpg webp gif bmp tiff heic json schema
+    field fields parameter parameters param params argument arguments option options
+    value values property properties key keys api api_key credential credentials
+    invalid valid unsupported supported support supports unknown unrecognized
+    unexpected missing required requires require allowed permitted enabled disabled
+    model models provider providers route routes endpoint endpoints deployment
+    found exist exists existing available unavailable ready loaded
+    error errors failed failure fail bad malformed corrupt corrupted truncated empty
+    decode decoded decoding encode encoded encoding parse parsed parsing read
+    validation validate unprocessable entity rejected refused denied forbidden
+    unauthorized authentication authorization permission rate quota billing payment
+    reduce resize resized downscale smaller_image got received expected given provided
+    you your we our user system assistant role message messages prompt chat
+    completion completions inference vision multimodal text string integer number
+    float boolean array object list null none true false total count per each every
+    http https status code max_tokens temperature stream tool tools tool_choice
+    response_format invalid_request_error bad_request not_found
+    """.split()
+)
+_EDGES = ".,;:!?()[]{}<>'\"`*=#"
+
+
+def _kept(part: str) -> str:
+    core = part.strip(_EDGES).lower()
+    return core if core in _WORDS else REMOVED
+
+
+def provider_message(value) -> str | None:
+    """What a provider said about a request it refused, safe to keep.
+
+    The message of its error body, word by word: a word of the fixed list above
+    is kept, in lower case; every other part is replaced by ``REMOVED``,
+    whatever it is. So what is kept is a sequence of listed words and
+    ``REMOVED`` marks and nothing else: no value the provider wrote or echoed (a
+    key, a number, an address, a name, a place, encoded data) can be in it. At
+    most ``DETAIL_LIMIT`` characters, ending on a whole part; None when no word
+    is kept.
+    """
+    if isinstance(value, dict):
+        for key in ("error", "message", "detail", "msg"):
+            if value.get(key) is not None:
+                return provider_message(value[key])
+        return None
+    if isinstance(value, (list, tuple)):
+        return provider_message(value[0]) if value else None
+    if not isinstance(value, str):
+        return None
+    parts, length = [], 0
+    for part in "".join(c if " " < c <= "~" else " " for c in value).split():
+        kept = _kept(part)
+        if kept == REMOVED and parts[-1:] == [REMOVED]:
+            continue
+        # Whole parts only: a part cut short would be neither a listed word nor the mark.
+        length += len(kept) + bool(parts)
+        if length > DETAIL_LIMIT:
+            break
+        parts.append(kept)
+    if all(part == REMOVED for part in parts):
+        return None
+    return " ".join(parts)
+
+
 class ProviderRequestNotSent(RuntimeError):
     """A provider request that failed before it was handed to the network.
 
@@ -58,9 +139,19 @@ class PrivateProviderModel(WrapperModel):
         except ProviderRequestNotSent:
             raise  # Already sanitized by a PrivateProviderModel beneath this one.
         except ModelHTTPError as exc:
-            raise ModelHTTPError(
+            sanitized = ModelHTTPError(
                 exc.status_code, self.model_name, "provider_request_failed"
-            ) from None
+            )
+            # What the provider said, cleaned and cut short (provider_message),
+            # for the one caller that keeps it (reliability.run_agent_bounded,
+            # a reader's refused request). An attribute, never the message or
+            # the body, which instrumentation may record.
+            sanitized.provider_detail = (
+                exc.provider_detail
+                if hasattr(exc, "provider_detail")
+                else provider_message(exc.body)
+            )
+            raise sanitized from None
         except TimeoutError:
             raise TimeoutError("provider_request_timeout") from None
         except Exception:

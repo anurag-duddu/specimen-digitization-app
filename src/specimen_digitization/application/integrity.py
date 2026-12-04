@@ -7,7 +7,7 @@ from PIL import Image
 
 from .domain import Specimen
 from .storage import BlobStore
-from .region_pixels import region_png
+from .region_pixels import crop_bound_of, region_png
 
 
 class EvidenceIntegrityError(RuntimeError):
@@ -97,7 +97,7 @@ def verify_evidence(specimen: Specimen, blobs: BlobStore) -> None:
                 require(region.asset_id == asset.id)
                 require(region.x + region.width <= asset.width)
                 require(region.y + region.height <= asset.height)
-                crop = region_png(image, region)
+                crop = region_png(image, region, crop_bound_of(run))
                 input_hashes[region.id] = hashlib.sha256(crop).hexdigest()
                 if region.crop_ref:
                     require(read(region.crop_ref) == crop)

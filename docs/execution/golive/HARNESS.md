@@ -147,6 +147,32 @@ and the organiser to keep every unknown outcome as a block. Paths are under
   refusal that costs nothing (DATA_CONTRACT.md). The attempt that uses up
   `max_attempts` is given up on (`first_pass_has_no_attempt_left`,
   workflow.py:2314-2346; `extraction_has_no_attempt_left`, workflow.py:2348-2367).
+- A first pass whose route names a second provider (`fallback_provider`,
+  section 5) can be sent there (added 2026-12-04; `first_pass.turn_provider`,
+  `tests/test_first_pass_fallback.py`). The run pins the second provider beside
+  the route (`dependencies.first_pass_fallback`). When the route's provider
+  answers an attempt with a rate limit, the run's route pin moves to the second
+  provider and the step's next attempt goes there, after the ordinary backoff
+  and not the rate limit's wait. When an attempt at the second provider fails
+  and is retried or given up on, the pin moves back; so it does when that
+  attempt's worker stopped before saving its result
+  (`Workflow._settle_lost_reading`). A refusal that blocks a run at the route's
+  own provider (a request refused as invalid, HTTP 401, HTTP 403) is such a
+  failure at the second one, never a block; it and an HTTP 402 there carry the
+  status in the failure's code (`first_pass_fallback_http_<status>`), which the
+  worker's `Specimen step failed` line shows beside `provider=`. While such an
+  attempt waits for its retry the run's blocker is `model_provider_error`, a
+  retry cause the app knows. A result the worker could not accept is held
+  for a person as before, and leaves the pin where it is. No attempt is added: every attempt counts
+  against the same `max_attempts`, reserves the same amount (the price list is
+  keyed by route) and counts one step. The pin stays where it is for the run's
+  later labels, and the provider circuit is the pinned provider's own. Each
+  move is kept in `dependencies.route_repins` (rule
+  `first-pass-rate-limit-fallback-v1`). Each attempt's cost row names the
+  provider it went to (`served_by`), as does the step's audit event
+  (`after.provider`), an attempt settled as lost included; the decision's call names the provider that answered. A
+  run pinned before the key existed, a first pass that is not an ordinary one
+  (the evidence pilot's) and a route that names no second provider never move.
 - An answer still invalid after Pydantic AI's one output retry is
   `model_malformed_response` (reliability.py:397-404) and is given up on at once,
   never retried (workflow.py:2339, 2364).
@@ -174,7 +200,9 @@ and the organiser to keep every unknown outcome as a block. Paths are under
   workflow.py:390-397) is given up on unsent (workflow.py:966-973).
 - An authentication or authorization error, and a request the provider refuses
   as invalid (HTTP 400, 404, 413 or 422: `model_request_rejected`), block at once
-  and name their cause, since asking again repeats them.
+  and name their cause, since asking again repeats them. A reader's refused
+  request is the one exception since 2026-12-04: it ends that reading and the
+  run goes on ("A reader's refused request", below).
 - A missing pinned route or prompt blocks a first pass as
   `pinned_model_route_unavailable` or `pinned_prompt_unavailable`
   (first_pass.py:338-353); a changed pinned route blocks the organiser as
@@ -211,9 +239,8 @@ releases its reservation (`cost_basis: refused`, DATA_CONTRACT.md), and, since
 2026-10-17, an attempt whose provider reported every request's tokens (an answer
 that stayed malformed, a reading stopped by its limits), which costs what those
 tokens cost and releases the rest (`cost_basis: computed`). An authentication or
-authorization error, and a request the provider refuses as invalid (HTTP 400,
-404, 413, 422: `model_request_rejected`), still block at once and name their
-cause, since asking again repeats them. A reviewer cannot record supported text
+authorization error still blocks at once and names its cause, since asking again
+repeats it. A reviewer cannot record supported text
 for a region no reader read (the decision is refused, 422, and the record is
 unchanged: verification would refuse text with no reading to trace to); an
 abstention still can be recorded.
@@ -224,6 +251,64 @@ reader of the evidence pilot, whose exact cohort
 reservations and zero retries never replay a paid call (a pilot reader that is
 stopped by its limits ends as `external_outcome_unknown` too). A run that was
 already blocked as `external_outcome_unknown` stays so.
+
+**A reader's refused request** (2026-12-04; the collections run, where 23 of 223
+photos ended `processing_blocked` on one reader's refusal while the other
+readers had read the label). A reader whose provider refuses the request as
+invalid (HTTP 400, 404, 413 or 422: `model_request_rejected`) is given up on at
+once, without a retry, since asking again repeats the refusal
+(`reliability.reading_request_rejected`; a reader of the evidence pilot keeps
+its block). The step completes with no observation, as for a reader whose
+attempts are used up, and the run goes on to its queue decision. What records
+it:
+
+- a warning finding `reading_request_rejected:{region}:{route}:http_{status}`
+  (rule `reading-request-rejected-v1`, `reliability.note_rejected_reading`);
+- the reading's `paid_calls` row, `failed`, with `failure_code`
+  `model_request_rejected:http_{status}` and its reservation held in full;
+- the worker's log line `branch=reading_request_rejected` with `http_status` and
+  `provider_message`: what the provider said, kept only for a reader's first
+  request (its fixed prompt and the crop; a later request holds the model's
+  earlier answer, which is label text), and of it only the words of a fixed
+  list of refusal terms, in lower case: every other part is replaced by `_`,
+  whatever it is (a key, a number, an address, a name, encoded data), and the
+  result ends on a whole word within 200 characters
+  (`provider_privacy.provider_message`). Instrumentation still sees only
+  `provider_request_failed`.
+
+A label no reader read, with a reader refused, holds the record:
+`label_unread_request_rejected:{region}` is a derived standing hold
+(`standing_holds.unread_labels`), so the record is held for a person and never
+cleared by the system, whatever its other labels give. A label another reader
+read keeps the ordinary `independent_observations_missing:{region}` reason. A
+misconfigured route (a wrong model id answers 404 on every label) therefore
+shows as that finding with its status on every record, and holds every record
+it leaves unread. A first pass, the organiser and field research still block on
+`model_request_rejected`.
+
+**The crop a reader is sent is bounded** (2026-12-04). A run pins
+`dependencies["reader_crop_bound"]` when its dependencies are first pinned
+(`ProductionAdapters.pin_dependencies`): version `reader-crop-bound-v1`, long
+side 3,072 px, 8,000,000 pixels, 8,000,000 encoded bytes, and no other numbers
+(`region_pixels.crop_bound_of` refuses any other pin; it compares numbers by
+value, since the production store returns them as doubles). The canonical crop
+(`region_pixels.region_png`, the bytes whose digest is every observation's
+`input_sha256`) of a region within the bound is byte for byte the unbounded
+one; a larger one is scaled down (Lanczos, aspect kept, the short side rounded
+up) before it is encoded, and scaled again until its PNG is within the byte
+bound. A crop carries the photo's colour profile, which scaling does not
+shrink: on a crop over the byte bound a profile of more than an eighth of the
+bound is left out, so the pixels always have room. The readers, the first pass,
+the second opinion and the evidence check all cut the crop under the run's pin,
+so the digest still verifies. A run with no pin (every run pinned before the
+bound) keeps the unbounded crop and is pinned again without the bound, so its
+pins stay the ones it stored (the evidence pilot compares them). A region's
+geometry stays in the photo's pixels: no model returns a position inside a
+crop. The numbers come from the 882 reader calls of the 223 collection
+photos: Nemotron at Baseten refused every crop of 16.44 MB or more and every
+crop whose long side, after its own resize to about 3.2 megapixels, was 3,647 px
+or more (accepted: 15.34 MB and 3,492 px); Qwen at DeepInfra refused 22.29 MB
+and more, and spends one token per 28 by 28 pixels against a 16,000-token limit.
 
 **A provider call that times out** (2026-11-21; the coordinator's engineering
 ruling, "a timeout is a timeout", not an owner ruling; it adds no adjudication or
@@ -998,6 +1083,30 @@ Tests: `tests/test_first_pass_reasoning_bound.py`. The harness's gateway counts
 a route's options as part of the settings each request must carry
 (`research_harness/gateway.py`, `tests/test_harness_route_options.py`), so an
 option on `harness-deepseek` would not block its requests; it has none.
+
+**The first pass's second provider (2026-12-04).** Baseten refused first passes
+with HTTP 429 in bursts on 2026-12-04 (the run of 223 collection photos, and 2
+of 3 probe calls the same day). `first-pass-glm` therefore names a second
+provider of the same model, `together`, at the same list price that day (USD
+0.15 and 0.50 per million tokens), so the route's one price row holds for both.
+Hugging Face never chooses between them: section 3, Failures, says when a run
+sends an attempt to the second one. It is sent the route's request options and
+the first pass's own (`reasoning_effort`, `temperature`). Probed on 2026-12-04
+by the collections program's coordinator session with a local development
+token, not the runtime's: `zai-org/GLM-5.3-Flash:together` on the router, with
+an image, a forced tool call, `reasoning_effort: "low"` and `temperature: 0`,
+answered HTTP 200 with a valid tool answer 3 times of 3, and 152 first passes
+in that session's measurement runs the same day met no 402 and no rate limit.
+Every answer carried `x-inference-provider: openrouter`. Not established: that
+Together answers the production runtime's token, which no agent reads (on
+2026-10-18 it was answered HTTP 402 there, above), and how Together's answers
+score against the reference readings. How the first is learned: the first
+production first pass a rate limit sends there writes a cost row with
+`served_by: together`; if the token may not use it, the worker's log shows
+`code=first_pass_fallback_http_402 provider=together` for that attempt, and
+the label's next attempt goes back to the route's provider. So an unusable
+second provider costs a rate-limited label one of its attempts and never
+blocks a run. The NVIDIA option's first-pass route names no second provider.
 
 **Runs started before a route changes.** A request option is not part of a
 run's pin (`dependencies.routes` keeps model id and provider), so a run started

@@ -351,15 +351,20 @@ def test_a_rate_limited_first_pass_waits_holding_no_lease_and_is_not_sent_early(
         "model_rate_limited",
         None,
     )
-    # Before this change the retry was 2 s away (2 to 4 s with jitter).
+    # The route pins a second provider (2026-12-04), and the second attempt
+    # goes to it: the provider that refused is not asked, so the wait is the
+    # ordinary backoff (2 s here), not the rate limit's floor. A run without
+    # that pin still waits its 30 s
+    # (test_first_pass_fallback.test_a_run_pinned_without_the_second_provider_never_uses_it).
     retry = datetime.fromisoformat(run.next_retry_at)
-    assert retry == start + timedelta(seconds=30)
+    assert retry == start + timedelta(seconds=2)
     # A step before then sends nothing and saves nothing.
     revision = last_specimen(workflow, principal, ident).version
     workflow.clock = lambda: retry - timedelta(seconds=1)
     assert workflow.step(principal, ident).version == revision
     assert requests(tmp_path, "first_pass") == 1
-    # At its time the second attempt goes out; refused again, it waits 90 s.
+    # At its time the second attempt goes out; refused there too, the third
+    # goes back to the provider that refused first, after the rate limit's 90 s.
     workflow.clock = lambda: retry
     run = workflow.drain(principal, ident).run
     assert requests(tmp_path, "first_pass") == 2

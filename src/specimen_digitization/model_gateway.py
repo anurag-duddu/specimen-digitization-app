@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from types import MappingProxyType
 from typing import Literal
 
@@ -61,6 +61,13 @@ class HuggingFaceInferenceRoute:
     # ModelProfile.forced_tool_choice_disables_thinking does for the providers
     # whose Pydantic AI models honour it (its HuggingFaceModel does not).
     forced_tool_choice_disables_thinking: bool = False
+    # A second concrete provider of the same model, at the same list price
+    # (the price list is keyed by route). Hugging Face never chooses it: a run
+    # pins it beside the route (first_pass.FALLBACK_PIN) and its workflow
+    # sends an attempt there only after this route's provider refused one
+    # with a rate limit (HARNESS.md section 3, Failures). It is sent this
+    # route's request options, which must hold there too.
+    fallback_provider: str | None = None
 
     def __post_init__(self) -> None:
         if self.structured_output_mode != "tool":
@@ -75,6 +82,22 @@ class HuggingFaceInferenceRoute:
                 "Hugging Face routes must pin a concrete provider; automatic "
                 "routing and policy suffixes are not allowed."
             )
+        if self.fallback_provider is not None and (
+            self.fallback_provider.strip().lower() in disallowed_provider_policies
+            or self.fallback_provider == self.provider
+            or self.transport != "router"
+        ):
+            raise ValueError(
+                "A route's fallback is another concrete provider, on the router."
+            )
+
+    @property
+    def fallback(self) -> HuggingFaceInferenceRoute | None:
+        """This route at its fallback provider (same model, request options and
+        transport), or None when it names none. A fallback has no fallback."""
+        if self.fallback_provider is None:
+            return None
+        return replace(self, provider=self.fallback_provider, fallback_provider=None)
 
     def serves_with_images(self, logical_capability: str) -> bool:
         """Whether this route plays the role and takes the text and image it is sent."""
@@ -148,6 +171,15 @@ STAGE_HUGGINGFACE_ROUTES: Mapping[str, HuggingFaceInferenceRoute] = MappingProxy
             # DeepInfra, which now serves both readers and the harness.
             provider="baseten",
             transport="router",
+            # Baseten refused first passes with HTTP 429 in bursts (the run of
+            # 223 collection photos, 2026-12-04; 2 of 3 probe calls the same
+            # day). Together serves the same model on the router at the same
+            # list price (USD 0.15 and 0.50 per million tokens, 2026-12-04),
+            # and answered this route's request options with a development
+            # token that day. Not established: that it answers the production
+            # token (HTTP 402 there on 2026-10-18), and its score on the
+            # reference readings (HARNESS.md section 5).
+            fallback_provider="together",
             # Novita runs the model's hidden reasoning in full, which stopped
             # about a fifth of first passes at the 4,096-token cap. "medium"
             # ended the cap stops and scored best against the reference
@@ -386,7 +418,19 @@ class HuggingFaceModelGateway:
 
     def model_for(self, route_id: str) -> ArgumentPreservingHuggingFaceModel:
         """Return a Pydantic AI model bound to the route's concrete provider."""
-        route = self.route(route_id)
+        return self._model(self.route(route_id))
+
+    def fallback_model_for(self, route_id: str) -> ArgumentPreservingHuggingFaceModel:
+        """The route's model bound to its fallback provider; a route that names
+        none raises."""
+        fallback = self.route(route_id).fallback
+        if fallback is None:
+            raise ModelGatewayConfigurationError(
+                f"Hugging Face route {route_id!r} names no fallback provider."
+            )
+        return self._model(fallback)
+
+    def _model(self, route: HuggingFaceInferenceRoute) -> ArgumentPreservingHuggingFaceModel:
         timeout_options = (
             {"timeout": self._timeout_seconds}
             if self._timeout_seconds is not None
