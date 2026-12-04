@@ -263,9 +263,10 @@ def test_the_nine_collections_profiles_are_published_in_testing_and_serve_no_col
         assert profile.processing.program_allowance.ledger_collection == "insects"
         assert (profile.model_routes, profile.first_pass_route, profile.harness_route) == (
             base.model_routes, base.first_pass_route, base.harness_route)
-        # "HEIC" waits for the segmentation fix (collections-program status/enable.md): until a HEIC upload
-        # reaches segmentation decoded, a profile that lists it would fail every such run there.
-        assert profile.allowed_input_formats == base.allowed_input_formats == ("JPEG", "PNG")
+        # HEIC since #481: intake decodes it and segmentation reads the decoded PNG. The insect
+        # profile keeps what it had.
+        assert profile.allowed_input_formats == ("JPEG", "PNG", "HEIC")
+        assert base.allowed_input_formats == ("JPEG", "PNG")
         assert profile.date_rules.two_digit_year_century is None
         text = ontology.render_profile(profile.fields)
         assert not [word for word in ("insect", "slide", "fmnh_ins_number", "identified_by_irn") if word in text.casefold()], (
