@@ -1007,6 +1007,12 @@ def create_app(
             started = selected.start().status == "requested" or started
         return {"started": started}
 
+    def collection_codec_policy(collection_id):
+        """Optional codecs follow the collection's published profile; an unresolved collection gets none."""
+        from .image_codecs import codec_policy_for
+        profile = registry.resolve(collection_id).profile
+        return codec_policy_for(profile.allowed_input_formats if profile else (), codec_policy)
+
     @app.post(prefix + "/images/preflight")
     async def image_preflight(
         organization_id: str,
@@ -1014,12 +1020,11 @@ def create_app(
         request: Request,
         user=Depends(identity),
     ):
-        from .image_codecs import CodecPolicy
         from .image_preflight import preflight_image
         from starlette.concurrency import run_in_threadpool
 
         principal(user, organization_id, collection_id, write=True)
-        policy = codec_policy or CodecPolicy()
+        policy = collection_codec_policy(collection_id)
         content = bytearray()
         async for part in request.stream():
             if len(content) + len(part) > policy.limits.max_bytes:
@@ -1451,7 +1456,7 @@ def create_app(
         if hashlib.sha256(content).hexdigest() != doc["sha256"]:
             raise ValueError("Original checksum mismatch")
         from .intake_image import verify_photo
-        verified = verify_photo(content, doc, blobs, codec_policy)
+        verified = verify_photo(content, doc, blobs, collection_codec_policy(p.scope.collection_id))
         dimensions = (verified["width"], verified["height"])
         doc.update(width=dimensions[0], height=dimensions[1])
         actual_type = verified["media_type"]
@@ -3237,7 +3242,8 @@ def create_app(
         dispatch_pipeline=lambda p, s: process_background(p, s.id) if mode == 'synthetic' else start_worker(p.scope),
         dispatch_intake=(lambda p: dispatch_for_scope(intake_dispatcher, p.scope)) if intake_dispatcher else None,
         sources=intake_sources or IntakeSources(source_registry=source_registry, source_reader=source_reader),
-        codec_policy=codec_policy, synthetic=mode == 'synthetic')
+        codec_policy=codec_policy, synthetic=mode == 'synthetic',
+        codec_policy_for_scope=lambda scope: collection_codec_policy(scope.collection_id))
     app.state.intake = intake
     connections = None
     if intake_oauth_config:
