@@ -1,10 +1,40 @@
 """Sanitize provider exceptions before agent instrumentation can record bodies."""
 
+import re
 from contextvars import ContextVar
 
 from pydantic_ai.exceptions import ModelHTTPError
 from pydantic_ai.models.instrumented import InstrumentationSettings
 from pydantic_ai.models.wrapper import WrapperModel
+
+
+# The longest provider message kept, in characters.
+DETAIL_LIMIT = 200
+_SECRETS = re.compile(
+    r"(?i)bearer\s+\S+"  # an Authorization value
+    r"|\b(?:hf|sk|pk|key|tok)[_-][A-Za-z0-9_-]{6,}"  # a provider key
+    r"|\S+@\S+"  # an address
+    r"|[A-Za-z0-9+/=_-]{24,}"  # a token, a digest or encoded data
+)
+
+
+def provider_message(value) -> str | None:
+    """What a provider said about a request it refused, safe to keep: the
+    message of its error body, in printable ASCII on one line, with anything
+    shaped like a credential, an address or encoded data replaced, and cut to
+    ``DETAIL_LIMIT`` characters. None when there is nothing to keep."""
+    if isinstance(value, dict):
+        for key in ("error", "message", "detail", "msg"):
+            if value.get(key) is not None:
+                return provider_message(value[key])
+        return None
+    if isinstance(value, (list, tuple)):
+        return provider_message(value[0]) if value else None
+    if not isinstance(value, str):
+        return None
+    text = "".join(c if " " <= c <= "~" else " " for c in value)
+    text = " ".join(_SECRETS.sub("[removed]", text).split())
+    return text[:DETAIL_LIMIT] or None
 
 
 class ProviderRequestNotSent(RuntimeError):
@@ -58,9 +88,19 @@ class PrivateProviderModel(WrapperModel):
         except ProviderRequestNotSent:
             raise  # Already sanitized by a PrivateProviderModel beneath this one.
         except ModelHTTPError as exc:
-            raise ModelHTTPError(
+            sanitized = ModelHTTPError(
                 exc.status_code, self.model_name, "provider_request_failed"
-            ) from None
+            )
+            # What the provider said, cleaned and cut short (provider_message),
+            # for the one caller that keeps it (reliability.run_agent_bounded,
+            # a reader's refused request). An attribute, never the message or
+            # the body, which instrumentation may record.
+            sanitized.provider_detail = (
+                exc.provider_detail
+                if hasattr(exc, "provider_detail")
+                else provider_message(exc.body)
+            )
+            raise sanitized from None
         except TimeoutError:
             raise TimeoutError("provider_request_timeout") from None
         except Exception:

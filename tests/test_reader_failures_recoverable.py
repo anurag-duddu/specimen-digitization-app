@@ -113,7 +113,8 @@ def failing_reader_child(payload):
 
             def fail(kind):
                 if kind.startswith("http_"):
-                    raise ModelHTTPError(int(kind[5:]), "reader", body="a body")
+                    body = os.environ.get("SPECIMEN_TEST_READER_BODY", "a body")
+                    raise ModelHTTPError(int(kind[5:]), "reader", body=body)
                 if kind == "provider_timeout":
                     raise TimeoutError
                 if kind == "transport":
@@ -291,11 +292,8 @@ def test_a_reader_whose_deadline_passes_is_retried_not_blocked(tmp_path, monkeyp
     [
         ("http_401", "model_authentication_error"),
         ("http_403", "model_authorization_error"),
-        # A request the provider refuses as invalid is refused every time.
-        ("http_400", "model_request_rejected"),
-        ("http_404", "model_request_rejected"),
-        ("http_413", "model_request_rejected"),
-        ("http_422", "model_request_rejected"),
+        # A request the provider refuses as invalid (400, 404, 413, 422) ends that
+        # reading and no longer blocks the run: test_reader_request_rejected.py.
     ],
 )
 def test_a_failure_that_asking_again_repeats_still_blocks_and_names_its_cause(

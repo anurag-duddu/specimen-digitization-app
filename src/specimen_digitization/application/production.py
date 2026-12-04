@@ -45,6 +45,7 @@ from .storage import (
     ReviewProofReader,
     verify_review_decision_row,
 )
+from .region_pixels import CROP_BOUND_KEY, crop_bound_pin
 from .workflow import OperationalBlock, crop_bytes
 from .reliability import ReadingStopped, run_agent_bounded, stopped_usage
 from pydantic_ai.exceptions import UsageLimitExceeded
@@ -1457,6 +1458,8 @@ class ProductionAdapters:
             "classifier": self.classifier.pin(run) if self.classifier else None,
             "segmentation": segmentation_pins(),
             "policy": run.profile.execution.model_dump(mode="json"),
+            # The bound on every crop this run sends (region_pixels).
+            CROP_BOUND_KEY: crop_bound_pin(),
         }
 
     def segment(self, specimen):
@@ -1542,6 +1545,9 @@ class ProductionAdapters:
                 ],
                 timeout_seconds=reader_timeout,
                 usage_limits=UsageLimits(request_limit=2, total_tokens_limit=16000),
+                # The call's first request holds the fixed prompt and the crop, no
+                # label text: what the provider says about refusing it is kept, cleaned.
+                keep_detail=True,
             )
         except UsageLimitExceeded as exc:
             # Stopped by its token limits or cut off at its output cap: a failed

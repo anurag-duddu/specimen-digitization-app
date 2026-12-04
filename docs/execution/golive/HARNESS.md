@@ -174,7 +174,9 @@ and the organiser to keep every unknown outcome as a block. Paths are under
   workflow.py:390-397) is given up on unsent (workflow.py:966-973).
 - An authentication or authorization error, and a request the provider refuses
   as invalid (HTTP 400, 404, 413 or 422: `model_request_rejected`), block at once
-  and name their cause, since asking again repeats them.
+  and name their cause, since asking again repeats them. A reader's refused
+  request is the one exception since 2026-12-04: it ends that reading and the
+  run goes on ("A reader's refused request", below).
 - A missing pinned route or prompt blocks a first pass as
   `pinned_model_route_unavailable` or `pinned_prompt_unavailable`
   (first_pass.py:338-353); a changed pinned route blocks the organiser as
@@ -211,9 +213,8 @@ releases its reservation (`cost_basis: refused`, DATA_CONTRACT.md), and, since
 2026-10-17, an attempt whose provider reported every request's tokens (an answer
 that stayed malformed, a reading stopped by its limits), which costs what those
 tokens cost and releases the rest (`cost_basis: computed`). An authentication or
-authorization error, and a request the provider refuses as invalid (HTTP 400,
-404, 413, 422: `model_request_rejected`), still block at once and name their
-cause, since asking again repeats them. A reviewer cannot record supported text
+authorization error still blocks at once and names its cause, since asking again
+repeats it. A reviewer cannot record supported text
 for a region no reader read (the decision is refused, 422, and the record is
 unchanged: verification would refuse text with no reading to trace to); an
 abstention still can be recorded.
@@ -224,6 +225,56 @@ reader of the evidence pilot, whose exact cohort
 reservations and zero retries never replay a paid call (a pilot reader that is
 stopped by its limits ends as `external_outcome_unknown` too). A run that was
 already blocked as `external_outcome_unknown` stays so.
+
+**A reader's refused request** (2026-12-04; the collections run, where 23 of 223
+photos ended `processing_blocked` on one reader's refusal while the other
+readers had read the label). A reader whose provider refuses the request as
+invalid (HTTP 400, 404, 413 or 422: `model_request_rejected`) is given up on at
+once, without a retry, since asking again repeats the refusal
+(`reliability.reading_request_rejected`; a reader of the evidence pilot keeps
+its block). The step completes with no observation, as for a reader whose
+attempts are used up, and the run goes on to its queue decision. What records
+it:
+
+- a warning finding `reading_request_rejected:{region}:{route}:http_{status}`
+  (rule `reading-request-rejected-v1`, `reliability.note_rejected_reading`);
+- the reading's `paid_calls` row, `failed`, with `failure_code`
+  `model_request_rejected:http_{status}` and its reservation held in full;
+- the worker's log line `branch=reading_request_rejected` with `http_status` and
+  `provider_message`: what the provider said, kept only for a reader's first
+  request (its fixed prompt and the crop; a later request holds the model's
+  earlier answer, which is label text), printable ASCII, with anything shaped
+  like a credential, an address or encoded data removed and cut to 200
+  characters (`provider_privacy.provider_message`). Instrumentation still sees
+  only `provider_request_failed`.
+
+A label no reader read, with a reader refused, holds the record:
+`label_unread_request_rejected:{region}` is a derived standing hold
+(`standing_holds.unread_labels`), so the record is held for a person and never
+cleared by the system, whatever its other labels give. A label another reader
+read keeps the ordinary `independent_observations_missing:{region}` reason. A
+misconfigured route (a wrong model id answers 404 on every label) therefore
+shows as that finding with its status on every record, and holds every record
+it leaves unread. A first pass, the organiser and field research still block on
+`model_request_rejected`.
+
+**The crop a reader is sent is bounded** (2026-12-04). A run pins
+`dependencies["reader_crop_bound"]` when its dependencies are pinned
+(`ProductionAdapters.pin_dependencies`): version `reader-crop-bound-v1`, long
+side 3,072 px, 8,000,000 pixels, 8,000,000 encoded bytes. The canonical crop
+(`region_pixels.region_png`, the bytes whose digest is every observation's
+`input_sha256`) of a region within the bound is byte for byte the unbounded
+one; a larger one is scaled down (Lanczos, aspect kept, the short side rounded
+up) before it is encoded, and scaled again until its PNG is within the byte
+bound. The readers, the first pass, the second opinion and the evidence check
+all cut the crop under the run's pin, so the digest still verifies. A run with
+no pin (every run started before the bound) keeps the unbounded crop. A
+region's geometry stays in the photo's pixels: no model returns a position
+inside a crop. The numbers come from the 882 reader calls of the 223 collection
+photos: Nemotron at Baseten refused every crop of 16.44 MB or more and every
+crop whose long side, after its own resize to about 3.2 megapixels, was 3,647 px
+or more (accepted: 15.34 MB and 3,492 px); Qwen at DeepInfra refused 22.29 MB
+and more, and spends one token per 28 by 28 pixels against a 16,000-token limit.
 
 **A provider call that times out** (2026-11-21; the coordinator's engineering
 ruling, "a timeout is a timeout", not an owner ruling; it adds no adjudication or

@@ -159,6 +159,8 @@ def test_child_reports_safe_adapter_metadata_for_transport_timeout(
         "status": "adapter_failure", "code": "provider_deadline_outcome_unknown",
         "lookup_status": "provider_error", "retry_after_seconds": None,
         "outcome_unknown": True, "refused": False, "usage": None,
+        # A timeout is no HTTP error and carries no provider message.
+        "http_status": None, "detail": None,
     }
     assert attributes == {"specimen.model.outcome": "adapter_failure"}
     assert b"PRIVATE-TIMEOUT-CANARY" not in result

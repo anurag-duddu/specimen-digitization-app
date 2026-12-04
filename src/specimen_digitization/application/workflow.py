@@ -43,7 +43,7 @@ from .evidence_harness import (
     ToolReceipt,
     BudgetUsage as HarnessUsage,
 )
-from .region_pixels import region_png
+from .region_pixels import crop_bound_of, region_png
 from .integrity import EvidenceIntegrityError, verify_evidence
 from .lookup import PLACE_FIELDS, taxonomy_lookup
 from .policy import finalize
@@ -55,7 +55,9 @@ from .reliability import (
     failure_is_retryable,
     first_pass_failure_is_recoverable,
     model_read_is_recoverable,
+    note_rejected_reading,
     reader_failure_is_recoverable,
+    reading_request_rejected,
     retry_delay,
 )
 
@@ -554,12 +556,17 @@ def _log_step_failure(run, step, branch, *, error=None, **fields):
     provider failure and a deadline overrun both become ``external_outcome_unknown``).
     The line carries the run id, step, branch, attempt and codes and classes only:
     never a prompt, a response, a provider body or label text. Every value is a
-    number, an identifier, or a string that ``log_code`` has checked.
+    number, an identifier, or a string that ``log_code`` has checked, with the one
+    exception below.
 
-    The cause class and HTTP status are only present when the provider error was
-    raised in this process. Model calls run in an isolated child process and the
-    parent rebuilds the ``AdapterFailure`` from JSON without a cause, so for those
-    steps both read ``-`` and the code, status and branch carry the diagnosis.
+    The cause class is only present when the provider error was raised in this
+    process. Model calls run in an isolated child process and the parent rebuilds
+    the ``AdapterFailure`` from JSON without a cause, so for those steps it reads
+    ``-``; the HTTP status crosses with the failure. A reading whose request the
+    provider refused as invalid also carries ``provider_message``: what the
+    provider said, cleaned and cut short (``reliability.provider_message``), as a
+    JSON string, kept only when the refused request was the reading's first, which
+    holds its fixed prompt and the crop and no label text.
 
     This runs inside the failure handlers: it must never change what the step does,
     so any error while describing the failure is reduced to a bare line.
@@ -569,7 +576,11 @@ def _log_step_failure(run, step, branch, *, error=None, **fields):
             cause = error.__cause__
             fields["error_class"] = type(error).__name__
             fields["cause_class"] = None if cause is None else type(cause).__name__
-            fields["http_status"] = _http_status(error, cause)
+            # A model child's failure carries its provider's status across the
+            # process boundary (AdapterFailure.http_status).
+            fields["http_status"] = _http_status(error, cause) or getattr(
+                error, "http_status", None
+            )
         values = {
             "run": run.id,
             "step": step,
@@ -1201,12 +1212,24 @@ class Workflow:
                     )
                     observation = None
                 except AdapterFailure as failure:
-                    if not self.reading_has_no_attempt_left(run, step, failure):
+                    rejected = reading_request_rejected(run, step, failure)
+                    if not rejected and not self.reading_has_no_attempt_left(
+                        run, step, failure
+                    ):
                         raise  # Retried, or a block that names its cause (below).
                     # The last attempt failed too (a reader's failure is known,
-                    # reliability.reader_failure_is_recoverable): end the reading
-                    # with no observation, and the record goes to review.
+                    # reliability.reader_failure_is_recoverable), or the provider
+                    # refused the request as invalid, which asking again repeats:
+                    # end the reading with no observation, and the record goes to
+                    # review. A refused request is named in a finding and, with
+                    # its HTTP status, in the cost row and this log line, so a
+                    # misconfigured route does not pass for an unreadable label.
                     reading_failure = failure.code
+                    if rejected:
+                        note_rejected_reading(run, region.id, route, failure)
+                        reading_failure = (
+                            f"{failure.code}:http_{failure.http_status or 'unknown'}"
+                        )
                     refusal = failure.code if failure.refused else None
                     call_usage = failure.usage
                     circuit_failure = failure.status.value
@@ -1214,10 +1237,15 @@ class Workflow:
                     _log_step_failure(
                         run,
                         step,
-                        "reading_given_up",
+                        "reading_request_rejected" if rejected else "reading_given_up",
                         error=failure,
                         status=failure.status.value,
                         code=log_code(failure.code),
+                        **(
+                            {"provider_message": json.dumps(failure.detail)}
+                            if rejected
+                            else {}
+                        ),
                     )
                     observation = None
                 if observation is not None:
@@ -2646,5 +2674,6 @@ def store_reading_units(run: Run, entries: list[ReadingUnits], *, dropped=()) ->
 def crop_bytes(blobs: BlobStore, specimen: Specimen, region: Region) -> bytes:
     from .source_pixels import source_image
 
+    # Within the run's pinned bound, where it pins one (region_pixels).
     with source_image(specimen.asset, blobs) as image:
-        return region_png(image, region)
+        return region_png(image, region, crop_bound_of(specimen.run))
