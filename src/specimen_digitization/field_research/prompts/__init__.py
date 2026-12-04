@@ -78,7 +78,7 @@ def _insect_instructions(key: str) -> str:
 
 
 # The whole source is pinned so a new collection-specific sentence cannot pass unnoticed.
-_COMMON_DIGEST = "1b7df84646bbef8088607b7ff59bd11e3bc1f1ae6816043b787f346eef00fbf3"
+_COMMON_DIGEST = "sha256:1b7df84646bbef8088607b7ff59bd11e3bc1f1ae6816043b787f346eef00fbf3"
 _COMMON_REPLACEMENTS = (
     ('museum insect specimen', '{specimen_term}'),
     ('<Genus>', '<Word>'),
@@ -92,7 +92,7 @@ _COMMON_REPLACEMENTS = (
 
 def _declared_common(profile: CollectionProfile) -> str:
     common = _read("common.txt")
-    if hashlib.sha256(common.encode()).hexdigest() != _COMMON_DIGEST:
+    if "sha256:" + hashlib.sha256(common.encode()).hexdigest() != _COMMON_DIGEST:
         raise ValueError("common.txt changed: review the declared profile's shared rules")
     for old, new in _COMMON_REPLACEMENTS:
         if common.count(old) != 1:

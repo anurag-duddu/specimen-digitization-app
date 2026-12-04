@@ -38,7 +38,7 @@ VARIANTS = {"published": {}, "nvidia-readers": {"SPECIMEN_NVIDIA_STAGES": "reade
 
 
 def sha(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+    return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def insect_profile(environ):
@@ -74,7 +74,7 @@ def snapshot(tmp_path: Path) -> dict:
                 "disposition": settled.disposition,
             }
         taken["variants"][name] = {
-            "profile": [profile.id, profile.version, profile.digest],
+            "profile": [profile.id, profile.version, "sha256:" + profile.digest],
             "readings": [[reading.name, reading.input_source, reading.text] for reading in readings],
             "tasks": [[task.key, task.mandatory, list(task.tools), task.current.state, task.current.literal,
                 [[c.reading, c.quote, c.literal] for c in task.candidates]] for task in tasks],

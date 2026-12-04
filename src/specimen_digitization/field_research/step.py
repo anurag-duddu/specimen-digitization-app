@@ -5699,8 +5699,7 @@ class FieldResearchStep:
         started = loop.time()
         async with self.tools_factory(run, profile, blobs) as tools:
             outcomes = await research_fields(run, profile, resolver=resolver, tools=tools,
-                concurrency=(len(field_keys(profile)) if profile.declares_fields
-                    and self.concurrency == len(FIELD_TOOLS) else self.concurrency), deadline_seconds=bound, prepared=prepared, calls=calls, span=span)
+                concurrency=self.concurrency, deadline_seconds=bound, prepared=prepared, calls=calls, span=span)
             from .reask import again
 
             return await again(run, profile, prepared, outcomes, resolver=resolver, tools=tools, calls=calls,

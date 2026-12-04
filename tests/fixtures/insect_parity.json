@@ -2,26 +2,26 @@
  "commit": "d195250d",
  "snapshot": {
   "instructions": {
-   "city": "eaa419ceedb7ae52a82f73cad6ac348e10bb41bec90380a55cca16e7b750b474",
-   "collection_code": "27e9950e9407223f3e6563a3b94fbe8dc000fd46a33b51cc043a39af6e15c161",
-   "collection_method": "e3c8ad333b32c9b727f931db2500d0d43af0fa737073b00bf6f8967d4e221aa5",
-   "collectors": "e1b9b9928944865f9526e7ecb60f1447ff188ed210d43d33dbebea04a61b318d",
-   "country": "5374054c21c53756da3e579d71425eb5b27136ad81eabcd059f78f2ea68675be",
-   "county": "c73352f1c9cc9ea3318eca667270d51ccae8113c904960b81337ef2b4ef66f04",
-   "date_identified": "fcac37a83b49a1648a3e0ee2afe04da4e905786e2054a32af30dd8670fdc5b3a",
-   "date_visited_from": "72a2baf0daed149e7a4157af60573724d69e3665c9aa1c090ba97a8129222314",
-   "date_visited_to": "6a5db82852a032e42a7e21720df0f3aa41cafe6085fc80c61f5699d5a9c0f221",
-   "elevation_from_ft": "2dac43c894f1ea81e7d16264dbef53590e8a275846a704a8fffce7e276c43633",
-   "elevation_from_m": "aec657103c3ca11e83490eff534a2dadeba433f4369ede931339aa2489769b40",
-   "elevation_to_ft": "a9f964c9c903fff7ad262b3e7b3c04e8ef85d763089a15cc349554a0d6e256ca",
-   "elevation_to_m": "d3ff2536cb0f2567b4a0b87b8d9ea9d953c397b94a903ee740f272a05766b56a",
-   "fmnh_ins_number": "da01681d168299baafa34ff2117eab96265a734d57cf75624f9be772d8230cb3",
-   "habitat": "e44404d79147faf125d02078917318fa903178ddfefc414f6e718fbbc198c092",
-   "identified_by_irn": "a49fc2b103c5a02408b8713705ff53f61977b686af2063d6c2f227ec26092483",
-   "precise_location": "357d8fcca1b7de341523c3bf539e9edc45ef000494c86429fc535f6e14ee4dee",
-   "province_state": "ba24c741170f17170b81b920d3b305339ca9ce87c2c1ad2ad8445ae6fce15ea8",
-   "taxon": "b34fd9b30faba7ff37ba33144206a8bc57ed8414df0cfd9c61565d901fbc96f7",
-   "verbatim_dts": "a667ea32eee99494dfec46883dd1f93e11ced0aa42a765e2dcbe6b3fa475e3ea"
+   "city": "sha256:eaa419ceedb7ae52a82f73cad6ac348e10bb41bec90380a55cca16e7b750b474",
+   "collection_code": "sha256:27e9950e9407223f3e6563a3b94fbe8dc000fd46a33b51cc043a39af6e15c161",
+   "collection_method": "sha256:e3c8ad333b32c9b727f931db2500d0d43af0fa737073b00bf6f8967d4e221aa5",
+   "collectors": "sha256:e1b9b9928944865f9526e7ecb60f1447ff188ed210d43d33dbebea04a61b318d",
+   "country": "sha256:5374054c21c53756da3e579d71425eb5b27136ad81eabcd059f78f2ea68675be",
+   "county": "sha256:c73352f1c9cc9ea3318eca667270d51ccae8113c904960b81337ef2b4ef66f04",
+   "date_identified": "sha256:fcac37a83b49a1648a3e0ee2afe04da4e905786e2054a32af30dd8670fdc5b3a",
+   "date_visited_from": "sha256:72a2baf0daed149e7a4157af60573724d69e3665c9aa1c090ba97a8129222314",
+   "date_visited_to": "sha256:6a5db82852a032e42a7e21720df0f3aa41cafe6085fc80c61f5699d5a9c0f221",
+   "elevation_from_ft": "sha256:2dac43c894f1ea81e7d16264dbef53590e8a275846a704a8fffce7e276c43633",
+   "elevation_from_m": "sha256:aec657103c3ca11e83490eff534a2dadeba433f4369ede931339aa2489769b40",
+   "elevation_to_ft": "sha256:a9f964c9c903fff7ad262b3e7b3c04e8ef85d763089a15cc349554a0d6e256ca",
+   "elevation_to_m": "sha256:d3ff2536cb0f2567b4a0b87b8d9ea9d953c397b94a903ee740f272a05766b56a",
+   "fmnh_ins_number": "sha256:da01681d168299baafa34ff2117eab96265a734d57cf75624f9be772d8230cb3",
+   "habitat": "sha256:e44404d79147faf125d02078917318fa903178ddfefc414f6e718fbbc198c092",
+   "identified_by_irn": "sha256:a49fc2b103c5a02408b8713705ff53f61977b686af2063d6c2f227ec26092483",
+   "precise_location": "sha256:357d8fcca1b7de341523c3bf539e9edc45ef000494c86429fc535f6e14ee4dee",
+   "province_state": "sha256:ba24c741170f17170b81b920d3b305339ca9ce87c2c1ad2ad8445ae6fce15ea8",
+   "taxon": "sha256:b34fd9b30faba7ff37ba33144206a8bc57ed8414df0cfd9c61565d901fbc96f7",
+   "verbatim_dts": "sha256:a667ea32eee99494dfec46883dd1f93e11ced0aa42a765e2dcbe6b3fa475e3ea"
   },
   "labels": {
    "city": "City",
@@ -85,7 +85,7 @@
     "profile": [
      "zoology_insects_slides",
      "1.0.0+nvidia.readers",
-     "1e12799fce730bf224cb7db94e4bccc3899394041bbdc49eace388af707c21b1"
+     "sha256:1e12799fce730bf224cb7db94e4bccc3899394041bbdc49eace388af707c21b1"
     ],
     "prompts": {
      "first-pass-units": {
@@ -93,7 +93,7 @@
       "requested_label": "development",
       "resolution_reason": "code_default",
       "served_label": null,
-      "text": "0b13c0c26b444c5cc6c78913546bbb00e4cf7c45469114b5a7c94045e41640bf",
+      "text": "sha256:0b13c0c26b444c5cc6c78913546bbb00e4cf7c45469114b5a7c94045e41640bf",
       "version": null
      },
      "literal-label-transcription": {
@@ -101,7 +101,7 @@
       "requested_label": "development",
       "resolution_reason": "code_default",
       "served_label": null,
-      "text": "6723289c97ebcb6dcf03339468e52f82f4eb28390c2ce820dcb0262911ac7cd6",
+      "text": "sha256:6723289c97ebcb6dcf03339468e52f82f4eb28390c2ce820dcb0262911ac7cd6",
       "version": null
      },
      "structured-field-extraction": {
@@ -109,7 +109,7 @@
       "requested_label": "development",
       "resolution_reason": "code_default",
       "served_label": null,
-      "text": "bc93bf3adc22f6d6b2411116bbebe1630eb4f665e697bb18093aafb329ec9365",
+      "text": "sha256:bc93bf3adc22f6d6b2411116bbebe1630eb4f665e697bb18093aafb329ec9365",
       "version": null
      }
     },
@@ -2962,7 +2962,7 @@
     "profile": [
      "zoology_insects_slides",
      "1.0.0",
-     "d6ed31dd5cb02d504d3c14fe5f37d8552228918436437bedb9bac7c45bca9302"
+     "sha256:d6ed31dd5cb02d504d3c14fe5f37d8552228918436437bedb9bac7c45bca9302"
     ],
     "prompts": {
      "first-pass-units": {
@@ -2970,7 +2970,7 @@
       "requested_label": "development",
       "resolution_reason": "code_default",
       "served_label": null,
-      "text": "0b13c0c26b444c5cc6c78913546bbb00e4cf7c45469114b5a7c94045e41640bf",
+      "text": "sha256:0b13c0c26b444c5cc6c78913546bbb00e4cf7c45469114b5a7c94045e41640bf",
       "version": null
      },
      "literal-label-transcription": {
@@ -2978,7 +2978,7 @@
       "requested_label": "development",
       "resolution_reason": "code_default",
       "served_label": null,
-      "text": "6723289c97ebcb6dcf03339468e52f82f4eb28390c2ce820dcb0262911ac7cd6",
+      "text": "sha256:6723289c97ebcb6dcf03339468e52f82f4eb28390c2ce820dcb0262911ac7cd6",
       "version": null
      },
      "structured-field-extraction": {
@@ -2986,7 +2986,7 @@
       "requested_label": "development",
       "resolution_reason": "code_default",
       "served_label": null,
-      "text": "bc93bf3adc22f6d6b2411116bbebe1630eb4f665e697bb18093aafb329ec9365",
+      "text": "sha256:bc93bf3adc22f6d6b2411116bbebe1630eb4f665e697bb18093aafb329ec9365",
       "version": null
      }
     },
