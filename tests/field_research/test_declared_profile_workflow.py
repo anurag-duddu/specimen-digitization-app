@@ -35,12 +35,14 @@ def written_number(profile) -> str:
     return f"{rule.prefixes[0]} {digits}" if rule.prefixes else digits
 
 
-def stepped(tmp_path, profile, number, answers):
-    """The run after the workflow's steps from the plan handover to its end; the saved specimen."""
+def stepped(tmp_path, profile, number, answers, *, line=None, proposed=True):
+    """The run after the workflow's steps from the plan handover to its end; the saved specimen.
+    The label writes `line` (by default the number alone) above the name; the organiser proposes
+    `number` for the catalogue number unless `proposed` is False."""
     key = profile.catalogue_number.field
-    text = f"{number}\n{NAME}"
+    text = f"{line or number}\n{NAME}"
     candidates = [(field, reading, literal, literal)
-        for field, literal in ((key, number), ("name", NAME)) for reading in ("1A", "1B")]
+        for field, literal in (((key, number),) if proposed else ()) + (("name", NAME),) for reading in ("1A", "1B")]
     rig = build_rig(tmp_path, text, candidates=candidates, profile=profile)
     assert set(rig.specimen.run.fields) == set(step.field_keys(profile))
     mounted(rig, script_for(rig, **answers))
@@ -99,6 +101,8 @@ def test_a_label_without_a_catalogue_number_of_its_form_is_held_for_a_person(tmp
     assert (run.stage, run.blocker, run.disposition) == ("finalized", None, Disposition.REVIEW)
     assert f"mandatory_unresolved:{key}" in run.reasons
     assert not run.fields[key].literal and run.fields[key].state != ValueState.SUPPORTED
+    # The hold says why, as a code a count can read (step.catalogue_hold).
+    assert holds(run) == [f"catalogue_number_uncatalogued:{key}"]
 
 
 @pytest.mark.parametrize("profile_id", sorted(DECLARED))
@@ -112,3 +116,59 @@ def test_an_expert_cannot_clear_a_number_the_profile_rule_refuses(tmp_path, prof
 
     assert run.disposition == Disposition.REVIEW and f"mandatory_unresolved:{key}" in run.reasons
     assert run.fields[key].state != ValueState.SUPPORTED
+    assert holds(run) == []  # An insect-slide number is none of the three counted cases.
+
+
+def holds(run):
+    return [code for code in (*run.reasons, *run.open_reasons) if code.split(":")[0] in step.CATALOGUE_HOLDS]
+
+
+SERIES = sorted(profile_id for profile_id, profile in DECLARED.items() if not profile.catalogue_number.bare)
+
+
+@pytest.mark.parametrize("profile_id", SERIES)
+@pytest.mark.parametrize("proposed", (True, False))
+def test_a_number_written_without_its_series_is_held_and_counted(tmp_path, profile_id, proposed):
+    """Digits only, the series printed in the heading or absent: a person enters it. Counted
+    whether the organiser proposes the digits or leaves the field empty."""
+    profile = DECLARED[profile_id]
+    key, rule = profile.catalogue_number.field, profile.catalogue_number
+    heading = next(h for h in profile.field_spec(key).headings if not any(h.rstrip(" :.").endswith(p) for p in rule.prefixes))
+    digits = "1234567"[: rule.min_digits + 1]
+    assert rule.read(digits) is None
+    run = stepped(tmp_path, profile, digits, {key: resolved(digits) if proposed else LACKS, "name": resolved(NAME)},
+        line=f"{heading} {digits}", proposed=proposed)
+
+    assert run.disposition == Disposition.REVIEW and f"mandatory_unresolved:{key}" in run.reasons
+    assert holds(run) == [f"catalogue_number_without_series:{key}"]
+
+
+@pytest.mark.parametrize("profile_id", sorted(DECLARED))
+def test_a_cleared_record_and_an_insect_record_carry_no_catalogue_hold(tmp_path, profile_id):
+    profile = DECLARED[profile_id]
+    key, number = profile.catalogue_number.field, written_number(profile)
+    run = stepped(tmp_path, profile, number, {key: resolved(number), "name": resolved(NAME)})
+    assert run.disposition == Disposition.CLEARED and holds(run) == []
+    assert step.catalogue_hold(run, "name") is None
+    insect = build_rig(tmp_path / "insect").specimen.run
+    assert all(step.catalogue_hold(insect, field) is None for field in insect.fields)
+
+
+@pytest.mark.parametrize("profile_id", sorted(DECLARED))
+def test_two_different_numbers_are_counted_as_differing(tmp_path, profile_id):
+    """Either way the step can see it: its own refusal's reason (step.NUMBERS_DIFFER), or two
+    numbers of the collection's form among the readers' texts kept for the field."""
+    profile = DECLARED[profile_id]
+    key, number = profile.catalogue_number.field, written_number(profile)
+    other = number[:-1] + ("8" if number[-1] != "8" else "9")
+    assert profile.catalogue_number.read(other) not in (None, profile.catalogue_number.read(number))
+    run = stepped(tmp_path, profile, "uncatalogued", {key: LACKS, "name": resolved(NAME)})
+    held = run.fields[key]
+
+    refused = held.model_copy(update={"state": ValueState.AMBIGUOUS, "reason": f"{step.NUMBERS_DIFFER} Options: {number}; {other}."})
+    run.fields[key] = refused
+    assert step.catalogue_hold(run, key) == f"catalogue_numbers_differ:{key}"
+    run.fields[key] = held.model_copy(update={"verbatim_by_observation": {"a": number, "b": other}})
+    assert step.catalogue_hold(run, key) == f"catalogue_numbers_differ:{key}"
+    run.fields[key] = held.model_copy(update={"verbatim_by_observation": {"a": number, "b": number}})
+    assert step.catalogue_hold(run, key) == f"catalogue_number_uncatalogued:{key}"

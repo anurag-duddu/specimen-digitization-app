@@ -1636,7 +1636,7 @@ def _field_value(run, task, outcome, *, readings, by_name, evidence, asset_id, b
         if len({profile.catalogue_number.read(text) for text in alternatives}) > 1:
             decision["refusal"] = "catalogue_numbers_differ"
             return _unsettled(task, ValueState.AMBIGUOUS, cited=cited,
-                reason="The labels write different catalogue numbers. Options: " + "; ".join(alternatives) + ".")
+                reason=NUMBERS_DIFFER + " Options: " + "; ".join(alternatives) + ".")
     if (answer.outcome in ("resolved", "several_possibilities")
             and (parts := field_parts(task.key, readings))):
         # Spec section 4, "Parts on different labels" (plan WP 2.4): a field whose parts lie on
@@ -3534,6 +3534,57 @@ NUMBER_AND_UNIT = re.compile(
     r"(?:m|mts?|mtrs?|metros?|msm|pies|p\.?[^\S\n]*s\.?[^\S\n]*n\.?[^\S\n]*m)\.?(?![A-Za-z0-9])", re.I)
 
 
+# A label that says its specimen has no catalogue number ("uncatalogued", "not cataloged").
+UNCATALOGUED = re.compile(r"\b(?:un|not[ \t]+)catalog(?:u)?ed\b", re.IGNORECASE)
+# What the step says of a catalogue number two labels write differently (_field_value).
+NUMBERS_DIFFER = "The labels write different catalogue numbers."
+CATALOGUE_HOLDS = ("catalogue_numbers_differ", "catalogue_number_uncatalogued", "catalogue_number_without_series")
+
+
+def catalogue_hold(run, key: str) -> str | None:
+    """Why a declared profile's catalogue number is unsettled, as one code a count can read
+    (CATALOGUE_HOLDS, `<code>:<field>`), beside its mandatory_unresolved; None for the insect
+    profile, for another field, and when none of the three is what the texts show. Decided
+    from the texts alone, by the profile's own rule (CatalogueNumberRule.read):
+    - the step found two different numbers of the collection's form among the field's candidates
+      (NUMBERS_DIFFER), or the readers' texts kept for the field write two: catalogue_numbers_differ;
+    - else a reading says the specimen is uncatalogued (UNCATALOGUED): catalogue_number_uncatalogued;
+    - else the rule takes no bare number, no text kept for the field is a number of its form, and
+      digits of the rule's length stand with no series, as a text kept for the field or at the
+      start of a reading's line after one of the field's printed headings that names no series
+      ("Pal. Col. No. 14282"): catalogue_number_without_series.
+    The code only names why the record is held: it settles nothing and releases nothing."""
+    profile = declared_profile_of(run)
+    if profile is None or key != contracts.catalogue_field(profile):
+        return None
+    rule = profile.catalogue_number
+    value = run.fields.get(key) or FieldValue()
+    written = [text for text in (value.literal, *(value.verbatim_by_observation or {}).values()) if text]
+    numbers = {rule.read(text) for text in written} - {None}
+    if len(numbers) > 1 or (value.state == ValueState.AMBIGUOUS and (value.reason or "").startswith(NUMBERS_DIFFER)):
+        return f"catalogue_numbers_differ:{key}"
+    texts = [reading.text for reading in run_readings(run)]
+    if any(UNCATALOGUED.search(text) for text in texts):
+        return f"catalogue_number_uncatalogued:{key}"
+    if rule.bare or numbers:
+        return None
+    flags = re.ASCII | re.IGNORECASE
+    digits = rf"[0-9]{{{rule.min_digits},{rule.max_digits}}}"
+    series = "|".join(re.escape(prefix) for prefix in rule.prefixes)
+    lead = r"(?:FMNH)?[ \t.#:-]*"
+    if any(re.fullmatch(lead + r"(?:No\.?)?[ \t.#:-]*" + digits, text.strip(), flags) for text in written):
+        return f"catalogue_number_without_series:{key}"
+    for heading in profile.field_spec(key).headings:
+        heading = heading.strip().rstrip(":. \t")
+        if not heading or re.search(rf"(?:^|[^A-Za-z])(?:{series})$", heading, flags):
+            continue  # A heading that prints the series itself.
+        bare = re.compile(rf"^[ \t]*{lead}{re.escape(heading)}[ \t.#:-]*{digits}(?![0-9])(?![ \t]*(?:{series})\b)",
+            flags | re.MULTILINE)
+        if any(bare.search(text) for text in texts):
+            return f"catalogue_number_without_series:{key}"
+    return None
+
+
 def not_on_label_keys(profile: CollectionProfile) -> frozenset[str]:
     """The pinned profile's fields that may clear as "not on the label" (contracts.not_on_label)."""
     return contracts.not_on_label(profile)
@@ -4908,6 +4959,8 @@ def scientific_reasons(run, latest_work: Mapping[str, str], *, mandatory: Iterab
                 or settled.strip().casefold() in PLACEHOLDERS
                 or (value.literal is None and key not in qualified and not _raw_grounded(value, run))):
             reasons.append(f"mandatory_unresolved:{key}")
+            if why := catalogue_hold(run, key):
+                reasons.append(why)
             continue
         # 237-239
         if not value.evidence_ids or any(item not in evidence for item in value.evidence_ids):
