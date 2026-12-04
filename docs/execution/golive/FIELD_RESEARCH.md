@@ -887,7 +887,14 @@ handover runs field research instead of the six specialists:
      `agreement.agreement_key`, so "shrubs" and "Shrubs", "sp. 30" and
      "Sp.30", "Mt." and "MT." agree, while "Mun." and "Mum." or "1200 m"
      and "1200 m." do not). A candidate is backed by the image (IMAGE: the
-     first pass's units name its text), by the field's approved sources
+     first pass's units name its text, and each unit beside it that the
+     readers write differently is judged not visible,
+     `agreement.image_names`; on a run whose profile declares its fields, a
+     text every reader of the label writes alike, which no reader's own
+     candidate for the field runs past, is named at its own units alone,
+     `agreement.image_backs`, the owner's ruling of 2026-12-04, and the
+     second opinion answers for a value settled short of the text beside
+     it), by the field's approved sources
      (SOURCE) or by readers that agree on it, on this label or another
      (TEXT). A source backs a text when the expert asked the field's
      approved sources about every distinct text the label's readers write,
