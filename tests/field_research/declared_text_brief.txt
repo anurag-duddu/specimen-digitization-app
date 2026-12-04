@@ -1,0 +1,7 @@
+Field: Name (name). The name the label gives the specimen, exactly as written.
+
+These labels print it under the headings "Name"; it may also stand under no heading.
+No source changes its text: this field settles from the readings alone.
+- Answer the label's own wording for it, copied exactly from one reading: never expand, translate, correct, normalise or complete it from what you know. Leave value and authority_id empty: the literal is the value. Never take it from another field's text.
+- Where two labels or two readers write different texts for it, answer several_possibilities with each text as an option and say which label writes which.
+- When no reading writes it, answer label_lacks_value: it is not on the label.

@@ -57,7 +57,7 @@ checked.
   (`src/specimen_digitization/field_research/prompts/taxon.txt:3` (`GBIF matches the name against the pinned Catalogue of Life checklist`)).
 - **Getty TGN**: the Getty Thesaurus of Geographic Names, one of the system's three gazetteers, the
   sources of place records
-  (`src/specimen_digitization/field_research/contracts.py:22` (`GAZETTEERS = ("tgn", "wikidata", "nga")`)).
+  (`src/specimen_digitization/field_research/contracts.py:25` (`GAZETTEERS = ("tgn", "wikidata", "nga")`)).
 - **ISO 3166-1**: the standard country codes, such as GE for Georgia and US for the United States
   (`specimen.yaml:738` (`ISO 3166-1 codes`); `specimen.yaml:741-742` (`settled on Wikidata's nation (GE)`)).
 - **Label id**: a name such as e98a924c-L2 names one label. That one is a label of pilot slide
@@ -94,11 +94,11 @@ checked.
   old first pass processed is moved onto it when it is reopened
   (`src/specimen_digitization/application/reading_units.py:27-30` (`Every new run records UNITS`)).
   The experts research a run on the units path only
-  (`src/specimen_digitization/field_research/step.py:211-213` (`The workflow`)). So this page leaves
+  (`src/specimen_digitization/field_research/step.py:216-218` (`The workflow`)). So this page leaves
   out the file's "on the units path": each rule below holds for every run the experts research. A
   completed run of the old path that a person decides a field on, with no new research, keeps that
   path's date order and precise location rules
-  (`src/specimen_digitization/field_research/step.py:213-216` (`The clearance rules`)).
+  (`src/specimen_digitization/field_research/step.py:218-221` (`The clearance rules`)).
 - **Unresolved**: "A value is `unresolved` only when nothing supports even an inference"
   (`docs/product-requirements/PRD.md:667` (`only when nothing supports even an inference`)).
 - **Work package (WP)**: a numbered step of the program's plan, `docs/execution/units/PLAN.md`.
@@ -110,10 +110,10 @@ checked.
 - **Its frame** is Darwin Core's conceptual model of specimen data, version 2026-10-13
   (`specimen.yaml:62-66` (`frame:`)).
 - **Every entry names its source.** The loader refuses an entry with no source
-  (`ontology/__init__.py:440-446` (`def _source`)). It also refuses a key it does not know, a field
+  (`ontology/__init__.py:534-540` (`def _source`)). It also refuses a key it does not know, a field
   that is not one of the profile's 20, and a file that leaves one of the 20 out
-  (`ontology/__init__.py:414-425` (`def _entry`); `ontology/__init__.py:449-456` (`def _fields`);
-  `ontology/__init__.py:542-545` (`keys = [entry.key`)).
+  (`ontology/__init__.py:508-519` (`def _entry`); `ontology/__init__.py:543-550` (`def _fields`);
+  `ontology/__init__.py:636-639` (`keys = [entry.key`)).
 - **Version 1.0 held no meaning the engineer invented.** Its notations were moved from the Insects
   harness knowledge and from the label notations of `field_research/prompts/common.txt`
   (`specimen.yaml:8-15` (`Version 1.0 held no meaning the engineer invented`)).
@@ -303,7 +303,7 @@ The file states how its forms are matched in a unit's text
 - A match inside a longer match is dropped, so no part of a slide code is read as a date. A unit
   that holds an open question carries no field and no reading
   (`specimen.yaml:56-58` (`A match inside a longer match is dropped`);
-  `ontology/__init__.py:302-311` (`kept = sorted(`);
+  `ontology/__init__.py:340-349` (`kept = sorted(`);
   `tests/test_ontology.py::test_no_part_of_a_slide_code_is_a_date`).
 
 ### How a reading is used
@@ -420,14 +420,14 @@ The file's advice on where a unit belongs:
 
 - **A unit that holds an open question carries no field and no reading**, whatever else it holds.
   This is the only part of the advice that overrides the rest
-  (`ontology/__init__.py:309-311` (`questions = _unique`)).
+  (`ontology/__init__.py:347-349` (`questions = _unique`)).
 - **A unit takes the fields of every notation it matches**
-  (`ontology/__init__.py:312-315` (`notations = [entry`)).
+  (`ontology/__init__.py:350-353` (`notations = [entry`)).
 - **A unit judged to be of a routing kind, such as a place's name, also takes that routing entry's
   fields, after the notations' fields.** A routing entry is a judgement of the unit that no notation
   makes
-  (`ontology/__init__.py:288-289` (`names a routing entry, a judgement of the unit no notation`);
-  `ontology/__init__.py:316-317` (`if route is not None:`)). The file advises judging a unit's kind
+  (`ontology/__init__.py:326-327` (`names a routing entry, a judgement of the unit no notation`);
+  `ontology/__init__.py:354-355` (`if route is not None:`)). The file advises judging a unit's kind
   where no notation names its fields
   (`specimen.yaml:306-308` (`The fields a kind of unit could belong to`)). "Mt. Apo" judged a
   place's name shows both: "Mt." gives Precise Location, and the routing entry adds the other place
@@ -496,7 +496,7 @@ and answered with the button "Yes, store it"
   only (`FIRST_PASS_UNITS_AND_SPECIMEN_ONTOLOGY.md:332` (`on the units path only`)). The experts now research every run on the units
   path (see "Units path" above), and every expert's instructions carry the ontology's brief text (its
   notations' forms and fields)
-  (`src/specimen_digitization/field_research/prompts/__init__.py:65-67` (`from specimen_digitization.ontology import render`);
+  (`src/specimen_digitization/field_research/prompts/__init__.py:72-74` (`from specimen_digitization.ontology import render`);
   `tests/test_ontology.py::test_the_first_pass_text_keeps_what_cuts_and_reads_a_unit_and_leaves_out_what_writes_a_value`).
   So the ruling reaches every run the experts research.
   "LEWIS", "COLLECTION", "LEWIS COLLECTIONS" and "Siphonaptera of Utah" get no field and no reading
@@ -556,7 +556,7 @@ Each rule also carries an instruction, what a model does under it. A field's exp
 rules that name its field. The readers and the first pass receive the rules about reading a label.
 The organiser receives every rule
 (`specimen.yaml:703-709` (`WP 2.2 puts the rules into the models' instructions`);
-`ontology/__init__.py:264-279` (`def render_instructions`);
+`ontology/__init__.py:287-302` (`def render_instructions`);
 `tests/test_ontology.py::test_each_model_receives_the_rules_that_concern_it_and_no_other`).
 
 | Rule | Checked by | Fields | What it says | In the file |
@@ -612,7 +612,7 @@ pinned by `tests/test_ontology.py::test_the_rules_rendered_text_is_pinned`.
   of unit spellings as a label shows them (`SHOWN_UNITS`). The file says the brief renders these lines
   from the code's tables (`specimen.yaml:353-356` (`The label notations and every reading each allows`);
   `src/specimen_digitization/field_research/written.py:965-994` (`SHOWN_UNITS = {`);
-  `src/specimen_digitization/field_research/prompts/__init__.py:60-63` (`range_line()`)).
+  `src/specimen_digitization/field_research/prompts/__init__.py:67-70` (`range_line()`)).
 
 ## Keeping this page right
 

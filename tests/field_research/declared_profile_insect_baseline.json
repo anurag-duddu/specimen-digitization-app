@@ -1,0 +1,339 @@
+[
+  {
+    "fmnh_ins_number": {
+      "state": "supported",
+      "literal": "FMNH-INS 0010001",
+      "parsed": "0010001",
+      "normalized": null,
+      "authority_id": null,
+      "layer": "settled",
+      "reason": "Settled.",
+      "precision": null,
+      "derived_from": []
+    },
+    "collection_code": {
+      "state": "supported",
+      "literal": "SYNTHETIC",
+      "parsed": "SYNTHETIC",
+      "normalized": null,
+      "authority_id": null,
+      "layer": "verbatim",
+      "reason": "Settled.",
+      "precision": null,
+      "derived_from": []
+    },
+    "country": {
+      "state": "supported",
+      "literal": "United States",
+      "parsed": "United States",
+      "normalized": null,
+      "authority_id": "tgn:United States",
+      "layer": "settled",
+      "reason": "Settled.",
+      "precision": null,
+      "derived_from": []
+    },
+    "province_state": {
+      "state": "supported",
+      "literal": "Illinois",
+      "parsed": "Illinois",
+      "normalized": null,
+      "authority_id": "tgn:Illinois",
+      "layer": "settled",
+      "reason": "Settled.",
+      "precision": null,
+      "derived_from": []
+    },
+    "county": {
+      "state": "supported",
+      "literal": "Cook",
+      "parsed": "Cook",
+      "normalized": null,
+      "authority_id": "tgn:Cook",
+      "layer": "settled",
+      "reason": "Settled.",
+      "precision": null,
+      "derived_from": []
+    },
+    "city": {
+      "state": "supported",
+      "literal": "Chicago",
+      "parsed": "Chicago",
+      "normalized": null,
+      "authority_id": "geolocate:Chicago, Cook, Illinois, United States",
+      "layer": "settled",
+      "reason": "Settled.",
+      "precision": null,
+      "derived_from": []
+    },
+    "precise_location": {
+      "state": "supported",
+      "literal": "Synthetic teaching garden",
+      "parsed": "Synthetic teaching garden",
+      "normalized": null,
+      "authority_id": null,
+      "layer": "settled",
+      "reason": "Settled.",
+      "precision": null,
+      "derived_from": []
+    },
+    "elevation_from_m": {
+      "state": "supported",
+      "literal": null,
+      "parsed": "457.2",
+      "normalized": null,
+      "authority_id": null,
+      "layer": "derived",
+      "reason": "Derived: 1 ft = 0.3048 m, exact. Basis: derived, rule elevation_conversion.",
+      "precision": null,
+      "derived_from": [
+        "elevation_from_ft"
+      ]
+    },
+    "elevation_to_m": {
+      "state": "supported",
+      "literal": null,
+      "parsed": "457.2",
+      "normalized": null,
+      "authority_id": null,
+      "layer": "derived",
+      "reason": "Derived: one stated elevation is both the minimum and the maximum; 1 ft = 0.3048 m, exact. Basis: derived, rule elevation_conversion.",
+      "precision": null,
+      "derived_from": [
+        "elevation_from_ft"
+      ]
+    },
+    "elevation_from_ft": {
+      "state": "supported",
+      "literal": "1500 ft",
+      "parsed": "1500",
+      "normalized": null,
+      "authority_id": null,
+      "layer": "settled",
+      "reason": "Settled.",
+      "precision": null,
+      "derived_from": []
+    },
+    "elevation_to_ft": {
+      "state": "supported",
+      "literal": null,
+      "parsed": "1500",
+      "normalized": null,
+      "authority_id": null,
+      "layer": "derived",
+      "reason": "Derived: one stated elevation is both the minimum and the maximum. Basis: derived, rule elevation_conversion.",
+      "precision": null,
+      "derived_from": [
+        "elevation_from_ft"
+      ]
+    },
+    "habitat": {
+      "state": "supported",
+      "literal": "Synthetic grassland",
+      "parsed": "Synthetic grassland",
+      "normalized": null,
+      "authority_id": null,
+      "layer": "verbatim",
+      "reason": "Settled.",
+      "precision": null,
+      "derived_from": []
+    },
+    "collection_method": {
+      "state": "supported",
+      "literal": "Synthetic net",
+      "parsed": "Synthetic net",
+      "normalized": null,
+      "authority_id": null,
+      "layer": "verbatim",
+      "reason": "Settled.",
+      "precision": null,
+      "derived_from": []
+    },
+    "date_visited_from": {
+      "state": "supported",
+      "literal": "2020-06-01",
+      "parsed": "2020-06-01",
+      "normalized": null,
+      "authority_id": null,
+      "layer": "settled",
+      "reason": "Settled.",
+      "precision": null,
+      "derived_from": []
+    },
+    "date_visited_to": {
+      "state": "supported",
+      "literal": null,
+      "parsed": "2020-06-01",
+      "normalized": null,
+      "authority_id": null,
+      "layer": "derived",
+      "reason": "Derived: the label states one collecting date, so the collection ends on the day it began (G44). Basis: derived, rule end_date_from_one_date.",
+      "precision": null,
+      "derived_from": [
+        "date_visited_from"
+      ]
+    },
+    "collectors": {
+      "state": "supported",
+      "literal": "J. Smith",
+      "parsed": "J. Smith",
+      "normalized": null,
+      "authority_id": null,
+      "layer": "verbatim",
+      "reason": "Settled. The marker 'leg.' beside the name says its role, collected by (notation collected_by): the name is settled without it.",
+      "precision": null,
+      "derived_from": []
+    },
+    "verbatim_dts": {
+      "state": "supported",
+      "literal": "Synthetic D/T/S",
+      "parsed": "Synthetic D/T/S",
+      "normalized": null,
+      "authority_id": null,
+      "layer": "verbatim",
+      "reason": "Settled.",
+      "precision": null,
+      "derived_from": []
+    },
+    "taxon": {
+      "state": "supported",
+      "literal": "Danaus plexippus",
+      "parsed": "Danaus plexippus",
+      "normalized": "Danaus plexippus (Linnaeus, 1758)",
+      "authority_id": "5133088",
+      "layer": "settled",
+      "reason": "Settled.",
+      "precision": null,
+      "derived_from": []
+    },
+    "date_identified": {
+      "state": "supported",
+      "literal": "2020-06-02",
+      "parsed": "2020-06-02",
+      "normalized": null,
+      "authority_id": null,
+      "layer": "settled",
+      "reason": "Settled.",
+      "precision": null,
+      "derived_from": []
+    },
+    "identified_by_irn": {
+      "state": "unknown",
+      "literal": null,
+      "parsed": null,
+      "normalized": null,
+      "authority_id": null,
+      "layer": null,
+      "reason": "No qualified determiner Parties identity",
+      "precision": null,
+      "derived_from": []
+    }
+  },
+  [
+    [
+      "field_settlement",
+      "info",
+      "fmnh_ins_number",
+      "cleared:fmnh_ins_number:L1",
+      3
+    ],
+    [
+      "field_settlement",
+      "info",
+      "collection_code",
+      "cleared:collection_code:L1",
+      3
+    ],
+    [
+      "field_settlement",
+      "info",
+      "country",
+      "cleared:country:L1",
+      3
+    ],
+    [
+      "field_settlement",
+      "info",
+      "province_state",
+      "cleared:province_state:L1",
+      3
+    ],
+    [
+      "field_settlement",
+      "info",
+      "county",
+      "cleared:county:L1",
+      3
+    ],
+    [
+      "field_settlement",
+      "info",
+      "city",
+      "cleared:city:L1",
+      3
+    ],
+    [
+      "field_settlement",
+      "info",
+      "precise_location",
+      "cleared:precise_location:L1",
+      3
+    ],
+    [
+      "field_settlement",
+      "info",
+      "elevation_from_ft",
+      "cleared:elevation_from_ft:L1",
+      3
+    ],
+    [
+      "field_settlement",
+      "info",
+      "habitat",
+      "cleared:habitat:L1",
+      3
+    ],
+    [
+      "field_settlement",
+      "info",
+      "collection_method",
+      "cleared:collection_method:L1",
+      3
+    ],
+    [
+      "field_settlement",
+      "info",
+      "date_visited_from",
+      "cleared:date_visited_from:L1",
+      3
+    ],
+    [
+      "field_settlement",
+      "info",
+      "collectors",
+      "cleared:collectors:L1",
+      2
+    ],
+    [
+      "field_settlement",
+      "info",
+      "verbatim_dts",
+      "cleared:verbatim_dts:L1",
+      3
+    ],
+    [
+      "field_settlement",
+      "info",
+      "taxon",
+      "cleared:taxon:L1",
+      3
+    ],
+    [
+      "field_settlement",
+      "info",
+      "date_identified",
+      "cleared:date_identified:L1",
+      3
+    ]
+  ]
+]

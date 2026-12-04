@@ -74,6 +74,11 @@ def fill(run, *, eligible: Iterable[str], asset_id: str | None, blobs=None,
     ``eligible`` names the fields field research may change (a person's
     decision is never one). A stated value is never replaced.
     """
+    from .step import declared_profile_of, field_keys
+
+    profile = declared_profile_of(run)
+    if profile is not None:
+        eligible = set(eligible) & set(field_keys(profile))
     fields = run.fields
     targets = {key for key in eligible if is_open(fields.get(key))}
     filled: list[str] = []

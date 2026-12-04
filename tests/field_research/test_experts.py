@@ -1191,6 +1191,36 @@ def test_an_experts_own_sources_cannot_resolve_is_no_fallback():
     assert not outcome.fallback
 
 
+def _cut_off(messages, info):
+    """An answer the provider cut off at its token limit, in the middle of its arguments."""
+    return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, '{"outcome": "resolved", "literal": "Epips')],
+        finish_reason="length")
+
+
+UNCHECKED_RUNS = {
+    # Three answers this module's checks refuse (the last one's retry is never sent).
+    "refused": ([{**GBIF_ANSWER, "value": "Epipsocus Banks, 1920", "authority_id": None}] * 3,
+        "cause=output_retries retries=check=2"),
+    "not-the-answer-tool": ([{"outcome": "nonsense"}] * 3, "cause=output_retries retries=schema=2"),
+    "no-tool-call": ([lambda messages, info: ModelResponse(parts=[])] * 3, "cause=output_retries retries=no_answer=2"),
+    "a-tool-it-does-not-have": ([call("search_web", query="Epipsocus")] * 2, "cause=tool_retries retries=unknown_tool=1"),
+    "cut-off": ([_cut_off] * 3, "error=IncompleteToolCall cause=token_limit_in_call retries=schema=2"),
+}
+
+
+@pytest.mark.parametrize("name", UNCHECKED_RUNS)
+def test_an_unchecked_run_logs_why_by_kind_and_never_its_text(name, caplog):
+    """The paid sample of 2026-12-03 ended 72 fields of 27 records here, 60 of them with no
+    answer the checks had refused, and its log said only "UnexpectedModelBehavior"."""
+    steps, logged = UNCHECKED_RUNS[name]
+    with caplog.at_level(logging.WARNING, logger="specimen_digitization.field_research.experts"):
+        outcome = resolve(Script(*steps), task("taxon"), FakeTools({("gbif", "Epipsocus"): GBIF_SUCCESS}))
+    assert outcome.answer == FieldAnswer(outcome="sources_cannot_resolve", explanation=experts.UNCHECKED)
+    assert "answer unchecked: field=taxon error=" in caplog.text and logged in caplog.text
+    assert "Epipsocus" not in caplog.text and "nonsense" not in caplog.text
+    assert bool(outcome.rejected) is (name == "refused")
+
+
 def test_a_provider_error_is_a_model_error_logged_by_class_only(caplog):
     def broken(messages, info):
         raise ModelHTTPError(503, "deepseek", body="label text Epipsocus sp. 1")

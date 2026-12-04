@@ -14,7 +14,7 @@ from pydantic import Field
 
 from .domain import AuditEvent, Evidence, FieldValue, MANDATORY, ValueState
 from .storage import ReviewDecisionProof, canonical_json, digest
-from ..research_harness.contracts import FieldKey, FrozenRecord
+from ..research_harness.contracts import FrozenRecord
 
 KEY = "preserved_human_fields"
 REGIONS = "preserved_human_regions"
@@ -90,7 +90,7 @@ class HumanFieldCarryV1(FrozenRecord):
     organization_id: str
     collection_id: str
     specimen_id: str
-    field_key: FieldKey
+    field_key: str
     origin_run_id: str
     origin_event_id: str
     origin_revision: int = Field(strict=True, ge=2)
@@ -102,7 +102,7 @@ class HumanFieldCarryV1(FrozenRecord):
 class PreservedHumanFieldOutcome(FrozenRecord):
     """A separately proved human outcome, with no native question or effect."""
     contract_version: Literal["preserved-human-field/v1"] = "preserved-human-field/v1"
-    field_key: FieldKey
+    field_key: str
     value: FieldValue
     original_value: FieldValue
     organization_id: str
@@ -150,9 +150,16 @@ def _fail():
     raise ValueError(INVALID)
 
 
+def _field_keys(specimen):
+    from ..field_research.step import declared_profile_of, field_keys
+
+    profile = declared_profile_of(specimen.run)
+    return set(field_keys(profile)) if profile is not None else set(MANDATORY)
+
+
 def manifests(specimen):
     raw = specimen.run.dependencies.get(KEY, {})
-    if not isinstance(raw, dict) or not set(raw) <= set(MANDATORY) or len(canonical_json(raw).encode()) > LIMIT:
+    if not isinstance(raw, dict) or not set(raw) <= _field_keys(specimen) or len(canonical_json(raw).encode()) > LIMIT:
         _fail()
     result = {k: HumanFieldCarryV1.model_validate(v) for k, v in raw.items()}
     if any(str(v.field_key) != k or not v.transitions or len(v.transitions) > 20 for k, v in result.items()):
@@ -197,7 +204,7 @@ def _latest(repository, specimen, proofs):
         key = event.after.get("field_key") if isinstance(event.after, dict) else None
         if event.action == "review_taxonomy_resolution":
             key = "taxon"
-        if key not in MANDATORY:
+        if key not in _field_keys(specimen) or key not in _field_keys(original):
             continue
         found = [(i, e) for i, e in enumerate(original.audit) if e.id == event.id]
         if len(found) != 1 or found[0][1] != event:
@@ -341,6 +348,21 @@ def active_value(carry):
 def install(specimen, carries, blobs):
     if not carries:
         return
+    from ..field_research.step import declared_profile_of
+
+    run = specimen.run
+    if not run.profile_snapshot:
+        # A fresh run retains its source profile while its human outcomes are proved,
+        # before classification binds the next research contract.
+        sources = {carry.transitions[-1].source_run_id for carry in carries.values()}
+        prior = next((old for old in reversed(specimen.previous_runs) if old.id in sources), None)
+        if prior is not None and declared_profile_of(prior) is not None:
+            if (run.profile.id, run.profile.version) != (prior.profile.id, prior.profile.version):
+                _fail()
+            run.profile_snapshot = dict(prior.profile_snapshot)
+            run.profile_registry_version = prior.profile_registry_version
+    if not set(carries) <= _field_keys(specimen):
+        _fail()
     specimen.run.dependencies[KEY] = {k: c.model_dump(mode="json") for k, c in sorted(carries.items())}
     for k, carry in carries.items():
         raw = canonical_json(carry.model_dump(mode="json")).encode()

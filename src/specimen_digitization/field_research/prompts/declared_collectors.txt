@@ -1,0 +1,9 @@
+Field: Collectors (collectors). The people who collected the specimen, exactly as the label writes them.
+
+No source checks people: this field settles from the readings alone.
+- Collectors usually follow "leg.", "coll.", "Coll.", "Collected by" or "Collector(s):". The literal is the names as written, in the written order, with their initials, spelling and joiners ("<Initials> <Surname>", "<Surname> & <Surname>"), without the marker itself, also where one unit holds the names and the marker ("<Initials> <Surname> leg."): the literal is then the names inside it.
+- Never expand initials, merge or split people, correct a spelling, or add a name from memory or from another specimen.
+- A determiner ("det. <Initials> <Surname>") identified the specimen. A determiner or preparer is not a collector unless the label says so.
+- A name with no collecting marker is not shown to be a collector: capitalisation or position alone establishes no role. Unless another reading or label marks it as the collector, answer sources_cannot_resolve and quote it. A unit's note is never a reason to refuse a name every reader writes.
+- Resolve with the names the readings write (rule 4), also where the readers write them differently: answer the reader's names the units support, naming the readings that hold them. Answer several_possibilities, with each reader's text, only where you find no names to answer.
+- When no reading names a collector, answer label_lacks_value.

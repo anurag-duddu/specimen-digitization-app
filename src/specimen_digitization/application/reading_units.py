@@ -40,6 +40,30 @@ PART_ROLES = {"taxon": NAME_ROLES, "date_visited_from": DATE_ROLES, "date_visite
     "date_identified": DATE_ROLES}
 
 
+def declared_profile_for_run(run):
+    """The declared schema in the pinned snapshot, or None on the legacy path.
+
+    The runtime Profile holds execution settings; CollectionProfile holds the declared
+    schema. A caller already carrying the latter may use it directly.
+    """
+    snapshot = getattr(run, "profile_snapshot", None) or {}
+    if snapshot.get("fields"):
+        from .collection_profiles import CollectionProfile
+
+        profile = CollectionProfile.model_validate(snapshot, context={"persisted_snapshot": True})
+        return profile if profile.declares_fields else None
+    profile = run.profile
+    return profile if getattr(profile, "declares_fields", False) else None
+
+
+def part_roles(profile):
+    """The parts a profile carries: declared schemas retain only their shared date keys."""
+    if profile is not None and profile.declares_fields:
+        return {field.key: DATE_ROLES for field in profile.fields
+                if field.kind == "shared" and field.key in ("date_visited_from", "date_visited_to")}
+    return PART_ROLES
+
+
 class _Record(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -188,12 +212,13 @@ def splits_a_range(text: str, end: int, start: int) -> bool:
     return any(low < end and start < high for low, high in range_spans(text))
 
 
-def problems(units: ReadingUnits, readings: dict[str, str]) -> list[str]:
+def problems(units: ReadingUnits, readings: dict[str, str], *, profile=None) -> list[str]:
     """Why a label's units fail section 3's checks against its readings, by reading key.
 
     Tiling: every unit names exactly the label's readings; each reading's units, in order,
     cover every character of it, with only white space before, between and after them; and a
     unit holds some reader's text. Range: no unit ends inside a range of any reading.
+    With a declared CollectionProfile, advice names only its fields and their part roles.
     """
     if set(units.units[0].readers) != set(readings):
         return ["the units do not name exactly the label's readings"]
@@ -221,4 +246,13 @@ def problems(units: ReadingUnits, readings: dict[str, str]) -> list[str]:
         for unit in units.units
         if not any(span.text for span in unit.readers.values())
     ]
+    if profile is not None and profile.declares_fields:
+        keys = tuple(field.key for field in profile.fields)
+        roles = part_roles(profile)
+        for unit in units.units:
+            if unknown := [key for key in unit.fields if key not in keys]:
+                found.append(f"{unit.id}: {', '.join(unknown)} is not a field key")
+            allowed = {role for key in (unit.fields or keys) for role in roles.get(key, ())}
+            if unit.role and unit.role not in allowed:
+                found.append(f"{unit.id}: {unit.role} is not a part role for its fields")
     return found

@@ -335,6 +335,3170 @@
         "two_digit_year_century": 1900,
         "roman_numeral_months": true
       }
+    },
+    {
+      "id": "geology_fossil_invertebrates_labels",
+      "version": "0.1.0",
+      "collection_id": "fossil-invertebrates",
+      "state": "testing",
+      "synthetic": false,
+      "schema_version": "fossil-invertebrates-labels-v1",
+      "mandatory_fields": [
+        "catalogue_number",
+        "name"
+      ],
+      "optional_fields": [
+        "horizon",
+        "country",
+        "province_state",
+        "county",
+        "city",
+        "precise_location",
+        "collectors",
+        "identified_by",
+        "specimen_count",
+        "acquisition"
+      ],
+      "not_applicable_fields": [],
+      "prompt_set": "fmnh_collection_labels_v1",
+      "model_routes": [
+        "handwriting-qwen",
+        "handwriting-muse"
+      ],
+      "segmentation_policy": "sam3-v1",
+      "segmentation_settings": {
+        "version": "sam3-settings-v1",
+        "adapter_version": "sam3-http-v1",
+        "model_id": "facebook/sam3",
+        "prompt": "label",
+        "parameters": {
+          "label_threshold": 0.5,
+          "mask_threshold": 0.5,
+          "record_floor": 0.1,
+          "max_detections": 64,
+          "cross_check_concept": "text"
+        },
+        "coverage": {
+          "version": "coverage-check-v1",
+          "min_label_regions": 1,
+          "max_label_regions": 6,
+          "merge_iou": 0.9,
+          "cross_check_threshold": 0.5,
+          "min_inside_fraction": 0.5,
+          "min_region_short_side_fraction": 0.03,
+          "nested_duplicate": {
+            "min_containment": 0.95,
+            "min_iou": 0.6
+          },
+          "no_region": "whole_frame_held"
+        }
+      },
+      "tools": [
+        "geography_lookup",
+        "catalog_number_validator",
+        "date_parser"
+      ],
+      "field_tools": {},
+      "data_sources": [],
+      "validators": [
+        "collection-labels-rules-v1"
+      ],
+      "scoring_policy": "insects-review-risk-v1",
+      "scoring_policy_ref": {
+        "id": "review-risk-draft",
+        "version": "review-risk-draft-1",
+        "digest": "626c0321ca5464eb2be5842606f6ffabacb62335044f9f29efb4c04f7ed707aa"
+      },
+      "clearance_policy": "insects-clearance-v1",
+      "allowed_input_formats": [
+        "JPEG",
+        "PNG",
+        "HEIC",
+        "MPO"
+      ],
+      "classification_confirmation_required": true,
+      "institutional_policy_approved": false,
+      "semantics_confirmed": false,
+      "language_handling": {
+        "version": "language-handling-v1",
+        "unknown": "unmeasured",
+        "mixed": "review",
+        "conflicting": "review"
+      },
+      "processing": {
+        "run_cost_limit_micros": 1000000,
+        "stage_cost_micros": {
+          "version": "stage-cost-reservations-v1",
+          "cost_micros": {
+            "segment": 45000,
+            "transcribe:handwriting-qwen": 20000,
+            "transcribe:handwriting-muse": 20000,
+            "transcribe:handwriting-nemotron": 20000,
+            "first_pass": 20000,
+            "parse": 20000
+          }
+        },
+        "max_tokens": 480000,
+        "max_external_calls": 96,
+        "external_timeout_seconds": 270,
+        "reader_timeout_seconds": 120,
+        "lease_seconds": 300,
+        "program_allowance": {
+          "allowance_micros": 40000000,
+          "ledger_collection": "insects"
+        },
+        "price_list": {
+          "version": "pilot-prices-2026-11-18",
+          "as_of": "2026-09-24",
+          "sources": [
+            "https://router.huggingface.co/v1/models",
+            "https://deepinfra.com/deepseek-ai/DeepSeek-V4.1-Flash",
+            "https://huggingface.co/Qwen/Qwen3-VL-30B-A3B-Instruct/blob/main/preprocessor_config.json",
+            "https://huggingface.co/meta-models/Muse-Glimmer-30B/blob/main/processor_config.json",
+            "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4/blob/main/preprocessor_config.json",
+            "https://cloud.google.com/run/pricing",
+            "https://developers.google.com/maps/billing-and-pricing/pricing"
+          ],
+          "models": {
+            "handwriting-qwen": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 700000,
+              "context_tokens": 131072,
+              "image_tokens": {
+                "pixels_per_token": 32,
+                "max_tokens": 16384,
+                "source": "https://huggingface.co/Qwen/Qwen3-VL-30B-A3B-Instruct/blob/main/preprocessor_config.json"
+              }
+            },
+            "handwriting-muse": {
+              "input_micros_per_million": 300000,
+              "output_micros_per_million": 1200000,
+              "context_tokens": 131072,
+              "image_tokens": {
+                "pixels_per_token": 28,
+                "max_tokens": 4096,
+                "source": "https://huggingface.co/meta-models/Muse-Glimmer-30B/blob/main/processor_config.json"
+              }
+            },
+            "first-pass-glm": {
+              "input_micros_per_million": 150000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576,
+              "max_input_tokens": 32768,
+              "max_output_tokens": 4096
+            },
+            "harness-deepseek": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 600000,
+              "cached_input_micros_per_million": 6000,
+              "context_tokens": 1048576
+            },
+            "handwriting-nemotron": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576,
+              "image_tokens": {
+                "pixels_per_token": 32,
+                "max_tokens": 3328,
+                "source": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4/blob/main/preprocessor_config.json"
+              }
+            },
+            "first-pass-nemotron": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576,
+              "max_input_tokens": 32768,
+              "max_output_tokens": 4096
+            },
+            "harness-nemotron": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576
+            },
+            "second-opinion-muse-spark": {
+              "input_micros_per_million": 1250000,
+              "output_micros_per_million": 4250000,
+              "context_tokens": 1048576,
+              "max_output_tokens": 8000
+            }
+          },
+          "segmentation": {
+            "vcpus": 4,
+            "memory_gib": 16,
+            "vcpu_micros_per_million_seconds": 24000000,
+            "gib_micros_per_million_seconds": 2500000,
+            "request_micros_per_million": 400000,
+            "instance_vcpu_micros_per_million_seconds": 18000000,
+            "instance_gib_micros_per_million_seconds": 2000000
+          },
+          "tools": {
+            "geography_lookup": 5000
+          }
+        }
+      },
+      "first_pass_route": "first-pass-glm",
+      "harness_route": "harness-deepseek",
+      "date_rules": {
+        "version": "date-rules-v1",
+        "two_digit_year_century": null,
+        "roman_numeral_months": true
+      },
+      "collection_name": "Fossil Invertebrates",
+      "specimen_term": "fossil invertebrate specimen",
+      "fields": [
+        {
+          "key": "catalogue_number",
+          "label": "Catalogue number",
+          "kind": "identifier",
+          "meaning": "The number the museum catalogued the specimen under, with its series letters when it has them",
+          "headings": [
+            "No.",
+            "Pal. Col. No.",
+            "No. P",
+            "No. PE",
+            "Min. Col. No.",
+            "Catalog #:",
+            "Catalog #",
+            "CATALOG NO."
+          ],
+          "group": "ids"
+        },
+        {
+          "key": "name",
+          "label": "Name",
+          "kind": "text",
+          "meaning": "The name the label gives the fossil (a scientific name at any rank, with its author when written), exactly as written",
+          "headings": [
+            "NAME:",
+            "Name",
+            "Taxon:",
+            "name",
+            "Name,",
+            "Name:"
+          ],
+          "group": "taxa",
+          "sources": [
+            "paleobiodb",
+            "fossiilid"
+          ]
+        },
+        {
+          "key": "horizon",
+          "label": "Horizon",
+          "kind": "text",
+          "meaning": "The formation, horizon, group, series or geologic age the label gives, exactly as written",
+          "headings": [
+            "Formation",
+            "Hor.",
+            "HORIZON:",
+            "Horizon",
+            "horizon",
+            "Group,",
+            "Age:",
+            "Formation:",
+            "Geol. Age:",
+            "Geol. age:"
+          ],
+          "group": "collection",
+          "sources": [
+            "geolex",
+            "time_scale"
+          ]
+        },
+        {
+          "key": "country",
+          "label": "Country",
+          "kind": "shared",
+          "meaning": "The country the specimen was collected in",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "province_state",
+          "label": "Province/State",
+          "kind": "shared",
+          "meaning": "The state, province or other first-level unit it was collected in",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "county",
+          "label": "County",
+          "kind": "shared",
+          "meaning": "The county or other second-level unit it was collected in",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "city",
+          "label": "City",
+          "kind": "shared",
+          "meaning": "The city or town it was collected in or nearest to",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "precise_location",
+          "label": "Precise Location",
+          "kind": "shared",
+          "meaning": "The label's locality text, every line of it, as written",
+          "headings": [
+            "Locality",
+            "LOC.:",
+            "Loc.",
+            "locality",
+            "Locality,",
+            "Location:",
+            "LOC:",
+            "Loc.:"
+          ],
+          "group": "collection"
+        },
+        {
+          "key": "collectors",
+          "label": "Collectors",
+          "kind": "shared",
+          "meaning": "Who collected the specimen",
+          "headings": [
+            "Coll. by",
+            "Collector",
+            "COLL:"
+          ],
+          "group": "collection"
+        },
+        {
+          "key": "identified_by",
+          "label": "Identified by",
+          "kind": "text",
+          "meaning": "Who identified the specimen, as the label names them, exactly as written",
+          "headings": [
+            "Identified by",
+            "Ident. by",
+            "IDENTIFIED BY:",
+            "identified by"
+          ],
+          "group": "taxa"
+        },
+        {
+          "key": "specimen_count",
+          "label": "Specimen count",
+          "kind": "text",
+          "meaning": "How many specimens or pieces the label says there are, exactly as written",
+          "headings": [
+            "specimens",
+            "Specimens",
+            "Specimen",
+            "# of pieces:",
+            "# pieces:"
+          ],
+          "group": "other"
+        },
+        {
+          "key": "acquisition",
+          "label": "Acquisition",
+          "kind": "text",
+          "meaning": "How the museum came by the specimen as the label says it: a gift, a purchase, a donor, an earlier collection or who it was received from, exactly as written",
+          "headings": [
+            "COLL. - PURCH. - GIFT -",
+            "Gift of",
+            "Purch. from",
+            "Donor.",
+            "ACQUIRED:",
+            "Donor",
+            "COLL. - PURCH. - GIFT."
+          ],
+          "group": "other"
+        }
+      ],
+      "catalogue_number": {
+        "version": "catalogue-number-rule-v1",
+        "field": "catalogue_number",
+        "prefixes": [
+          "PE",
+          "P",
+          "UC"
+        ],
+        "prefix_after": true,
+        "bare": false,
+        "min_digits": 3,
+        "max_digits": 6
+      },
+      "not_on_label_fields": [
+        "horizon",
+        "county",
+        "city",
+        "precise_location",
+        "identified_by",
+        "specimen_count",
+        "acquisition"
+      ]
+    },
+    {
+      "id": "geology_paleobotany_labels",
+      "version": "0.1.0",
+      "collection_id": "paleobotany",
+      "state": "testing",
+      "synthetic": false,
+      "schema_version": "paleobotany-labels-v1",
+      "mandatory_fields": [
+        "catalogue_number",
+        "name"
+      ],
+      "optional_fields": [
+        "horizon",
+        "country",
+        "province_state",
+        "county",
+        "city",
+        "precise_location",
+        "collectors",
+        "identified_by",
+        "specimen_count",
+        "label_date"
+      ],
+      "not_applicable_fields": [],
+      "prompt_set": "fmnh_collection_labels_v1",
+      "model_routes": [
+        "handwriting-qwen",
+        "handwriting-muse"
+      ],
+      "segmentation_policy": "sam3-v1",
+      "segmentation_settings": {
+        "version": "sam3-settings-v1",
+        "adapter_version": "sam3-http-v1",
+        "model_id": "facebook/sam3",
+        "prompt": "label",
+        "parameters": {
+          "label_threshold": 0.5,
+          "mask_threshold": 0.5,
+          "record_floor": 0.1,
+          "max_detections": 64,
+          "cross_check_concept": "text"
+        },
+        "coverage": {
+          "version": "coverage-check-v1",
+          "min_label_regions": 1,
+          "max_label_regions": 3,
+          "merge_iou": 0.9,
+          "cross_check_threshold": 0.5,
+          "min_inside_fraction": 0.5,
+          "min_region_short_side_fraction": 0.03,
+          "nested_duplicate": {
+            "min_containment": 0.95,
+            "min_iou": 0.6
+          },
+          "no_region": "whole_frame_held"
+        }
+      },
+      "tools": [
+        "geography_lookup",
+        "catalog_number_validator",
+        "date_parser"
+      ],
+      "field_tools": {},
+      "data_sources": [],
+      "validators": [
+        "collection-labels-rules-v1"
+      ],
+      "scoring_policy": "insects-review-risk-v1",
+      "scoring_policy_ref": {
+        "id": "review-risk-draft",
+        "version": "review-risk-draft-1",
+        "digest": "626c0321ca5464eb2be5842606f6ffabacb62335044f9f29efb4c04f7ed707aa"
+      },
+      "clearance_policy": "insects-clearance-v1",
+      "allowed_input_formats": [
+        "JPEG",
+        "PNG",
+        "HEIC",
+        "MPO"
+      ],
+      "classification_confirmation_required": true,
+      "institutional_policy_approved": false,
+      "semantics_confirmed": false,
+      "language_handling": {
+        "version": "language-handling-v1",
+        "unknown": "unmeasured",
+        "mixed": "review",
+        "conflicting": "review"
+      },
+      "processing": {
+        "run_cost_limit_micros": 1000000,
+        "stage_cost_micros": {
+          "version": "stage-cost-reservations-v1",
+          "cost_micros": {
+            "segment": 45000,
+            "transcribe:handwriting-qwen": 20000,
+            "transcribe:handwriting-muse": 20000,
+            "transcribe:handwriting-nemotron": 20000,
+            "first_pass": 20000,
+            "parse": 20000
+          }
+        },
+        "max_tokens": 480000,
+        "max_external_calls": 96,
+        "external_timeout_seconds": 270,
+        "reader_timeout_seconds": 120,
+        "lease_seconds": 300,
+        "program_allowance": {
+          "allowance_micros": 40000000,
+          "ledger_collection": "insects"
+        },
+        "price_list": {
+          "version": "pilot-prices-2026-11-18",
+          "as_of": "2026-09-24",
+          "sources": [
+            "https://router.huggingface.co/v1/models",
+            "https://deepinfra.com/deepseek-ai/DeepSeek-V4.1-Flash",
+            "https://huggingface.co/Qwen/Qwen3-VL-30B-A3B-Instruct/blob/main/preprocessor_config.json",
+            "https://huggingface.co/meta-models/Muse-Glimmer-30B/blob/main/processor_config.json",
+            "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4/blob/main/preprocessor_config.json",
+            "https://cloud.google.com/run/pricing",
+            "https://developers.google.com/maps/billing-and-pricing/pricing"
+          ],
+          "models": {
+            "handwriting-qwen": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 700000,
+              "context_tokens": 131072,
+              "image_tokens": {
+                "pixels_per_token": 32,
+                "max_tokens": 16384,
+                "source": "https://huggingface.co/Qwen/Qwen3-VL-30B-A3B-Instruct/blob/main/preprocessor_config.json"
+              }
+            },
+            "handwriting-muse": {
+              "input_micros_per_million": 300000,
+              "output_micros_per_million": 1200000,
+              "context_tokens": 131072,
+              "image_tokens": {
+                "pixels_per_token": 28,
+                "max_tokens": 4096,
+                "source": "https://huggingface.co/meta-models/Muse-Glimmer-30B/blob/main/processor_config.json"
+              }
+            },
+            "first-pass-glm": {
+              "input_micros_per_million": 150000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576,
+              "max_input_tokens": 32768,
+              "max_output_tokens": 4096
+            },
+            "harness-deepseek": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 600000,
+              "cached_input_micros_per_million": 6000,
+              "context_tokens": 1048576
+            },
+            "handwriting-nemotron": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576,
+              "image_tokens": {
+                "pixels_per_token": 32,
+                "max_tokens": 3328,
+                "source": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4/blob/main/preprocessor_config.json"
+              }
+            },
+            "first-pass-nemotron": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576,
+              "max_input_tokens": 32768,
+              "max_output_tokens": 4096
+            },
+            "harness-nemotron": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576
+            },
+            "second-opinion-muse-spark": {
+              "input_micros_per_million": 1250000,
+              "output_micros_per_million": 4250000,
+              "context_tokens": 1048576,
+              "max_output_tokens": 8000
+            }
+          },
+          "segmentation": {
+            "vcpus": 4,
+            "memory_gib": 16,
+            "vcpu_micros_per_million_seconds": 24000000,
+            "gib_micros_per_million_seconds": 2500000,
+            "request_micros_per_million": 400000,
+            "instance_vcpu_micros_per_million_seconds": 18000000,
+            "instance_gib_micros_per_million_seconds": 2000000
+          },
+          "tools": {
+            "geography_lookup": 5000
+          }
+        }
+      },
+      "first_pass_route": "first-pass-glm",
+      "harness_route": "harness-deepseek",
+      "date_rules": {
+        "version": "date-rules-v1",
+        "two_digit_year_century": null,
+        "roman_numeral_months": true
+      },
+      "collection_name": "Paleobotany",
+      "specimen_term": "fossil plant specimen",
+      "fields": [
+        {
+          "key": "catalogue_number",
+          "label": "Catalogue number",
+          "kind": "identifier",
+          "meaning": "The number the museum catalogued the specimen under, with its series letters when it has them",
+          "headings": [
+            "Cat. No.",
+            "FMNH #",
+            "No. PP",
+            "Cat. No.:"
+          ],
+          "group": "ids"
+        },
+        {
+          "key": "name",
+          "label": "Name",
+          "kind": "text",
+          "meaning": "The name the label gives the fossil plant (a scientific name at any rank, with its author when written), exactly as written",
+          "headings": [
+            "Name:",
+            "name",
+            "NAME:",
+            "Taxon:"
+          ],
+          "group": "taxa",
+          "sources": [
+            "paleobiodb",
+            "fossiilid"
+          ]
+        },
+        {
+          "key": "horizon",
+          "label": "Horizon",
+          "kind": "text",
+          "meaning": "The formation, horizon, group, series or geologic age the label gives, exactly as written",
+          "headings": [
+            "Age:",
+            "horizon",
+            "HORIZON:",
+            "SERIES",
+            "FORMATION:",
+            "Strat.:",
+            "Formation"
+          ],
+          "group": "collection",
+          "sources": [
+            "geolex",
+            "time_scale"
+          ]
+        },
+        {
+          "key": "country",
+          "label": "Country",
+          "kind": "shared",
+          "meaning": "The country the specimen was collected in",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "province_state",
+          "label": "Province/State",
+          "kind": "shared",
+          "meaning": "The state, province or other first-level unit it was collected in",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "county",
+          "label": "County",
+          "kind": "shared",
+          "meaning": "The county or other second-level unit it was collected in",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "city",
+          "label": "City",
+          "kind": "shared",
+          "meaning": "The city or town it was collected in or nearest to",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "precise_location",
+          "label": "Precise Location",
+          "kind": "shared",
+          "meaning": "The label's locality text, every line of it, as written",
+          "headings": [
+            "Locality:",
+            "locality",
+            "LOC.:",
+            "Loc.:",
+            "Locality"
+          ],
+          "group": "collection"
+        },
+        {
+          "key": "collectors",
+          "label": "Collectors",
+          "kind": "shared",
+          "meaning": "Who collected the specimen",
+          "headings": [
+            "COLLECTOR:",
+            "collector"
+          ],
+          "group": "collection"
+        },
+        {
+          "key": "identified_by",
+          "label": "Identified by",
+          "kind": "text",
+          "meaning": "Who identified the specimen, as the label names them, exactly as written",
+          "headings": [
+            "Identified by:",
+            "IDENTIFIED BY:",
+            "identified by"
+          ],
+          "group": "taxa"
+        },
+        {
+          "key": "specimen_count",
+          "label": "Specimen count",
+          "kind": "text",
+          "meaning": "How many specimens or pieces the label says there are, exactly as written",
+          "headings": [
+            "No. Pieces:",
+            "specimens"
+          ],
+          "group": "other"
+        },
+        {
+          "key": "label_date",
+          "label": "Label date",
+          "kind": "text",
+          "meaning": "The date the label says it was made, exactly as written; never the date the specimen was collected",
+          "headings": [
+            "Label date:"
+          ],
+          "group": "date"
+        }
+      ],
+      "catalogue_number": {
+        "version": "catalogue-number-rule-v1",
+        "field": "catalogue_number",
+        "prefixes": [
+          "PP",
+          "P"
+        ],
+        "prefix_after": false,
+        "bare": false,
+        "min_digits": 3,
+        "max_digits": 6
+      },
+      "not_on_label_fields": [
+        "horizon",
+        "county",
+        "city",
+        "precise_location",
+        "identified_by",
+        "specimen_count",
+        "label_date"
+      ]
+    },
+    {
+      "id": "geology_fossil_vertebrates_labels",
+      "version": "0.1.0",
+      "collection_id": "fossil-vertebrates",
+      "state": "testing",
+      "synthetic": false,
+      "schema_version": "fossil-vertebrates-labels-v1",
+      "mandatory_fields": [
+        "catalogue_number",
+        "name"
+      ],
+      "optional_fields": [
+        "horizon",
+        "country",
+        "province_state",
+        "county",
+        "city",
+        "precise_location",
+        "collectors",
+        "description"
+      ],
+      "not_applicable_fields": [],
+      "prompt_set": "fmnh_collection_labels_v1",
+      "model_routes": [
+        "handwriting-qwen",
+        "handwriting-muse"
+      ],
+      "segmentation_policy": "sam3-v1",
+      "segmentation_settings": {
+        "version": "sam3-settings-v1",
+        "adapter_version": "sam3-http-v1",
+        "model_id": "facebook/sam3",
+        "prompt": "label",
+        "parameters": {
+          "label_threshold": 0.5,
+          "mask_threshold": 0.5,
+          "record_floor": 0.1,
+          "max_detections": 64,
+          "cross_check_concept": "text"
+        },
+        "coverage": {
+          "version": "coverage-check-v1",
+          "min_label_regions": 1,
+          "max_label_regions": 3,
+          "merge_iou": 0.9,
+          "cross_check_threshold": 0.5,
+          "min_inside_fraction": 0.5,
+          "min_region_short_side_fraction": 0.03,
+          "nested_duplicate": {
+            "min_containment": 0.95,
+            "min_iou": 0.6
+          },
+          "no_region": "whole_frame_held"
+        }
+      },
+      "tools": [
+        "geography_lookup",
+        "catalog_number_validator",
+        "date_parser"
+      ],
+      "field_tools": {},
+      "data_sources": [],
+      "validators": [
+        "collection-labels-rules-v1"
+      ],
+      "scoring_policy": "insects-review-risk-v1",
+      "scoring_policy_ref": {
+        "id": "review-risk-draft",
+        "version": "review-risk-draft-1",
+        "digest": "626c0321ca5464eb2be5842606f6ffabacb62335044f9f29efb4c04f7ed707aa"
+      },
+      "clearance_policy": "insects-clearance-v1",
+      "allowed_input_formats": [
+        "JPEG",
+        "PNG",
+        "HEIC",
+        "MPO"
+      ],
+      "classification_confirmation_required": true,
+      "institutional_policy_approved": false,
+      "semantics_confirmed": false,
+      "language_handling": {
+        "version": "language-handling-v1",
+        "unknown": "unmeasured",
+        "mixed": "review",
+        "conflicting": "review"
+      },
+      "processing": {
+        "run_cost_limit_micros": 1000000,
+        "stage_cost_micros": {
+          "version": "stage-cost-reservations-v1",
+          "cost_micros": {
+            "segment": 45000,
+            "transcribe:handwriting-qwen": 20000,
+            "transcribe:handwriting-muse": 20000,
+            "transcribe:handwriting-nemotron": 20000,
+            "first_pass": 20000,
+            "parse": 20000
+          }
+        },
+        "max_tokens": 480000,
+        "max_external_calls": 96,
+        "external_timeout_seconds": 270,
+        "reader_timeout_seconds": 120,
+        "lease_seconds": 300,
+        "program_allowance": {
+          "allowance_micros": 40000000,
+          "ledger_collection": "insects"
+        },
+        "price_list": {
+          "version": "pilot-prices-2026-11-18",
+          "as_of": "2026-09-24",
+          "sources": [
+            "https://router.huggingface.co/v1/models",
+            "https://deepinfra.com/deepseek-ai/DeepSeek-V4.1-Flash",
+            "https://huggingface.co/Qwen/Qwen3-VL-30B-A3B-Instruct/blob/main/preprocessor_config.json",
+            "https://huggingface.co/meta-models/Muse-Glimmer-30B/blob/main/processor_config.json",
+            "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4/blob/main/preprocessor_config.json",
+            "https://cloud.google.com/run/pricing",
+            "https://developers.google.com/maps/billing-and-pricing/pricing"
+          ],
+          "models": {
+            "handwriting-qwen": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 700000,
+              "context_tokens": 131072,
+              "image_tokens": {
+                "pixels_per_token": 32,
+                "max_tokens": 16384,
+                "source": "https://huggingface.co/Qwen/Qwen3-VL-30B-A3B-Instruct/blob/main/preprocessor_config.json"
+              }
+            },
+            "handwriting-muse": {
+              "input_micros_per_million": 300000,
+              "output_micros_per_million": 1200000,
+              "context_tokens": 131072,
+              "image_tokens": {
+                "pixels_per_token": 28,
+                "max_tokens": 4096,
+                "source": "https://huggingface.co/meta-models/Muse-Glimmer-30B/blob/main/processor_config.json"
+              }
+            },
+            "first-pass-glm": {
+              "input_micros_per_million": 150000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576,
+              "max_input_tokens": 32768,
+              "max_output_tokens": 4096
+            },
+            "harness-deepseek": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 600000,
+              "cached_input_micros_per_million": 6000,
+              "context_tokens": 1048576
+            },
+            "handwriting-nemotron": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576,
+              "image_tokens": {
+                "pixels_per_token": 32,
+                "max_tokens": 3328,
+                "source": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4/blob/main/preprocessor_config.json"
+              }
+            },
+            "first-pass-nemotron": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576,
+              "max_input_tokens": 32768,
+              "max_output_tokens": 4096
+            },
+            "harness-nemotron": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576
+            },
+            "second-opinion-muse-spark": {
+              "input_micros_per_million": 1250000,
+              "output_micros_per_million": 4250000,
+              "context_tokens": 1048576,
+              "max_output_tokens": 8000
+            }
+          },
+          "segmentation": {
+            "vcpus": 4,
+            "memory_gib": 16,
+            "vcpu_micros_per_million_seconds": 24000000,
+            "gib_micros_per_million_seconds": 2500000,
+            "request_micros_per_million": 400000,
+            "instance_vcpu_micros_per_million_seconds": 18000000,
+            "instance_gib_micros_per_million_seconds": 2000000
+          },
+          "tools": {
+            "geography_lookup": 5000
+          }
+        }
+      },
+      "first_pass_route": "first-pass-glm",
+      "harness_route": "harness-deepseek",
+      "date_rules": {
+        "version": "date-rules-v1",
+        "two_digit_year_century": null,
+        "roman_numeral_months": true
+      },
+      "collection_name": "Fossil Vertebrates",
+      "specimen_term": "fossil vertebrate specimen",
+      "fields": [
+        {
+          "key": "catalogue_number",
+          "label": "Catalogue number",
+          "kind": "identifier",
+          "meaning": "The number the museum catalogued the specimen under, with its series letters when it has them",
+          "headings": [
+            "Pal. Col. No.",
+            "Cat#:",
+            "Catalog Number"
+          ],
+          "group": "ids"
+        },
+        {
+          "key": "name",
+          "label": "Name",
+          "kind": "text",
+          "meaning": "The name the label gives the fossil (a scientific name at any rank, with its author when written), exactly as written",
+          "headings": [
+            "Taxon"
+          ],
+          "group": "taxa",
+          "sources": [
+            "paleobiodb",
+            "fossiilid"
+          ]
+        },
+        {
+          "key": "horizon",
+          "label": "Horizon",
+          "kind": "text",
+          "meaning": "The formation, horizon, group, series or geologic age the label gives, exactly as written",
+          "headings": [
+            "Formation",
+            "Geology:",
+            "Formation:",
+            "Group:"
+          ],
+          "group": "collection",
+          "sources": [
+            "geolex",
+            "time_scale"
+          ]
+        },
+        {
+          "key": "country",
+          "label": "Country",
+          "kind": "shared",
+          "meaning": "The country the specimen was collected in",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "province_state",
+          "label": "Province/State",
+          "kind": "shared",
+          "meaning": "The state, province or other first-level unit it was collected in",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "county",
+          "label": "County",
+          "kind": "shared",
+          "meaning": "The county or other second-level unit it was collected in",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "city",
+          "label": "City",
+          "kind": "shared",
+          "meaning": "The city or town it was collected in or nearest to",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "precise_location",
+          "label": "Precise Location",
+          "kind": "shared",
+          "meaning": "The label's locality text, every line of it, as written",
+          "headings": [
+            "Locality",
+            "Geography:",
+            "Locality:"
+          ],
+          "group": "collection"
+        },
+        {
+          "key": "collectors",
+          "label": "Collectors",
+          "kind": "shared",
+          "meaning": "Who collected the specimen",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "description",
+          "label": "Description",
+          "kind": "text",
+          "meaning": "The label's description of or remarks on the specimen, exactly as written",
+          "headings": [
+            "Remarks:",
+            "REMARKS",
+            "Brief Description"
+          ],
+          "group": "other"
+        }
+      ],
+      "catalogue_number": {
+        "version": "catalogue-number-rule-v1",
+        "field": "catalogue_number",
+        "prefixes": [
+          "P",
+          "PM",
+          "PF",
+          "PR",
+          "PA",
+          "UR"
+        ],
+        "prefix_after": false,
+        "bare": false,
+        "min_digits": 3,
+        "max_digits": 6
+      },
+      "not_on_label_fields": [
+        "horizon",
+        "county",
+        "city",
+        "precise_location",
+        "description"
+      ]
+    },
+    {
+      "id": "geology_economic_geology_meteorites_labels",
+      "version": "0.1.0",
+      "collection_id": "geology",
+      "state": "testing",
+      "synthetic": false,
+      "schema_version": "geology-labels-v1",
+      "mandatory_fields": [
+        "catalogue_number",
+        "name"
+      ],
+      "optional_fields": [
+        "description",
+        "country",
+        "province_state",
+        "county",
+        "city",
+        "precise_location",
+        "acquisition",
+        "specimen_count",
+        "label_date",
+        "meteorite_class",
+        "specimen_weight",
+        "specimen_number"
+      ],
+      "not_applicable_fields": [],
+      "prompt_set": "fmnh_collection_labels_v1",
+      "model_routes": [
+        "handwriting-qwen",
+        "handwriting-muse"
+      ],
+      "segmentation_policy": "sam3-v1",
+      "segmentation_settings": {
+        "version": "sam3-settings-v1",
+        "adapter_version": "sam3-http-v1",
+        "model_id": "facebook/sam3",
+        "prompt": "label",
+        "parameters": {
+          "label_threshold": 0.5,
+          "mask_threshold": 0.5,
+          "record_floor": 0.1,
+          "max_detections": 64,
+          "cross_check_concept": "text"
+        },
+        "coverage": {
+          "version": "coverage-check-v1",
+          "min_label_regions": 1,
+          "max_label_regions": 3,
+          "merge_iou": 0.9,
+          "cross_check_threshold": 0.5,
+          "min_inside_fraction": 0.5,
+          "min_region_short_side_fraction": 0.03,
+          "nested_duplicate": {
+            "min_containment": 0.95,
+            "min_iou": 0.6
+          },
+          "no_region": "whole_frame_held"
+        }
+      },
+      "tools": [
+        "geography_lookup",
+        "catalog_number_validator",
+        "date_parser"
+      ],
+      "field_tools": {},
+      "data_sources": [],
+      "validators": [
+        "collection-labels-rules-v1"
+      ],
+      "scoring_policy": "insects-review-risk-v1",
+      "scoring_policy_ref": {
+        "id": "review-risk-draft",
+        "version": "review-risk-draft-1",
+        "digest": "626c0321ca5464eb2be5842606f6ffabacb62335044f9f29efb4c04f7ed707aa"
+      },
+      "clearance_policy": "insects-clearance-v1",
+      "allowed_input_formats": [
+        "JPEG",
+        "PNG",
+        "HEIC",
+        "MPO"
+      ],
+      "classification_confirmation_required": true,
+      "institutional_policy_approved": false,
+      "semantics_confirmed": false,
+      "language_handling": {
+        "version": "language-handling-v1",
+        "unknown": "unmeasured",
+        "mixed": "review",
+        "conflicting": "review"
+      },
+      "processing": {
+        "run_cost_limit_micros": 1000000,
+        "stage_cost_micros": {
+          "version": "stage-cost-reservations-v1",
+          "cost_micros": {
+            "segment": 45000,
+            "transcribe:handwriting-qwen": 20000,
+            "transcribe:handwriting-muse": 20000,
+            "transcribe:handwriting-nemotron": 20000,
+            "first_pass": 20000,
+            "parse": 20000
+          }
+        },
+        "max_tokens": 480000,
+        "max_external_calls": 96,
+        "external_timeout_seconds": 270,
+        "reader_timeout_seconds": 120,
+        "lease_seconds": 300,
+        "program_allowance": {
+          "allowance_micros": 40000000,
+          "ledger_collection": "insects"
+        },
+        "price_list": {
+          "version": "pilot-prices-2026-11-18",
+          "as_of": "2026-09-24",
+          "sources": [
+            "https://router.huggingface.co/v1/models",
+            "https://deepinfra.com/deepseek-ai/DeepSeek-V4.1-Flash",
+            "https://huggingface.co/Qwen/Qwen3-VL-30B-A3B-Instruct/blob/main/preprocessor_config.json",
+            "https://huggingface.co/meta-models/Muse-Glimmer-30B/blob/main/processor_config.json",
+            "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4/blob/main/preprocessor_config.json",
+            "https://cloud.google.com/run/pricing",
+            "https://developers.google.com/maps/billing-and-pricing/pricing"
+          ],
+          "models": {
+            "handwriting-qwen": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 700000,
+              "context_tokens": 131072,
+              "image_tokens": {
+                "pixels_per_token": 32,
+                "max_tokens": 16384,
+                "source": "https://huggingface.co/Qwen/Qwen3-VL-30B-A3B-Instruct/blob/main/preprocessor_config.json"
+              }
+            },
+            "handwriting-muse": {
+              "input_micros_per_million": 300000,
+              "output_micros_per_million": 1200000,
+              "context_tokens": 131072,
+              "image_tokens": {
+                "pixels_per_token": 28,
+                "max_tokens": 4096,
+                "source": "https://huggingface.co/meta-models/Muse-Glimmer-30B/blob/main/processor_config.json"
+              }
+            },
+            "first-pass-glm": {
+              "input_micros_per_million": 150000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576,
+              "max_input_tokens": 32768,
+              "max_output_tokens": 4096
+            },
+            "harness-deepseek": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 600000,
+              "cached_input_micros_per_million": 6000,
+              "context_tokens": 1048576
+            },
+            "handwriting-nemotron": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576,
+              "image_tokens": {
+                "pixels_per_token": 32,
+                "max_tokens": 3328,
+                "source": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4/blob/main/preprocessor_config.json"
+              }
+            },
+            "first-pass-nemotron": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576,
+              "max_input_tokens": 32768,
+              "max_output_tokens": 4096
+            },
+            "harness-nemotron": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576
+            },
+            "second-opinion-muse-spark": {
+              "input_micros_per_million": 1250000,
+              "output_micros_per_million": 4250000,
+              "context_tokens": 1048576,
+              "max_output_tokens": 8000
+            }
+          },
+          "segmentation": {
+            "vcpus": 4,
+            "memory_gib": 16,
+            "vcpu_micros_per_million_seconds": 24000000,
+            "gib_micros_per_million_seconds": 2500000,
+            "request_micros_per_million": 400000,
+            "instance_vcpu_micros_per_million_seconds": 18000000,
+            "instance_gib_micros_per_million_seconds": 2000000
+          },
+          "tools": {
+            "geography_lookup": 5000
+          }
+        }
+      },
+      "first_pass_route": "first-pass-glm",
+      "harness_route": "harness-deepseek",
+      "date_rules": {
+        "version": "date-rules-v1",
+        "two_digit_year_century": null,
+        "roman_numeral_months": true
+      },
+      "collection_name": "Economic Geology and Meteorites",
+      "specimen_term": "rock, mineral or meteorite specimen",
+      "fields": [
+        {
+          "key": "catalogue_number",
+          "label": "Catalogue number",
+          "kind": "identifier",
+          "meaning": "The number the museum catalogued the specimen under, with its series letters when it has them",
+          "headings": [
+            "Cat. No.",
+            "No."
+          ],
+          "group": "ids"
+        },
+        {
+          "key": "name",
+          "label": "Name",
+          "kind": "text",
+          "meaning": "The name the label gives the specimen (a rock, a mineral, an ore or a meteorite), exactly as written",
+          "headings": [
+            "Name:",
+            "Name"
+          ],
+          "group": "taxa"
+        },
+        {
+          "key": "description",
+          "label": "Description",
+          "kind": "text",
+          "meaning": "The label's description of or remarks on the specimen, exactly as written",
+          "headings": [
+            "Desc.:",
+            "DESC:"
+          ],
+          "group": "other"
+        },
+        {
+          "key": "country",
+          "label": "Country",
+          "kind": "shared",
+          "meaning": "The country the specimen was collected in",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "province_state",
+          "label": "Province/State",
+          "kind": "shared",
+          "meaning": "The state, province or other first-level unit it was collected in",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "county",
+          "label": "County",
+          "kind": "shared",
+          "meaning": "The county or other second-level unit it was collected in",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "city",
+          "label": "City",
+          "kind": "shared",
+          "meaning": "The city or town it was collected in or nearest to",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "precise_location",
+          "label": "Precise Location",
+          "kind": "shared",
+          "meaning": "The label's locality text, every line of it, as written",
+          "headings": [
+            "Loc.:",
+            "LOC.:",
+            "Locality"
+          ],
+          "group": "collection"
+        },
+        {
+          "key": "acquisition",
+          "label": "Acquisition",
+          "kind": "text",
+          "meaning": "How the museum came by the specimen as the label says it: a gift, a purchase, a donor, an earlier collection or who it was received from, exactly as written",
+          "headings": [
+            "Rec. by:",
+            "RECBY:",
+            "Donor"
+          ],
+          "group": "other"
+        },
+        {
+          "key": "specimen_count",
+          "label": "Specimen count",
+          "kind": "text",
+          "meaning": "How many specimens or pieces the label says there are, exactly as written",
+          "headings": [
+            "No. of Spp."
+          ],
+          "group": "other"
+        },
+        {
+          "key": "label_date",
+          "label": "Label date",
+          "kind": "text",
+          "meaning": "The date the label says it was made, exactly as written; never the date the specimen was collected",
+          "headings": [
+            "Label Date",
+            "Label Date:"
+          ],
+          "group": "date"
+        },
+        {
+          "key": "meteorite_class",
+          "label": "Meteorite class",
+          "kind": "text",
+          "meaning": "The meteorite's class as the label abbreviates it, exactly as written",
+          "headings": [
+            "Class Acronym:"
+          ],
+          "group": "taxa"
+        },
+        {
+          "key": "specimen_weight",
+          "label": "Specimen weight",
+          "kind": "text",
+          "meaning": "The specimen's weight with its unit, exactly as written",
+          "headings": [
+            "Spec. Wt.",
+            "Spec. Wt.:"
+          ],
+          "group": "other"
+        },
+        {
+          "key": "specimen_number",
+          "label": "Specimen number",
+          "kind": "text",
+          "meaning": "The meteorite's specimen number, which is not its catalogue number, exactly as written",
+          "headings": [
+            "Spec. No."
+          ],
+          "group": "ids"
+        }
+      ],
+      "catalogue_number": {
+        "version": "catalogue-number-rule-v1",
+        "field": "catalogue_number",
+        "prefixes": [
+          "E",
+          "ME"
+        ],
+        "prefix_after": false,
+        "bare": false,
+        "min_digits": 2,
+        "max_digits": 6
+      },
+      "not_on_label_fields": [
+        "description",
+        "county",
+        "city",
+        "precise_location",
+        "acquisition",
+        "specimen_count",
+        "label_date",
+        "meteorite_class",
+        "specimen_weight",
+        "specimen_number"
+      ]
+    },
+    {
+      "id": "zoology_birds_labels",
+      "version": "0.1.0",
+      "collection_id": "birds",
+      "state": "testing",
+      "synthetic": false,
+      "schema_version": "birds-labels-v1",
+      "mandatory_fields": [
+        "catalogue_number",
+        "name"
+      ],
+      "optional_fields": [
+        "country",
+        "province_state",
+        "county",
+        "city",
+        "precise_location",
+        "date_visited_from",
+        "date_visited_to",
+        "collectors",
+        "sex"
+      ],
+      "not_applicable_fields": [],
+      "prompt_set": "fmnh_collection_labels_v1",
+      "model_routes": [
+        "handwriting-qwen",
+        "handwriting-muse"
+      ],
+      "segmentation_policy": "sam3-v1",
+      "segmentation_settings": {
+        "version": "sam3-settings-v1",
+        "adapter_version": "sam3-http-v1",
+        "model_id": "facebook/sam3",
+        "prompt": "label",
+        "parameters": {
+          "label_threshold": 0.5,
+          "mask_threshold": 0.5,
+          "record_floor": 0.1,
+          "max_detections": 64,
+          "cross_check_concept": "text"
+        },
+        "coverage": {
+          "version": "coverage-check-v1",
+          "min_label_regions": 1,
+          "max_label_regions": 3,
+          "merge_iou": 0.9,
+          "cross_check_threshold": 0.5,
+          "min_inside_fraction": 0.5,
+          "min_region_short_side_fraction": 0.03,
+          "nested_duplicate": {
+            "min_containment": 0.95,
+            "min_iou": 0.6
+          },
+          "no_region": "whole_frame_held"
+        }
+      },
+      "tools": [
+        "geography_lookup",
+        "catalog_number_validator",
+        "date_parser"
+      ],
+      "field_tools": {},
+      "data_sources": [],
+      "validators": [
+        "collection-labels-rules-v1"
+      ],
+      "scoring_policy": "insects-review-risk-v1",
+      "scoring_policy_ref": {
+        "id": "review-risk-draft",
+        "version": "review-risk-draft-1",
+        "digest": "626c0321ca5464eb2be5842606f6ffabacb62335044f9f29efb4c04f7ed707aa"
+      },
+      "clearance_policy": "insects-clearance-v1",
+      "allowed_input_formats": [
+        "JPEG",
+        "PNG",
+        "HEIC",
+        "MPO"
+      ],
+      "classification_confirmation_required": true,
+      "institutional_policy_approved": false,
+      "semantics_confirmed": false,
+      "language_handling": {
+        "version": "language-handling-v1",
+        "unknown": "unmeasured",
+        "mixed": "review",
+        "conflicting": "review"
+      },
+      "processing": {
+        "run_cost_limit_micros": 1000000,
+        "stage_cost_micros": {
+          "version": "stage-cost-reservations-v1",
+          "cost_micros": {
+            "segment": 45000,
+            "transcribe:handwriting-qwen": 20000,
+            "transcribe:handwriting-muse": 20000,
+            "transcribe:handwriting-nemotron": 20000,
+            "first_pass": 20000,
+            "parse": 20000
+          }
+        },
+        "max_tokens": 480000,
+        "max_external_calls": 96,
+        "external_timeout_seconds": 270,
+        "reader_timeout_seconds": 120,
+        "lease_seconds": 300,
+        "program_allowance": {
+          "allowance_micros": 40000000,
+          "ledger_collection": "insects"
+        },
+        "price_list": {
+          "version": "pilot-prices-2026-11-18",
+          "as_of": "2026-09-24",
+          "sources": [
+            "https://router.huggingface.co/v1/models",
+            "https://deepinfra.com/deepseek-ai/DeepSeek-V4.1-Flash",
+            "https://huggingface.co/Qwen/Qwen3-VL-30B-A3B-Instruct/blob/main/preprocessor_config.json",
+            "https://huggingface.co/meta-models/Muse-Glimmer-30B/blob/main/processor_config.json",
+            "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4/blob/main/preprocessor_config.json",
+            "https://cloud.google.com/run/pricing",
+            "https://developers.google.com/maps/billing-and-pricing/pricing"
+          ],
+          "models": {
+            "handwriting-qwen": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 700000,
+              "context_tokens": 131072,
+              "image_tokens": {
+                "pixels_per_token": 32,
+                "max_tokens": 16384,
+                "source": "https://huggingface.co/Qwen/Qwen3-VL-30B-A3B-Instruct/blob/main/preprocessor_config.json"
+              }
+            },
+            "handwriting-muse": {
+              "input_micros_per_million": 300000,
+              "output_micros_per_million": 1200000,
+              "context_tokens": 131072,
+              "image_tokens": {
+                "pixels_per_token": 28,
+                "max_tokens": 4096,
+                "source": "https://huggingface.co/meta-models/Muse-Glimmer-30B/blob/main/processor_config.json"
+              }
+            },
+            "first-pass-glm": {
+              "input_micros_per_million": 150000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576,
+              "max_input_tokens": 32768,
+              "max_output_tokens": 4096
+            },
+            "harness-deepseek": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 600000,
+              "cached_input_micros_per_million": 6000,
+              "context_tokens": 1048576
+            },
+            "handwriting-nemotron": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576,
+              "image_tokens": {
+                "pixels_per_token": 32,
+                "max_tokens": 3328,
+                "source": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4/blob/main/preprocessor_config.json"
+              }
+            },
+            "first-pass-nemotron": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576,
+              "max_input_tokens": 32768,
+              "max_output_tokens": 4096
+            },
+            "harness-nemotron": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576
+            },
+            "second-opinion-muse-spark": {
+              "input_micros_per_million": 1250000,
+              "output_micros_per_million": 4250000,
+              "context_tokens": 1048576,
+              "max_output_tokens": 8000
+            }
+          },
+          "segmentation": {
+            "vcpus": 4,
+            "memory_gib": 16,
+            "vcpu_micros_per_million_seconds": 24000000,
+            "gib_micros_per_million_seconds": 2500000,
+            "request_micros_per_million": 400000,
+            "instance_vcpu_micros_per_million_seconds": 18000000,
+            "instance_gib_micros_per_million_seconds": 2000000
+          },
+          "tools": {
+            "geography_lookup": 5000
+          }
+        }
+      },
+      "first_pass_route": "first-pass-glm",
+      "harness_route": "harness-deepseek",
+      "date_rules": {
+        "version": "date-rules-v1",
+        "two_digit_year_century": null,
+        "roman_numeral_months": true
+      },
+      "collection_name": "Birds",
+      "specimen_term": "bird specimen",
+      "fields": [
+        {
+          "key": "catalogue_number",
+          "label": "Catalogue number",
+          "kind": "identifier",
+          "meaning": "The number the museum catalogued the specimen under, with its series letters when it has them",
+          "headings": [
+            "NO.",
+            "No."
+          ],
+          "group": "ids"
+        },
+        {
+          "key": "name",
+          "label": "Name",
+          "kind": "text",
+          "meaning": "The name the label gives the animal (a scientific name at any rank, with its author when written), exactly as written",
+          "headings": [],
+          "group": "taxa",
+          "sources": [
+            "gbif"
+          ]
+        },
+        {
+          "key": "country",
+          "label": "Country",
+          "kind": "shared",
+          "meaning": "The country the specimen was collected in",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "province_state",
+          "label": "Province/State",
+          "kind": "shared",
+          "meaning": "The state, province or other first-level unit it was collected in",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "county",
+          "label": "County",
+          "kind": "shared",
+          "meaning": "The county or other second-level unit it was collected in",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "city",
+          "label": "City",
+          "kind": "shared",
+          "meaning": "The city or town it was collected in or nearest to",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "precise_location",
+          "label": "Precise Location",
+          "kind": "shared",
+          "meaning": "The label's locality text, every line of it, as written",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "date_visited_from",
+          "label": "Date Visited From",
+          "kind": "shared",
+          "meaning": "The date the specimen was collected, or the first day of a range",
+          "headings": [],
+          "group": "date"
+        },
+        {
+          "key": "date_visited_to",
+          "label": "Date Visited To",
+          "kind": "shared",
+          "meaning": "The last day of a collecting date the label writes as a range",
+          "headings": [],
+          "group": "date"
+        },
+        {
+          "key": "collectors",
+          "label": "Collectors",
+          "kind": "shared",
+          "meaning": "Who collected the specimen",
+          "headings": [
+            "COLL."
+          ],
+          "group": "collection"
+        },
+        {
+          "key": "sex",
+          "label": "Sex",
+          "kind": "text",
+          "meaning": "The specimen's sex as the label gives it (a word, a letter or a sign), exactly as written",
+          "headings": [
+            "Sexo"
+          ],
+          "group": "other"
+        }
+      ],
+      "catalogue_number": {
+        "version": "catalogue-number-rule-v1",
+        "field": "catalogue_number",
+        "prefixes": [],
+        "prefix_after": false,
+        "bare": true,
+        "min_digits": 5,
+        "max_digits": 7
+      },
+      "not_on_label_fields": [
+        "county",
+        "city",
+        "precise_location",
+        "sex"
+      ],
+      "gbif_scope": {
+        "kingdom": "Animalia"
+      }
+    },
+    {
+      "id": "zoology_fishes_labels",
+      "version": "0.1.0",
+      "collection_id": "fishes",
+      "state": "testing",
+      "synthetic": false,
+      "schema_version": "fishes-labels-v1",
+      "mandatory_fields": [
+        "catalogue_number",
+        "name"
+      ],
+      "optional_fields": [
+        "country",
+        "province_state",
+        "county",
+        "city",
+        "precise_location",
+        "date_visited_from",
+        "date_visited_to",
+        "collectors",
+        "identified_by",
+        "specimen_count"
+      ],
+      "not_applicable_fields": [],
+      "prompt_set": "fmnh_collection_labels_v1",
+      "model_routes": [
+        "handwriting-qwen",
+        "handwriting-muse"
+      ],
+      "segmentation_policy": "sam3-v1",
+      "segmentation_settings": {
+        "version": "sam3-settings-v1",
+        "adapter_version": "sam3-http-v1",
+        "model_id": "facebook/sam3",
+        "prompt": "label",
+        "parameters": {
+          "label_threshold": 0.5,
+          "mask_threshold": 0.5,
+          "record_floor": 0.1,
+          "max_detections": 64,
+          "cross_check_concept": "text"
+        },
+        "coverage": {
+          "version": "coverage-check-v1",
+          "min_label_regions": 1,
+          "max_label_regions": 3,
+          "merge_iou": 0.9,
+          "cross_check_threshold": 0.5,
+          "min_inside_fraction": 0.5,
+          "min_region_short_side_fraction": 0.03,
+          "nested_duplicate": {
+            "min_containment": 0.95,
+            "min_iou": 0.6
+          },
+          "no_region": "whole_frame_held"
+        }
+      },
+      "tools": [
+        "geography_lookup",
+        "catalog_number_validator",
+        "date_parser"
+      ],
+      "field_tools": {},
+      "data_sources": [],
+      "validators": [
+        "collection-labels-rules-v1"
+      ],
+      "scoring_policy": "insects-review-risk-v1",
+      "scoring_policy_ref": {
+        "id": "review-risk-draft",
+        "version": "review-risk-draft-1",
+        "digest": "626c0321ca5464eb2be5842606f6ffabacb62335044f9f29efb4c04f7ed707aa"
+      },
+      "clearance_policy": "insects-clearance-v1",
+      "allowed_input_formats": [
+        "JPEG",
+        "PNG",
+        "HEIC",
+        "MPO"
+      ],
+      "classification_confirmation_required": true,
+      "institutional_policy_approved": false,
+      "semantics_confirmed": false,
+      "language_handling": {
+        "version": "language-handling-v1",
+        "unknown": "unmeasured",
+        "mixed": "review",
+        "conflicting": "review"
+      },
+      "processing": {
+        "run_cost_limit_micros": 1000000,
+        "stage_cost_micros": {
+          "version": "stage-cost-reservations-v1",
+          "cost_micros": {
+            "segment": 45000,
+            "transcribe:handwriting-qwen": 20000,
+            "transcribe:handwriting-muse": 20000,
+            "transcribe:handwriting-nemotron": 20000,
+            "first_pass": 20000,
+            "parse": 20000
+          }
+        },
+        "max_tokens": 480000,
+        "max_external_calls": 96,
+        "external_timeout_seconds": 270,
+        "reader_timeout_seconds": 120,
+        "lease_seconds": 300,
+        "program_allowance": {
+          "allowance_micros": 40000000,
+          "ledger_collection": "insects"
+        },
+        "price_list": {
+          "version": "pilot-prices-2026-11-18",
+          "as_of": "2026-09-24",
+          "sources": [
+            "https://router.huggingface.co/v1/models",
+            "https://deepinfra.com/deepseek-ai/DeepSeek-V4.1-Flash",
+            "https://huggingface.co/Qwen/Qwen3-VL-30B-A3B-Instruct/blob/main/preprocessor_config.json",
+            "https://huggingface.co/meta-models/Muse-Glimmer-30B/blob/main/processor_config.json",
+            "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4/blob/main/preprocessor_config.json",
+            "https://cloud.google.com/run/pricing",
+            "https://developers.google.com/maps/billing-and-pricing/pricing"
+          ],
+          "models": {
+            "handwriting-qwen": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 700000,
+              "context_tokens": 131072,
+              "image_tokens": {
+                "pixels_per_token": 32,
+                "max_tokens": 16384,
+                "source": "https://huggingface.co/Qwen/Qwen3-VL-30B-A3B-Instruct/blob/main/preprocessor_config.json"
+              }
+            },
+            "handwriting-muse": {
+              "input_micros_per_million": 300000,
+              "output_micros_per_million": 1200000,
+              "context_tokens": 131072,
+              "image_tokens": {
+                "pixels_per_token": 28,
+                "max_tokens": 4096,
+                "source": "https://huggingface.co/meta-models/Muse-Glimmer-30B/blob/main/processor_config.json"
+              }
+            },
+            "first-pass-glm": {
+              "input_micros_per_million": 150000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576,
+              "max_input_tokens": 32768,
+              "max_output_tokens": 4096
+            },
+            "harness-deepseek": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 600000,
+              "cached_input_micros_per_million": 6000,
+              "context_tokens": 1048576
+            },
+            "handwriting-nemotron": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576,
+              "image_tokens": {
+                "pixels_per_token": 32,
+                "max_tokens": 3328,
+                "source": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4/blob/main/preprocessor_config.json"
+              }
+            },
+            "first-pass-nemotron": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576,
+              "max_input_tokens": 32768,
+              "max_output_tokens": 4096
+            },
+            "harness-nemotron": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576
+            },
+            "second-opinion-muse-spark": {
+              "input_micros_per_million": 1250000,
+              "output_micros_per_million": 4250000,
+              "context_tokens": 1048576,
+              "max_output_tokens": 8000
+            }
+          },
+          "segmentation": {
+            "vcpus": 4,
+            "memory_gib": 16,
+            "vcpu_micros_per_million_seconds": 24000000,
+            "gib_micros_per_million_seconds": 2500000,
+            "request_micros_per_million": 400000,
+            "instance_vcpu_micros_per_million_seconds": 18000000,
+            "instance_gib_micros_per_million_seconds": 2000000
+          },
+          "tools": {
+            "geography_lookup": 5000
+          }
+        }
+      },
+      "first_pass_route": "first-pass-glm",
+      "harness_route": "harness-deepseek",
+      "date_rules": {
+        "version": "date-rules-v1",
+        "two_digit_year_century": null,
+        "roman_numeral_months": true
+      },
+      "collection_name": "Fishes",
+      "specimen_term": "fish specimen",
+      "fields": [
+        {
+          "key": "catalogue_number",
+          "label": "Catalogue number",
+          "kind": "identifier",
+          "meaning": "The number the museum catalogued the specimen under, with its series letters when it has them",
+          "headings": [],
+          "group": "ids"
+        },
+        {
+          "key": "name",
+          "label": "Name",
+          "kind": "text",
+          "meaning": "The name the label gives the animal (a scientific name at any rank, with its author when written), exactly as written",
+          "headings": [],
+          "group": "taxa",
+          "sources": [
+            "gbif"
+          ]
+        },
+        {
+          "key": "country",
+          "label": "Country",
+          "kind": "shared",
+          "meaning": "The country the specimen was collected in",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "province_state",
+          "label": "Province/State",
+          "kind": "shared",
+          "meaning": "The state, province or other first-level unit it was collected in",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "county",
+          "label": "County",
+          "kind": "shared",
+          "meaning": "The county or other second-level unit it was collected in",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "city",
+          "label": "City",
+          "kind": "shared",
+          "meaning": "The city or town it was collected in or nearest to",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "precise_location",
+          "label": "Precise Location",
+          "kind": "shared",
+          "meaning": "The label's locality text, every line of it, as written",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "date_visited_from",
+          "label": "Date Visited From",
+          "kind": "shared",
+          "meaning": "The date the specimen was collected, or the first day of a range",
+          "headings": [],
+          "group": "date"
+        },
+        {
+          "key": "date_visited_to",
+          "label": "Date Visited To",
+          "kind": "shared",
+          "meaning": "The last day of a collecting date the label writes as a range",
+          "headings": [],
+          "group": "date"
+        },
+        {
+          "key": "collectors",
+          "label": "Collectors",
+          "kind": "shared",
+          "meaning": "Who collected the specimen",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "identified_by",
+          "label": "Identified by",
+          "kind": "text",
+          "meaning": "Who identified the specimen, as the label names them, exactly as written",
+          "headings": [
+            "Det."
+          ],
+          "group": "taxa"
+        },
+        {
+          "key": "specimen_count",
+          "label": "Specimen count",
+          "kind": "text",
+          "meaning": "How many specimens or pieces the label says there are, exactly as written",
+          "headings": [],
+          "group": "other"
+        }
+      ],
+      "catalogue_number": {
+        "version": "catalogue-number-rule-v1",
+        "field": "catalogue_number",
+        "prefixes": [],
+        "prefix_after": false,
+        "bare": true,
+        "min_digits": 5,
+        "max_digits": 7
+      },
+      "not_on_label_fields": [
+        "county",
+        "city",
+        "precise_location",
+        "identified_by",
+        "specimen_count"
+      ],
+      "gbif_scope": {
+        "kingdom": "Animalia"
+      }
+    },
+    {
+      "id": "zoology_amphibians_reptiles_labels",
+      "version": "0.1.0",
+      "collection_id": "amphibians-and-reptiles",
+      "state": "testing",
+      "synthetic": false,
+      "schema_version": "amphibians-and-reptiles-labels-v1",
+      "mandatory_fields": [
+        "catalogue_number",
+        "name"
+      ],
+      "optional_fields": [
+        "country",
+        "province_state",
+        "county",
+        "city",
+        "precise_location",
+        "date_visited_from",
+        "date_visited_to",
+        "collectors",
+        "description"
+      ],
+      "not_applicable_fields": [],
+      "prompt_set": "fmnh_collection_labels_v1",
+      "model_routes": [
+        "handwriting-qwen",
+        "handwriting-muse"
+      ],
+      "segmentation_policy": "sam3-v1",
+      "segmentation_settings": {
+        "version": "sam3-settings-v1",
+        "adapter_version": "sam3-http-v1",
+        "model_id": "facebook/sam3",
+        "prompt": "label",
+        "parameters": {
+          "label_threshold": 0.5,
+          "mask_threshold": 0.5,
+          "record_floor": 0.1,
+          "max_detections": 64,
+          "cross_check_concept": "text"
+        },
+        "coverage": {
+          "version": "coverage-check-v1",
+          "min_label_regions": 1,
+          "max_label_regions": 3,
+          "merge_iou": 0.9,
+          "cross_check_threshold": 0.5,
+          "min_inside_fraction": 0.5,
+          "min_region_short_side_fraction": 0.03,
+          "nested_duplicate": {
+            "min_containment": 0.95,
+            "min_iou": 0.6
+          },
+          "no_region": "whole_frame_held"
+        }
+      },
+      "tools": [
+        "geography_lookup",
+        "catalog_number_validator",
+        "date_parser"
+      ],
+      "field_tools": {},
+      "data_sources": [],
+      "validators": [
+        "collection-labels-rules-v1"
+      ],
+      "scoring_policy": "insects-review-risk-v1",
+      "scoring_policy_ref": {
+        "id": "review-risk-draft",
+        "version": "review-risk-draft-1",
+        "digest": "626c0321ca5464eb2be5842606f6ffabacb62335044f9f29efb4c04f7ed707aa"
+      },
+      "clearance_policy": "insects-clearance-v1",
+      "allowed_input_formats": [
+        "JPEG",
+        "PNG",
+        "HEIC",
+        "MPO"
+      ],
+      "classification_confirmation_required": true,
+      "institutional_policy_approved": false,
+      "semantics_confirmed": false,
+      "language_handling": {
+        "version": "language-handling-v1",
+        "unknown": "unmeasured",
+        "mixed": "review",
+        "conflicting": "review"
+      },
+      "processing": {
+        "run_cost_limit_micros": 1000000,
+        "stage_cost_micros": {
+          "version": "stage-cost-reservations-v1",
+          "cost_micros": {
+            "segment": 45000,
+            "transcribe:handwriting-qwen": 20000,
+            "transcribe:handwriting-muse": 20000,
+            "transcribe:handwriting-nemotron": 20000,
+            "first_pass": 20000,
+            "parse": 20000
+          }
+        },
+        "max_tokens": 480000,
+        "max_external_calls": 96,
+        "external_timeout_seconds": 270,
+        "reader_timeout_seconds": 120,
+        "lease_seconds": 300,
+        "program_allowance": {
+          "allowance_micros": 40000000,
+          "ledger_collection": "insects"
+        },
+        "price_list": {
+          "version": "pilot-prices-2026-11-18",
+          "as_of": "2026-09-24",
+          "sources": [
+            "https://router.huggingface.co/v1/models",
+            "https://deepinfra.com/deepseek-ai/DeepSeek-V4.1-Flash",
+            "https://huggingface.co/Qwen/Qwen3-VL-30B-A3B-Instruct/blob/main/preprocessor_config.json",
+            "https://huggingface.co/meta-models/Muse-Glimmer-30B/blob/main/processor_config.json",
+            "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4/blob/main/preprocessor_config.json",
+            "https://cloud.google.com/run/pricing",
+            "https://developers.google.com/maps/billing-and-pricing/pricing"
+          ],
+          "models": {
+            "handwriting-qwen": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 700000,
+              "context_tokens": 131072,
+              "image_tokens": {
+                "pixels_per_token": 32,
+                "max_tokens": 16384,
+                "source": "https://huggingface.co/Qwen/Qwen3-VL-30B-A3B-Instruct/blob/main/preprocessor_config.json"
+              }
+            },
+            "handwriting-muse": {
+              "input_micros_per_million": 300000,
+              "output_micros_per_million": 1200000,
+              "context_tokens": 131072,
+              "image_tokens": {
+                "pixels_per_token": 28,
+                "max_tokens": 4096,
+                "source": "https://huggingface.co/meta-models/Muse-Glimmer-30B/blob/main/processor_config.json"
+              }
+            },
+            "first-pass-glm": {
+              "input_micros_per_million": 150000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576,
+              "max_input_tokens": 32768,
+              "max_output_tokens": 4096
+            },
+            "harness-deepseek": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 600000,
+              "cached_input_micros_per_million": 6000,
+              "context_tokens": 1048576
+            },
+            "handwriting-nemotron": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576,
+              "image_tokens": {
+                "pixels_per_token": 32,
+                "max_tokens": 3328,
+                "source": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4/blob/main/preprocessor_config.json"
+              }
+            },
+            "first-pass-nemotron": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576,
+              "max_input_tokens": 32768,
+              "max_output_tokens": 4096
+            },
+            "harness-nemotron": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576
+            },
+            "second-opinion-muse-spark": {
+              "input_micros_per_million": 1250000,
+              "output_micros_per_million": 4250000,
+              "context_tokens": 1048576,
+              "max_output_tokens": 8000
+            }
+          },
+          "segmentation": {
+            "vcpus": 4,
+            "memory_gib": 16,
+            "vcpu_micros_per_million_seconds": 24000000,
+            "gib_micros_per_million_seconds": 2500000,
+            "request_micros_per_million": 400000,
+            "instance_vcpu_micros_per_million_seconds": 18000000,
+            "instance_gib_micros_per_million_seconds": 2000000
+          },
+          "tools": {
+            "geography_lookup": 5000
+          }
+        }
+      },
+      "first_pass_route": "first-pass-glm",
+      "harness_route": "harness-deepseek",
+      "date_rules": {
+        "version": "date-rules-v1",
+        "two_digit_year_century": null,
+        "roman_numeral_months": true
+      },
+      "collection_name": "Amphibians and Reptiles",
+      "specimen_term": "amphibian or reptile specimen",
+      "fields": [
+        {
+          "key": "catalogue_number",
+          "label": "Catalogue number",
+          "kind": "identifier",
+          "meaning": "The number the museum catalogued the specimen under, with its series letters when it has them",
+          "headings": [
+            "No.",
+            "Cat. No."
+          ],
+          "group": "ids"
+        },
+        {
+          "key": "name",
+          "label": "Name",
+          "kind": "text",
+          "meaning": "The name the label gives the animal (a scientific name at any rank, with its author when written), exactly as written",
+          "headings": [
+            "Species"
+          ],
+          "group": "taxa",
+          "sources": [
+            "gbif"
+          ]
+        },
+        {
+          "key": "country",
+          "label": "Country",
+          "kind": "shared",
+          "meaning": "The country the specimen was collected in",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "province_state",
+          "label": "Province/State",
+          "kind": "shared",
+          "meaning": "The state, province or other first-level unit it was collected in",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "county",
+          "label": "County",
+          "kind": "shared",
+          "meaning": "The county or other second-level unit it was collected in",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "city",
+          "label": "City",
+          "kind": "shared",
+          "meaning": "The city or town it was collected in or nearest to",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "precise_location",
+          "label": "Precise Location",
+          "kind": "shared",
+          "meaning": "The label's locality text, every line of it, as written",
+          "headings": [
+            "Locality"
+          ],
+          "group": "collection"
+        },
+        {
+          "key": "date_visited_from",
+          "label": "Date Visited From",
+          "kind": "shared",
+          "meaning": "The date the specimen was collected, or the first day of a range",
+          "headings": [
+            "Date"
+          ],
+          "group": "date"
+        },
+        {
+          "key": "date_visited_to",
+          "label": "Date Visited To",
+          "kind": "shared",
+          "meaning": "The last day of a collecting date the label writes as a range",
+          "headings": [],
+          "group": "date"
+        },
+        {
+          "key": "collectors",
+          "label": "Collectors",
+          "kind": "shared",
+          "meaning": "Who collected the specimen",
+          "headings": [
+            "Collector"
+          ],
+          "group": "collection"
+        },
+        {
+          "key": "description",
+          "label": "Description",
+          "kind": "text",
+          "meaning": "The label's description of or remarks on the specimen, exactly as written",
+          "headings": [
+            "Description of Contents"
+          ],
+          "group": "other"
+        }
+      ],
+      "catalogue_number": {
+        "version": "catalogue-number-rule-v1",
+        "field": "catalogue_number",
+        "prefixes": [],
+        "prefix_after": false,
+        "bare": true,
+        "min_digits": 5,
+        "max_digits": 7
+      },
+      "not_on_label_fields": [
+        "county",
+        "city",
+        "precise_location",
+        "description"
+      ],
+      "gbif_scope": {
+        "kingdom": "Animalia"
+      }
+    },
+    {
+      "id": "zoology_invertebrates_labels",
+      "version": "0.1.0",
+      "collection_id": "invertebrate-zoology",
+      "state": "testing",
+      "synthetic": false,
+      "schema_version": "invertebrate-zoology-labels-v1",
+      "mandatory_fields": [
+        "catalogue_number",
+        "name"
+      ],
+      "optional_fields": [
+        "country",
+        "province_state",
+        "county",
+        "city",
+        "precise_location",
+        "date_visited_from",
+        "date_visited_to",
+        "collectors",
+        "identified_by",
+        "specimen_count",
+        "acquisition"
+      ],
+      "not_applicable_fields": [],
+      "prompt_set": "fmnh_collection_labels_v1",
+      "model_routes": [
+        "handwriting-qwen",
+        "handwriting-muse"
+      ],
+      "segmentation_policy": "sam3-v1",
+      "segmentation_settings": {
+        "version": "sam3-settings-v1",
+        "adapter_version": "sam3-http-v1",
+        "model_id": "facebook/sam3",
+        "prompt": "label",
+        "parameters": {
+          "label_threshold": 0.5,
+          "mask_threshold": 0.5,
+          "record_floor": 0.1,
+          "max_detections": 64,
+          "cross_check_concept": "text"
+        },
+        "coverage": {
+          "version": "coverage-check-v1",
+          "min_label_regions": 1,
+          "max_label_regions": 3,
+          "merge_iou": 0.9,
+          "cross_check_threshold": 0.5,
+          "min_inside_fraction": 0.5,
+          "min_region_short_side_fraction": 0.03,
+          "nested_duplicate": {
+            "min_containment": 0.95,
+            "min_iou": 0.6
+          },
+          "no_region": "whole_frame_held"
+        }
+      },
+      "tools": [
+        "geography_lookup",
+        "catalog_number_validator",
+        "date_parser"
+      ],
+      "field_tools": {},
+      "data_sources": [],
+      "validators": [
+        "collection-labels-rules-v1"
+      ],
+      "scoring_policy": "insects-review-risk-v1",
+      "scoring_policy_ref": {
+        "id": "review-risk-draft",
+        "version": "review-risk-draft-1",
+        "digest": "626c0321ca5464eb2be5842606f6ffabacb62335044f9f29efb4c04f7ed707aa"
+      },
+      "clearance_policy": "insects-clearance-v1",
+      "allowed_input_formats": [
+        "JPEG",
+        "PNG",
+        "HEIC",
+        "MPO"
+      ],
+      "classification_confirmation_required": true,
+      "institutional_policy_approved": false,
+      "semantics_confirmed": false,
+      "language_handling": {
+        "version": "language-handling-v1",
+        "unknown": "unmeasured",
+        "mixed": "review",
+        "conflicting": "review"
+      },
+      "processing": {
+        "run_cost_limit_micros": 1000000,
+        "stage_cost_micros": {
+          "version": "stage-cost-reservations-v1",
+          "cost_micros": {
+            "segment": 45000,
+            "transcribe:handwriting-qwen": 20000,
+            "transcribe:handwriting-muse": 20000,
+            "transcribe:handwriting-nemotron": 20000,
+            "first_pass": 20000,
+            "parse": 20000
+          }
+        },
+        "max_tokens": 480000,
+        "max_external_calls": 96,
+        "external_timeout_seconds": 270,
+        "reader_timeout_seconds": 120,
+        "lease_seconds": 300,
+        "program_allowance": {
+          "allowance_micros": 40000000,
+          "ledger_collection": "insects"
+        },
+        "price_list": {
+          "version": "pilot-prices-2026-11-18",
+          "as_of": "2026-09-24",
+          "sources": [
+            "https://router.huggingface.co/v1/models",
+            "https://deepinfra.com/deepseek-ai/DeepSeek-V4.1-Flash",
+            "https://huggingface.co/Qwen/Qwen3-VL-30B-A3B-Instruct/blob/main/preprocessor_config.json",
+            "https://huggingface.co/meta-models/Muse-Glimmer-30B/blob/main/processor_config.json",
+            "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4/blob/main/preprocessor_config.json",
+            "https://cloud.google.com/run/pricing",
+            "https://developers.google.com/maps/billing-and-pricing/pricing"
+          ],
+          "models": {
+            "handwriting-qwen": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 700000,
+              "context_tokens": 131072,
+              "image_tokens": {
+                "pixels_per_token": 32,
+                "max_tokens": 16384,
+                "source": "https://huggingface.co/Qwen/Qwen3-VL-30B-A3B-Instruct/blob/main/preprocessor_config.json"
+              }
+            },
+            "handwriting-muse": {
+              "input_micros_per_million": 300000,
+              "output_micros_per_million": 1200000,
+              "context_tokens": 131072,
+              "image_tokens": {
+                "pixels_per_token": 28,
+                "max_tokens": 4096,
+                "source": "https://huggingface.co/meta-models/Muse-Glimmer-30B/blob/main/processor_config.json"
+              }
+            },
+            "first-pass-glm": {
+              "input_micros_per_million": 150000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576,
+              "max_input_tokens": 32768,
+              "max_output_tokens": 4096
+            },
+            "harness-deepseek": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 600000,
+              "cached_input_micros_per_million": 6000,
+              "context_tokens": 1048576
+            },
+            "handwriting-nemotron": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576,
+              "image_tokens": {
+                "pixels_per_token": 32,
+                "max_tokens": 3328,
+                "source": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4/blob/main/preprocessor_config.json"
+              }
+            },
+            "first-pass-nemotron": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576,
+              "max_input_tokens": 32768,
+              "max_output_tokens": 4096
+            },
+            "harness-nemotron": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576
+            },
+            "second-opinion-muse-spark": {
+              "input_micros_per_million": 1250000,
+              "output_micros_per_million": 4250000,
+              "context_tokens": 1048576,
+              "max_output_tokens": 8000
+            }
+          },
+          "segmentation": {
+            "vcpus": 4,
+            "memory_gib": 16,
+            "vcpu_micros_per_million_seconds": 24000000,
+            "gib_micros_per_million_seconds": 2500000,
+            "request_micros_per_million": 400000,
+            "instance_vcpu_micros_per_million_seconds": 18000000,
+            "instance_gib_micros_per_million_seconds": 2000000
+          },
+          "tools": {
+            "geography_lookup": 5000
+          }
+        }
+      },
+      "first_pass_route": "first-pass-glm",
+      "harness_route": "harness-deepseek",
+      "date_rules": {
+        "version": "date-rules-v1",
+        "two_digit_year_century": null,
+        "roman_numeral_months": true
+      },
+      "collection_name": "Invertebrate Zoology",
+      "specimen_term": "invertebrate specimen",
+      "fields": [
+        {
+          "key": "catalogue_number",
+          "label": "Catalogue number",
+          "kind": "identifier",
+          "meaning": "The number the museum catalogued the specimen under, with its series letters when it has them",
+          "headings": [
+            "No."
+          ],
+          "group": "ids"
+        },
+        {
+          "key": "name",
+          "label": "Name",
+          "kind": "text",
+          "meaning": "The name the label gives the animal (a scientific name at any rank, with its author when written), exactly as written",
+          "headings": [
+            "Species",
+            "NAME"
+          ],
+          "group": "taxa",
+          "sources": [
+            "gbif",
+            "worms"
+          ]
+        },
+        {
+          "key": "country",
+          "label": "Country",
+          "kind": "shared",
+          "meaning": "The country the specimen was collected in",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "province_state",
+          "label": "Province/State",
+          "kind": "shared",
+          "meaning": "The state, province or other first-level unit it was collected in",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "county",
+          "label": "County",
+          "kind": "shared",
+          "meaning": "The county or other second-level unit it was collected in",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "city",
+          "label": "City",
+          "kind": "shared",
+          "meaning": "The city or town it was collected in or nearest to",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "precise_location",
+          "label": "Precise Location",
+          "kind": "shared",
+          "meaning": "The label's locality text, every line of it, as written",
+          "headings": [
+            "Locality",
+            "LOCALITY"
+          ],
+          "group": "collection"
+        },
+        {
+          "key": "date_visited_from",
+          "label": "Date Visited From",
+          "kind": "shared",
+          "meaning": "The date the specimen was collected, or the first day of a range",
+          "headings": [
+            "Date"
+          ],
+          "group": "date"
+        },
+        {
+          "key": "date_visited_to",
+          "label": "Date Visited To",
+          "kind": "shared",
+          "meaning": "The last day of a collecting date the label writes as a range",
+          "headings": [],
+          "group": "date"
+        },
+        {
+          "key": "collectors",
+          "label": "Collectors",
+          "kind": "shared",
+          "meaning": "Who collected the specimen",
+          "headings": [
+            "Coll:",
+            "Collector",
+            "COLLECTOR"
+          ],
+          "group": "collection"
+        },
+        {
+          "key": "identified_by",
+          "label": "Identified by",
+          "kind": "text",
+          "meaning": "Who identified the specimen, as the label names them, exactly as written",
+          "headings": [
+            "Det. by:"
+          ],
+          "group": "taxa"
+        },
+        {
+          "key": "specimen_count",
+          "label": "Specimen count",
+          "kind": "text",
+          "meaning": "How many specimens or pieces the label says there are, exactly as written",
+          "headings": [],
+          "group": "other"
+        },
+        {
+          "key": "acquisition",
+          "label": "Acquisition",
+          "kind": "text",
+          "meaning": "How the museum came by the specimen as the label says it: a gift, a purchase, a donor, an earlier collection or who it was received from, exactly as written",
+          "headings": [
+            "Donor:"
+          ],
+          "group": "other"
+        }
+      ],
+      "catalogue_number": {
+        "version": "catalogue-number-rule-v1",
+        "field": "catalogue_number",
+        "prefixes": [],
+        "prefix_after": false,
+        "bare": true,
+        "min_digits": 5,
+        "max_digits": 7
+      },
+      "not_on_label_fields": [
+        "county",
+        "city",
+        "precise_location",
+        "identified_by",
+        "specimen_count",
+        "acquisition"
+      ],
+      "gbif_scope": {
+        "kingdom": "Animalia"
+      }
+    },
+    {
+      "id": "zoology_mammals_labels",
+      "version": "0.1.0",
+      "collection_id": "mammals",
+      "state": "testing",
+      "synthetic": false,
+      "schema_version": "mammals-labels-v1",
+      "mandatory_fields": [
+        "catalogue_number",
+        "name"
+      ],
+      "optional_fields": [
+        "country",
+        "province_state",
+        "county",
+        "city",
+        "precise_location",
+        "date_visited_from",
+        "date_visited_to",
+        "collectors",
+        "sex"
+      ],
+      "not_applicable_fields": [],
+      "prompt_set": "fmnh_collection_labels_v1",
+      "model_routes": [
+        "handwriting-qwen",
+        "handwriting-muse"
+      ],
+      "segmentation_policy": "sam3-v1",
+      "segmentation_settings": {
+        "version": "sam3-settings-v1",
+        "adapter_version": "sam3-http-v1",
+        "model_id": "facebook/sam3",
+        "prompt": "label",
+        "parameters": {
+          "label_threshold": 0.5,
+          "mask_threshold": 0.5,
+          "record_floor": 0.1,
+          "max_detections": 64,
+          "cross_check_concept": "text"
+        },
+        "coverage": {
+          "version": "coverage-check-v1",
+          "min_label_regions": 1,
+          "max_label_regions": 3,
+          "merge_iou": 0.9,
+          "cross_check_threshold": 0.5,
+          "min_inside_fraction": 0.5,
+          "min_region_short_side_fraction": 0.03,
+          "nested_duplicate": {
+            "min_containment": 0.95,
+            "min_iou": 0.6
+          },
+          "no_region": "whole_frame_held"
+        }
+      },
+      "tools": [
+        "geography_lookup",
+        "catalog_number_validator",
+        "date_parser"
+      ],
+      "field_tools": {},
+      "data_sources": [],
+      "validators": [
+        "collection-labels-rules-v1"
+      ],
+      "scoring_policy": "insects-review-risk-v1",
+      "scoring_policy_ref": {
+        "id": "review-risk-draft",
+        "version": "review-risk-draft-1",
+        "digest": "626c0321ca5464eb2be5842606f6ffabacb62335044f9f29efb4c04f7ed707aa"
+      },
+      "clearance_policy": "insects-clearance-v1",
+      "allowed_input_formats": [
+        "JPEG",
+        "PNG",
+        "HEIC",
+        "MPO"
+      ],
+      "classification_confirmation_required": true,
+      "institutional_policy_approved": false,
+      "semantics_confirmed": false,
+      "language_handling": {
+        "version": "language-handling-v1",
+        "unknown": "unmeasured",
+        "mixed": "review",
+        "conflicting": "review"
+      },
+      "processing": {
+        "run_cost_limit_micros": 1000000,
+        "stage_cost_micros": {
+          "version": "stage-cost-reservations-v1",
+          "cost_micros": {
+            "segment": 45000,
+            "transcribe:handwriting-qwen": 20000,
+            "transcribe:handwriting-muse": 20000,
+            "transcribe:handwriting-nemotron": 20000,
+            "first_pass": 20000,
+            "parse": 20000
+          }
+        },
+        "max_tokens": 480000,
+        "max_external_calls": 96,
+        "external_timeout_seconds": 270,
+        "reader_timeout_seconds": 120,
+        "lease_seconds": 300,
+        "program_allowance": {
+          "allowance_micros": 40000000,
+          "ledger_collection": "insects"
+        },
+        "price_list": {
+          "version": "pilot-prices-2026-11-18",
+          "as_of": "2026-09-24",
+          "sources": [
+            "https://router.huggingface.co/v1/models",
+            "https://deepinfra.com/deepseek-ai/DeepSeek-V4.1-Flash",
+            "https://huggingface.co/Qwen/Qwen3-VL-30B-A3B-Instruct/blob/main/preprocessor_config.json",
+            "https://huggingface.co/meta-models/Muse-Glimmer-30B/blob/main/processor_config.json",
+            "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4/blob/main/preprocessor_config.json",
+            "https://cloud.google.com/run/pricing",
+            "https://developers.google.com/maps/billing-and-pricing/pricing"
+          ],
+          "models": {
+            "handwriting-qwen": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 700000,
+              "context_tokens": 131072,
+              "image_tokens": {
+                "pixels_per_token": 32,
+                "max_tokens": 16384,
+                "source": "https://huggingface.co/Qwen/Qwen3-VL-30B-A3B-Instruct/blob/main/preprocessor_config.json"
+              }
+            },
+            "handwriting-muse": {
+              "input_micros_per_million": 300000,
+              "output_micros_per_million": 1200000,
+              "context_tokens": 131072,
+              "image_tokens": {
+                "pixels_per_token": 28,
+                "max_tokens": 4096,
+                "source": "https://huggingface.co/meta-models/Muse-Glimmer-30B/blob/main/processor_config.json"
+              }
+            },
+            "first-pass-glm": {
+              "input_micros_per_million": 150000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576,
+              "max_input_tokens": 32768,
+              "max_output_tokens": 4096
+            },
+            "harness-deepseek": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 600000,
+              "cached_input_micros_per_million": 6000,
+              "context_tokens": 1048576
+            },
+            "handwriting-nemotron": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576,
+              "image_tokens": {
+                "pixels_per_token": 32,
+                "max_tokens": 3328,
+                "source": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4/blob/main/preprocessor_config.json"
+              }
+            },
+            "first-pass-nemotron": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576,
+              "max_input_tokens": 32768,
+              "max_output_tokens": 4096
+            },
+            "harness-nemotron": {
+              "input_micros_per_million": 200000,
+              "output_micros_per_million": 500000,
+              "context_tokens": 1048576
+            },
+            "second-opinion-muse-spark": {
+              "input_micros_per_million": 1250000,
+              "output_micros_per_million": 4250000,
+              "context_tokens": 1048576,
+              "max_output_tokens": 8000
+            }
+          },
+          "segmentation": {
+            "vcpus": 4,
+            "memory_gib": 16,
+            "vcpu_micros_per_million_seconds": 24000000,
+            "gib_micros_per_million_seconds": 2500000,
+            "request_micros_per_million": 400000,
+            "instance_vcpu_micros_per_million_seconds": 18000000,
+            "instance_gib_micros_per_million_seconds": 2000000
+          },
+          "tools": {
+            "geography_lookup": 5000
+          }
+        }
+      },
+      "first_pass_route": "first-pass-glm",
+      "harness_route": "harness-deepseek",
+      "date_rules": {
+        "version": "date-rules-v1",
+        "two_digit_year_century": null,
+        "roman_numeral_months": true
+      },
+      "collection_name": "Mammals",
+      "specimen_term": "mammal specimen",
+      "fields": [
+        {
+          "key": "catalogue_number",
+          "label": "Catalogue number",
+          "kind": "identifier",
+          "meaning": "The number the museum catalogued the specimen under, with its series letters when it has them",
+          "headings": [],
+          "group": "ids"
+        },
+        {
+          "key": "name",
+          "label": "Name",
+          "kind": "text",
+          "meaning": "The name the label gives the animal (a scientific name at any rank, with its author when written), exactly as written",
+          "headings": [],
+          "group": "taxa",
+          "sources": [
+            "gbif"
+          ]
+        },
+        {
+          "key": "country",
+          "label": "Country",
+          "kind": "shared",
+          "meaning": "The country the specimen was collected in",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "province_state",
+          "label": "Province/State",
+          "kind": "shared",
+          "meaning": "The state, province or other first-level unit it was collected in",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "county",
+          "label": "County",
+          "kind": "shared",
+          "meaning": "The county or other second-level unit it was collected in",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "city",
+          "label": "City",
+          "kind": "shared",
+          "meaning": "The city or town it was collected in or nearest to",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "precise_location",
+          "label": "Precise Location",
+          "kind": "shared",
+          "meaning": "The label's locality text, every line of it, as written",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "date_visited_from",
+          "label": "Date Visited From",
+          "kind": "shared",
+          "meaning": "The date the specimen was collected, or the first day of a range",
+          "headings": [
+            "Fecha"
+          ],
+          "group": "date"
+        },
+        {
+          "key": "date_visited_to",
+          "label": "Date Visited To",
+          "kind": "shared",
+          "meaning": "The last day of a collecting date the label writes as a range",
+          "headings": [],
+          "group": "date"
+        },
+        {
+          "key": "collectors",
+          "label": "Collectors",
+          "kind": "shared",
+          "meaning": "Who collected the specimen",
+          "headings": [],
+          "group": "collection"
+        },
+        {
+          "key": "sex",
+          "label": "Sex",
+          "kind": "text",
+          "meaning": "The specimen's sex as the label gives it (a word, a letter or a sign), exactly as written",
+          "headings": [
+            "Sexo"
+          ],
+          "group": "other"
+        }
+      ],
+      "catalogue_number": {
+        "version": "catalogue-number-rule-v1",
+        "field": "catalogue_number",
+        "prefixes": [],
+        "prefix_after": false,
+        "bare": true,
+        "min_digits": 5,
+        "max_digits": 7
+      },
+      "not_on_label_fields": [
+        "county",
+        "city",
+        "precise_location",
+        "sex"
+      ],
+      "gbif_scope": {
+        "kingdom": "Animalia"
+      }
     }
   ],
   "mappings": [

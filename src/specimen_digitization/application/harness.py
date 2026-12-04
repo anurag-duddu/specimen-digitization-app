@@ -76,6 +76,20 @@ def _label(name: str) -> str:
     return re.sub(r"^reading\s+", "", name.strip(), flags=re.IGNORECASE).upper()
 
 
+def _catalogue_rule(run):
+    """A declared profile's catalogue-number rule and its field's printed headings;
+    (None, ()) for a run whose profile declares no fields, the insect profile's."""
+    snapshot = getattr(run, "profile_snapshot", None) or {}
+    if not snapshot.get("fields"):
+        return None, ()
+    from .collection_profiles import CollectionProfile
+
+    profile = CollectionProfile.model_validate(dict(snapshot), context={"persisted_snapshot": True})
+    rule = profile.catalogue_number
+    spec = profile.field_spec(rule.field) if rule is not None else None
+    return (rule, spec.headings) if spec is not None else (None, ())
+
+
 def apply_candidates(
     run,
     asset_id,
@@ -116,18 +130,26 @@ def apply_candidates(
     decided_labels = {r.region_id for r in readings if r.role == DECIDED}
     seen: set[tuple[str, str, int, int]] = set()
     kept: list[_Kept] = []
+    rule, headings = _catalogue_rule(run)
     for candidate in output.candidates:
         label = _label(candidate.reading)
         reading = names.get(label)
         if candidate.field_key not in run.fields or reading is None:
             continue
         quote, literal = candidate.source_excerpt, candidate.literal
+        if rule is not None and candidate.field_key == rule.field:
+            # A declared catalogue number handed over with its printed heading or the
+            # museum's name around it is the number alone, as the reading writes it
+            # (CatalogueNumberRule.alone): the expert may not cut a candidate.
+            literal = rule.alone(literal, headings) or literal
         # A model's unsupported answer is not a data value. No fuzzy repair here.
         if (
             not quote.strip()
             or not literal.strip()
             or quote not in reading.text
             or literal not in quote
+            # The cut never repairs a candidate: what the organiser handed over is in its quote too.
+            or candidate.literal not in quote
         ):
             continue
         # A value a written rule calls wrong (G41, G45, GEOREFERENCING.md:173) is not
@@ -174,7 +196,9 @@ def apply_candidates(
             if reading.region_id not in decided_labels
             else 2
         )
-        kept.append(_Kept(candidate, rank, evidence, label, reading, literal_start))
+        # The value is settled from the literal that was verified and located, the cut one.
+        verified = candidate if literal == candidate.literal else candidate.model_copy(update={"literal": literal})
+        kept.append(_Kept(verified, rank, evidence, label, reading, literal_start))
     by_field: dict[str, list[_Kept]] = {}
     for item in kept:
         by_field.setdefault(item.candidate.field_key, []).append(item)

@@ -101,7 +101,7 @@ def attention_fields(fields, reasons):
             continue
         base, _, suffix = code.partition(":")
         field = REASON_FIELDS.get(code)
-        if base in FIELD_REASONS:
+        if base in FIELD_REASONS or base == "identifier_format" and suffix:
             field = suffix
         elif base == "marked":
             # marked:<field>:<label>:<why> (field_research.step.marked_code): the field is
@@ -113,7 +113,7 @@ def attention_fields(fields, reasons):
             field = f"elevation_{suffix}_m"
         elif code in DATE_CHECKS:
             attention.update(key for key in DATE_FIELDS if key in fields)
-        if field in fields and field in KNOWN_FIELDS:
+        if field in fields:
             attention.add(field)
     for key, value in fields.items():
         state, has_value = value.get("state"), value["has_value"]
