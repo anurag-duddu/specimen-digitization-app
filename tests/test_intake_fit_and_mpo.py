@@ -529,6 +529,60 @@ def test_legacy_completion_keeps_its_40_mp_ceiling_without_declared_dimensions(t
         assert fitted.status_code == 200, fitted.text
 
 
+def test_a_museum_frame_staged_and_submitted_through_bulk_intake_reaches_the_pipeline_fitted(
+    tmp_path, large_files, monkeypatch
+):
+    """The path the collection photos take in the app. The museum camera's frame is 8192 by
+    5464 (44.8 megapixels): staged over HTTP, saved and submitted through bulk intake, it is
+    stored whole and the pipeline is handed its fitted copy. The legacy single-item route
+    still stops at 40 megapixels, at registration on the declared dimensions and at completion
+    on the decoded ones (the test above), because its completion decodes in the API service."""
+    from fastapi.testclient import TestClient
+
+    from specimen_digitization.application import image_codecs
+    from specimen_digitization.application.api import SYNTHETIC_COLLECTION, local_app
+    from specimen_digitization.application.domain import Scope
+    from test_application import HEADERS, PREFIX, TOKEN
+    from test_bulk_intake import ROOT, draft, stage, submit
+
+    if sys.platform == "darwin":  # No address-space limit to set there (as the test above).
+        original_decode = image_codecs.decode_image
+        monkeypatch.setattr(image_codecs, "decode_image", lambda data, hint, active, **kwargs: original_decode(
+            data, hint, active.model_copy(update={"require_memory_limit": False}), **kwargs))
+    data = large_files[0]
+    app = local_app(tmp_path, TOKEN)
+    with TestClient(app) as client:
+        batch = draft(client)
+        added = client.post(ROOT + f"/drafts/{batch['id']}/items", headers=HEADERS, json={
+            "client_id": "museum", "filename": "museum.jpg", "media_type": "image/jpeg",
+            "size_bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+            "photo_sensitive": False, "source": {"provider": "files"},
+        })
+        assert added.status_code == 200, added.text
+        item = added.json()
+        assert stage(client, item, data)["state"] == "ready"
+        accepted = submit(client, batch, [item])
+        assert accepted.status_code == 202, accepted.text
+        state = client.get(ROOT + f"/submissions/{accepted.json()['id']}", headers=HEADERS).json()
+        assert state["counts"] == {"sent": 1}
+        scope = Scope(organization_id=PREFIX.split("/")[-1], collection_id=SYNTHETIC_COLLECTION)
+        repository = app.state.workflow.repository
+        [row] = repository.list(scope)
+        specimen = repository.get(scope, row.id)
+        original = app.state.workflow.blobs.get(specimen.asset.blob_ref)
+    asset = specimen.asset
+    # Stored whole: the original's own bytes, not only the digest the request declared.
+    assert original == data
+    assert asset.sha256 == hashlib.sha256(data).hexdigest() and asset.size_bytes == len(data)
+    # What the pipeline decodes is the fitted copy, within 16 megapixels.
+    assert (asset.processing_derivative["source_width"],
+            asset.processing_derivative["source_height"]) == (8192, 5464)
+    assert asset.width * asset.height <= 16_000_000
+    assert asset.pixel_basis == "scaled_original_pixel_edges"
+    # Handed to the pipeline: its run has begun on the fitted photo.
+    assert "quality_check" in specimen.run.completed_steps, specimen.run.completed_steps
+
+
 def test_source_import_fits_an_object_over_the_sam_limit(tmp_path, monkeypatch):
     from specimen_digitization.application import source_import
     from specimen_digitization.application.image_quality import ImageLimits

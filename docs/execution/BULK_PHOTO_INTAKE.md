@@ -33,6 +33,22 @@ worker has a bounded idle grace period. Pipeline wakeups occur after a group of
 accepted photos has been persisted. Cancellation never rolls back an accepted
 specimen. Failed launches and uncertain handoffs remain visible and retryable.
 
+An attempt of a job that ends in a raised error, other than a conflict, writes one
+warning in the job's log,
+`Intake <operation> attempt failed: target=<id> attempt=<n> next=<state> code=<code> cause=<cause> entered=<place> raised=<place>`.
+Two outcomes write none: a conflict, which is tried again five seconds later, and an
+error that a picker selection returns instead of raising, which is stored on the job.
+`cause` is the exception's class, followed by the block code it carries or by the
+HTTP status a provider's error keeps (`OperationalBlock:object_storage_unavailable`,
+`Forbidden:http_403`, `ValueError`). `entered` and `raised` are places in this
+package's code, `module.function:line`: where the work was entered and the last
+line the error passed. The exception's message is never written: a provider's text
+can hold addresses and tokens. A failure without a problem of its own is stored as
+`transfer_failed`, and its stored error carries the same `cause` beside the
+unchanged message. An explicit retry of a photo (`POST .../items/{id}/retry`)
+requeues its staging from the chunks already stored; a job that has used its four
+attempts gets one more for each explicit retry.
+
 The Flutter repository/controller owns file-backed transfer and draft recovery;
 widgets render the shared grid, inspector, capture tray, and progress view.
 `specimen_ui/UiPhotoTile` uses the package's existing tokens and controls.

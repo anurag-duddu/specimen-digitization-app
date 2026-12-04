@@ -15,6 +15,11 @@ from state recorded on the run when its cause happened.
   finalize has succeeded). A person's approval (lane.approve) clears the list.
 - Research given up for the run as a whole: the step's give-up finding (rule `field_research_given_up`,
   FieldResearchStep.give_up), which the next research attempt removes before it makes its working copy.
+- A label no reader read because a provider refused a reader's request for it as invalid: the workflow's
+  finding per label and reader (rule `reading_request_rejected`, reliability.note_rejected_reading) and
+  the run's observations. `label_unread_request_rejected:<label>` holds the record whatever its other
+  labels give, until a person approves it: what the label says is unknown, and the cause may be a route
+  or an input that needs fixing, not the label.
 
 A run stored before the key existed adopts its stored holds once, where a stored run is loaded
 (active_graph.unpack: adopt_legacy, when its stored reasons name a hold), before anything can write the
@@ -30,6 +35,8 @@ HISTORY_RESTORED = "history_restored_requires_review"
 REASSESSMENT_UNCONFIRMED = "location_reassessment_unconfirmed"
 # The research step's give-up finding (field_research.step.GIVEN_UP) and the reason it derives.
 GIVEN_UP = "field_research_given_up"
+# A label no reader read, a reader's request for it refused (reliability.rejected_readings).
+LABEL_UNREAD = "label_unread_request_rejected"
 # The codes this module derives; a writer outside the recomputation may write only these, or a blocker.
 DERIVED = frozenset({APPROVAL, HISTORY_RESTORED, REASSESSMENT_UNCONFIRMED, GIVEN_UP})
 
@@ -77,8 +84,20 @@ def legacy_holds(run) -> list[str]:
 
 def derived_holds(run) -> list[str]:
     """The holds derived from the run's state: none once a person has approved it; else what a person
-    must still review, and research given up for the run as a whole."""
+    must still review, research given up for the run as a whole, and each label no reader read where a
+    reader's request for it was refused."""
     if run.human_approved:
         return []
     given_up = any(getattr(finding, "rule_id", None) == GIVEN_UP for finding in run.findings)
-    return [*(run.pending_review or ()), *([GIVEN_UP] if given_up else [])]
+    return [*(run.pending_review or ()), *([GIVEN_UP] if given_up else []), *unread_labels(run)]
+
+
+def unread_labels(run) -> list[str]:
+    """`label_unread_request_rejected:<label>` for each of the run's labels that has no observation and
+    a reader whose request for it was refused, in the labels' order."""
+    from .reliability import rejected_readings
+
+    refused = rejected_readings(run)
+    read = {observation.region_id for observation in run.observations}
+    return [f"{LABEL_UNREAD}:{region.id}" for region in run.regions
+        if region.id in refused and region.id not in read]

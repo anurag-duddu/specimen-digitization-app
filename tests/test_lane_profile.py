@@ -153,7 +153,8 @@ def test_the_pilot_references_the_existing_uncalibrated_risk_policy():
 def test_resolution_walks_up_to_the_nearest_mapped_collection():
     published = published_registry()
     assert published.resolve("zoology").reason == "missing_mapping"
-    assert published.resolve("mammals").reason == "missing_mapping"
+    # A collection with no mapping of its own under a department with none (the Botany collections).
+    assert published.resolve("seed-plants").reason == "missing_mapping"
     assert published.resolve("nowhere").reason == "unknown_collection"
     extended = CollectionProfileRegistry(
         version=published.version,

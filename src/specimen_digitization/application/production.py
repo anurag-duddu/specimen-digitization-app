@@ -45,6 +45,7 @@ from .storage import (
     ReviewProofReader,
     verify_review_decision_row,
 )
+from .region_pixels import CROP_BOUND_KEY, crop_bound_pin
 from .workflow import OperationalBlock, crop_bytes
 from .reliability import ReadingStopped, run_agent_bounded, stopped_usage
 from pydantic_ai.exceptions import UsageLimitExceeded
@@ -1449,7 +1450,7 @@ class ProductionAdapters:
                 "model_id": first_pass.model_id,
                 "provider": first_pass.provider,
             }
-        return {
+        pins = {
             "prompts": prompts,
             "routes": routes,
             "adapter_version": "production-v2",
@@ -1458,6 +1459,31 @@ class ProductionAdapters:
             "segmentation": segmentation_pins(),
             "policy": run.profile.execution.model_dump(mode="json"),
         }
+        # The bound on every crop this run sends (region_pixels), pinned when a
+        # run is first pinned. A run pinned before the bound existed is pinned
+        # again without it: its crops and the digests its readings recorded stay
+        # as they were, and its pins still equal the ones it stored (the
+        # evidence pilot compares them, evidence_pilot.runtime_pins_sha256).
+        stored = run.dependencies or {}
+        if "adapter_version" not in stored or CROP_BOUND_KEY in stored:
+            pins[CROP_BOUND_KEY] = crop_bound_pin()
+        # The first-pass route's second provider (None when it names none). A
+        # run is pinned before it is classified and again after, with the
+        # profile it was classified to, so the key itself is what a run gains
+        # when it is first pinned, and only a run that holds the key has its
+        # value pinned again. A run pinned before the key existed never gains
+        # it: its pins stay the ones it stored, as an evidence pilot's
+        # comparison of its stored pins requires, and it never uses a fallback.
+        from .first_pass import FALLBACK_PIN, fallback_pin
+
+        if "adapter_version" not in stored or FALLBACK_PIN in stored:
+            pins[FALLBACK_PIN] = (
+                fallback_pin(first_pass)
+                if first_pass is not None
+                and first_pass.serves_with_images("transcription_first_pass")
+                else None
+            )
+        return pins
 
     def segment(self, specimen):
         if os.getenv("SPECIMEN_APPROVED_INFERENCE") != "true":
@@ -1493,6 +1519,13 @@ class ProductionAdapters:
         from .model_runtime import invoke_model
 
         return invoke_model(self, specimen, "transcribe", region=region, route=route)
+
+    def upright_turn(self, specimen, region, route, seconds, order=None):
+        """One call of the upright turn for a label, in the model child; an upright.Reply.
+        `order` is the turn each panel shows (None: the first call's order)."""
+        from .model_runtime import invoke_upright
+
+        return invoke_upright(self, specimen, region, route, seconds, order)
 
     def first_pass_units(self, specimen, region, readings):
         """The first pass in the model child; returns (decision, units)."""
@@ -1542,6 +1575,9 @@ class ProductionAdapters:
                 ],
                 timeout_seconds=reader_timeout,
                 usage_limits=UsageLimits(request_limit=2, total_tokens_limit=16000),
+                # The call's first request holds the fixed prompt and the crop, no
+                # label text: what the provider says about refusing it is kept, cleaned.
+                keep_detail=True,
             )
         except UsageLimitExceeded as exc:
             # Stopped by its token limits or cut off at its output cap: a failed

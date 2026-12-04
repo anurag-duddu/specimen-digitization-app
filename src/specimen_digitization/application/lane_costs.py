@@ -149,12 +149,14 @@ def _record(run, step, kind, usage, cost, outcome, billed_micros, basis=None, **
 
 def record_model_usage(
     run, step, route_id, *, input_tokens, output_tokens, outcome="completed",
-    billed_micros=None, failure_code=None,
+    billed_micros=None, failure_code=None, served_by=None,
 ):
     prices = run.profile.execution.price_list
     if prices is None:
         return
     name = {"route_id": route_id}
+    if served_by:
+        name["served_by"] = served_by
     if failure_code:
         name["failure_code"] = failure_code
     _record(
@@ -169,7 +171,9 @@ def record_model_usage(
     )
 
 
-def record_reported_usage(run, step, route_id, usage, *, outcome, failure_code=None):
+def record_reported_usage(
+    run, step, route_id, usage, *, outcome, failure_code=None, served_by=None
+):
     """A model call whose provider reported every request's tokens, at their cost.
 
     A failed call (an answer that stayed malformed after its retry, a call
@@ -186,6 +190,7 @@ def record_reported_usage(run, step, route_id, usage, *, outcome, failure_code=N
         output_tokens=usage["output_tokens"],
         outcome=outcome,
         failure_code=failure_code,
+        served_by=served_by,
     )
 
 
@@ -354,7 +359,7 @@ def settle_step(repository, principal, specimen, step, reserved, clock=None):
 
 def record_step(
     repository, principal, specimen, step, observations, seconds, reserved,
-    clock=None, failure=None, refusal=None, usage=None,
+    clock=None, failure=None, refusal=None, usage=None, served_by=None,
 ):
     """The workflow's hook after a paid step: record its calls, then settle.
 
@@ -377,6 +382,12 @@ def record_step(
     `refusal` is the code of a model call the provider refused before any work
     (reliability.AdapterFailure.refused); that call is recorded at no cost
     (record_refused), and its reservation is released.
+
+    A first pass of a run that pinned a second provider (first_pass.FALLBACK_PIN)
+    names on its row the provider the attempt went to, as `served_by`: the one
+    that answered a completed call (its record's provider), else `served_by`
+    (the workflow reads it before the call, since a failure may move the pin),
+    else the run's pin. The route, and so the price, is the same at both.
     """
     run = specimen.run
     if run.profile.execution.price_list is None:
@@ -411,22 +422,31 @@ def record_step(
                 outcome = "failed" if outcome == "completed" else outcome
             record_reserved(run, step, "model", outcome=outcome, **name)
     elif step.startswith("first_pass:"):
+        from .first_pass import FALLBACK_PIN, sent_to_provider
+
         matching = [d.call for d in run.first_pass_decisions
             if d.region_id == step.split(":", 1)[1]]
-        if outcome == "completed" and len(matching) == 1:
+        answered = outcome == "completed" and len(matching) == 1
+        served = {}
+        if run.dependencies.get(FALLBACK_PIN):
+            provider = (
+                matching[0].provider if answered else served_by or sent_to_provider(run)
+            )
+            served = {"served_by": provider} if provider else {}
+        if answered:
             call = matching[0]
             record_model_usage(run, step, call.route_id,
                 input_tokens=call.input_tokens, output_tokens=call.output_tokens,
-                outcome=outcome)
+                outcome=outcome, **served)
         elif refusal:
             record_refused(run, step, "model",
-                route_id=run.profile.first_pass_route, failure_code=refusal)
+                route_id=run.profile.first_pass_route, failure_code=refusal, **served)
         elif usage:
             record_reported_usage(run, step, run.profile.first_pass_route, usage,
                 outcome="failed" if outcome == "completed" else outcome,
-                failure_code=failure)
+                failure_code=failure, **served)
         else:
-            name = {"route_id": run.profile.first_pass_route}
+            name = {"route_id": run.profile.first_pass_route, **served}
             if failure:
                 # A first pass given up on completes its step with no decision:
                 # its last call failed, as a reading's does.

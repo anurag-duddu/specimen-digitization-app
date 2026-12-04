@@ -316,6 +316,11 @@ def work_available_at(specimen: Specimen) -> str | None:
     # The fields' second opinion's open intent waits for its lease (second_opinion_step.py).
     if run.stage == "field_second_opinion" and run.lease_until:
         return run.lease_until
+    # The upright turn's open intent waits for its lease too (upright_step.py).
+    from .upright_step import waiting_until as upright_waiting_until
+
+    if (until := upright_waiting_until(run)) is not None:
+        return until
     if run.stage == "retry_scheduled" and run.next_retry_at:
         return run.next_retry_at
     return now()

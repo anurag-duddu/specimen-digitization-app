@@ -105,6 +105,11 @@ def refusing_model_child(payload):
 
             return FunctionModel(respond, model_name="local-provider")
 
+        # A route's second provider fails as its own does: the env names one
+        # failure for every request (tests/test_first_pass_fallback.py scripts
+        # the two apart).
+        fallback_model_for = model_for
+
     production.HuggingFaceModelGateway = Gateway
     first_pass.HuggingFaceModelGateway = Gateway
     return model_child(payload)

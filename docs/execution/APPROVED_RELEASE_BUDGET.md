@@ -295,3 +295,52 @@ dated approval in
 [`golive/PLAN.md` section 2.1](golive/PLAN.md#21-owner-decisions-2026-09-23-chat-with-the-coordinator).
 Whether the Cloud Billing budget alert is moved is Not confirmed (owner to
 check).
+
+## Amendment, 2026-12-04 (G30 and the research broker's cap)
+
+The production program allowance (G30, the shared model allowance) goes from
+USD 40 to USD 50, through one reviewed PR, preserving all recorded usage. The
+allowance is one ledger that the nine geology and zoology collections published
+on 2026-12-04 share with Insects. The reason given by the collections program's
+coordinator: the last figure readable outside production was "about USD 7.96 is
+left" (2026-11-23), the 219 collection photos to be run need about USD 6.30 at
+list, and each step reserves its worst case before it runs, so the runs would
+likely use the allowance up partway and stop Insects too. Those figures are the
+coordinator's and the enable session's; this change did not measure them.
+
+On 2026-12-04, in the collections program's coordinator session (Claude Code
+desktop), the coordinator asked the owner, in one message, "Raise the production allowance from USD 40 to USD 50 before you submit? It would go in as a reviewed pull request. (Yes, USD 50 / a different amount / No)" and
+"For the four photos over 25 MB: will you export smaller copies, or skip them?". The owner answered, exactly:
+
+- "Ok go head"
+
+His words name no figure. The coordinator's reading, not the owner's words: yes
+to USD 50. The second question was not answered.
+
+Later on 2026-12-04, in the same session, the coordinator asked the owner
+"Is the new production allowance USD 50? (Yes, USD 50 / a different amount)". The owner answered, exactly:
+
+- "Yes, USD 50"
+
+The words and the reading are
+as the coordinator recorded them in the collections program's record and
+relayed them to the session that wrote this change, which did not see the
+exchange; the coordinator merges this change in the session where the owner
+typed.
+
+The published allowance is 50000000 micro-units
+(`processing.program_allowance.allowance_micros`, the same figure in each of the
+ten published profiles, which the registry requires). The research broker
+(`ProgramEffectBroker` in `research_harness/program_budget.py`) refuses a run
+whose pinned allowance exceeds `MAX_PROGRAM_ALLOWANCE_MICROS`, so that cap moves
+from 40000000 to 50000000, the least value that admits the allowance: a
+necessary consequence, as on 2026-11-20, not a separate owner ruling on G9's
+ceiling. The USD 50 allowance exceeds G9's USD 30 ceiling of 2026-10-17; the
+owner has not restated G9. The amendments above state the cap, the ceiling and
+the allowance as they were on their dates. Cumulative charges and reservations
+are retained; there is no reset or credit; the USD 1 specimen-run limit is
+unchanged. A run already stored keeps its pinned allowance until it is queued
+again, as the 2026-11-20 amendment describes. See the dated entry in
+[`golive/PLAN.md` section 2.1](golive/PLAN.md#21-owner-decisions-2026-09-23-chat-with-the-coordinator).
+Whether the Cloud Billing budget alert is moved is Not confirmed (owner to
+check).

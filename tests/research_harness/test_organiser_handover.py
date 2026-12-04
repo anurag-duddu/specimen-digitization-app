@@ -921,8 +921,8 @@ def test_the_output_schema_and_pinned_files_match_the_current_contract():
     assert installed_validator_source_sha256(Path(evidence_module.__file__).parent) == VALIDATOR_SOURCE_SHA256
     assert sha(projection.__file__) == CANONICAL_PROJECTOR_SHA256 == (
         "cc3599bd1b47bf281be30700966c806003a02b59add5c05019d0eba4592f7361")  # pragma: allowlist secret
-    assert sha(domain.__file__) == "bd79252ace7a428413838c0236cbf949b9c22eae45574e753b418ab52cd28fc0"  # pragma: allowlist secret
-    assert sha(storage.__file__) == "4d4b52ce96cfb42db34431c518a61ada0284e56002b8b8476eccfa2c4635d5c8"  # pragma: allowlist secret
+    assert sha(domain.__file__) == "bab41ac8c962be81115685d96e5cf3e910f1c7e021d7ef95334e628b89d2c2b8"  # pragma: allowlist secret
+    assert sha(storage.__file__) == "f0caa3ff2070a23c7be9da73d47854cdc0c4c7e94234b3dc8032e1fa1a97a61e"  # pragma: allowlist secret
     assert sha(active_graph.__file__) == "db63b87216ae5501652a2b7a885391e86317c7c13db9ca84bd8049d58b7d7126"  # pragma: allowlist secret
     for model in (FieldValue, Evidence, Run):
         assert not [name for name in model.model_fields if "organiser" in name]

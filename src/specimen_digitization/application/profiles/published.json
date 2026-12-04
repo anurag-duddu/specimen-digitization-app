@@ -236,7 +236,7 @@
         "reader_timeout_seconds": 120,
         "lease_seconds": 300,
         "program_allowance": {
-          "allowance_micros": 40000000,
+          "allowance_micros": 50000000,
           "ledger_collection": "insects"
         },
         "price_list": {
@@ -340,7 +340,7 @@
       "id": "geology_fossil_invertebrates_labels",
       "version": "0.1.0",
       "collection_id": "fossil-invertebrates",
-      "state": "testing",
+      "state": "active",
       "synthetic": false,
       "schema_version": "fossil-invertebrates-labels-v1",
       "mandatory_fields": [
@@ -444,7 +444,7 @@
         "reader_timeout_seconds": 120,
         "lease_seconds": 300,
         "program_allowance": {
-          "allowance_micros": 40000000,
+          "allowance_micros": 50000000,
           "ledger_collection": "insects"
         },
         "price_list": {
@@ -534,6 +534,11 @@
           "tools": {
             "geography_lookup": 5000
           }
+        },
+        "upright": {
+          "version": "upright-turn-v1",
+          "route": "handwriting-qwen",
+          "max_regions": 6
         }
       },
       "first_pass_route": "first-pass-glm",
@@ -737,7 +742,7 @@
       "id": "geology_paleobotany_labels",
       "version": "0.1.0",
       "collection_id": "paleobotany",
-      "state": "testing",
+      "state": "active",
       "synthetic": false,
       "schema_version": "paleobotany-labels-v1",
       "mandatory_fields": [
@@ -841,7 +846,7 @@
         "reader_timeout_seconds": 120,
         "lease_seconds": 300,
         "program_allowance": {
-          "allowance_micros": 40000000,
+          "allowance_micros": 50000000,
           "ledger_collection": "insects"
         },
         "price_list": {
@@ -931,6 +936,11 @@
           "tools": {
             "geography_lookup": 5000
           }
+        },
+        "upright": {
+          "version": "upright-turn-v1",
+          "route": "handwriting-qwen",
+          "max_regions": 6
         }
       },
       "first_pass_route": "first-pass-glm",
@@ -1110,7 +1120,7 @@
       "id": "geology_fossil_vertebrates_labels",
       "version": "0.1.0",
       "collection_id": "fossil-vertebrates",
-      "state": "testing",
+      "state": "active",
       "synthetic": false,
       "schema_version": "fossil-vertebrates-labels-v1",
       "mandatory_fields": [
@@ -1212,7 +1222,7 @@
         "reader_timeout_seconds": 120,
         "lease_seconds": 300,
         "program_allowance": {
-          "allowance_micros": 40000000,
+          "allowance_micros": 50000000,
           "ledger_collection": "insects"
         },
         "price_list": {
@@ -1302,6 +1312,11 @@
           "tools": {
             "geography_lookup": 5000
           }
+        },
+        "upright": {
+          "version": "upright-turn-v1",
+          "route": "handwriting-qwen",
+          "max_regions": 6
         }
       },
       "first_pass_route": "first-pass-glm",
@@ -1450,7 +1465,7 @@
       "id": "geology_economic_geology_meteorites_labels",
       "version": "0.1.0",
       "collection_id": "geology",
-      "state": "testing",
+      "state": "active",
       "synthetic": false,
       "schema_version": "geology-labels-v1",
       "mandatory_fields": [
@@ -1556,7 +1571,7 @@
         "reader_timeout_seconds": 120,
         "lease_seconds": 300,
         "program_allowance": {
-          "allowance_micros": 40000000,
+          "allowance_micros": 50000000,
           "ledger_collection": "insects"
         },
         "price_list": {
@@ -1646,6 +1661,11 @@
           "tools": {
             "geography_lookup": 5000
           }
+        },
+        "upright": {
+          "version": "upright-turn-v1",
+          "route": "handwriting-qwen",
+          "max_regions": 6
         }
       },
       "first_pass_route": "first-pass-glm",
@@ -1829,7 +1849,7 @@
       "id": "zoology_birds_labels",
       "version": "0.1.0",
       "collection_id": "birds",
-      "state": "testing",
+      "state": "active",
       "synthetic": false,
       "schema_version": "birds-labels-v1",
       "mandatory_fields": [
@@ -1932,7 +1952,7 @@
         "reader_timeout_seconds": 120,
         "lease_seconds": 300,
         "program_allowance": {
-          "allowance_micros": 40000000,
+          "allowance_micros": 50000000,
           "ledger_collection": "insects"
         },
         "price_list": {
@@ -2022,6 +2042,11 @@
           "tools": {
             "geography_lookup": 5000
           }
+        },
+        "upright": {
+          "version": "upright-turn-v1",
+          "route": "handwriting-qwen",
+          "max_regions": 6
         }
       },
       "first_pass_route": "first-pass-glm",
@@ -2156,7 +2181,7 @@
       "id": "zoology_fishes_labels",
       "version": "0.1.0",
       "collection_id": "fishes",
-      "state": "testing",
+      "state": "active",
       "synthetic": false,
       "schema_version": "fishes-labels-v1",
       "mandatory_fields": [
@@ -2260,7 +2285,7 @@
         "reader_timeout_seconds": 120,
         "lease_seconds": 300,
         "program_allowance": {
-          "allowance_micros": 40000000,
+          "allowance_micros": 50000000,
           "ledger_collection": "insects"
         },
         "price_list": {
@@ -2350,6 +2375,11 @@
           "tools": {
             "geography_lookup": 5000
           }
+        },
+        "upright": {
+          "version": "upright-turn-v1",
+          "route": "handwriting-qwen",
+          "max_regions": 6
         }
       },
       "first_pass_route": "first-pass-glm",
@@ -2488,7 +2518,7 @@
       "id": "zoology_amphibians_reptiles_labels",
       "version": "0.1.0",
       "collection_id": "amphibians-and-reptiles",
-      "state": "testing",
+      "state": "active",
       "synthetic": false,
       "schema_version": "amphibians-and-reptiles-labels-v1",
       "mandatory_fields": [
@@ -2591,7 +2621,7 @@
         "reader_timeout_seconds": 120,
         "lease_seconds": 300,
         "program_allowance": {
-          "allowance_micros": 40000000,
+          "allowance_micros": 50000000,
           "ledger_collection": "insects"
         },
         "price_list": {
@@ -2681,6 +2711,11 @@
           "tools": {
             "geography_lookup": 5000
           }
+        },
+        "upright": {
+          "version": "upright-turn-v1",
+          "route": "handwriting-qwen",
+          "max_regions": 6
         }
       },
       "first_pass_route": "first-pass-glm",
@@ -2821,7 +2856,7 @@
       "id": "zoology_invertebrates_labels",
       "version": "0.1.0",
       "collection_id": "invertebrate-zoology",
-      "state": "testing",
+      "state": "active",
       "synthetic": false,
       "schema_version": "invertebrate-zoology-labels-v1",
       "mandatory_fields": [
@@ -2926,7 +2961,7 @@
         "reader_timeout_seconds": 120,
         "lease_seconds": 300,
         "program_allowance": {
-          "allowance_micros": 40000000,
+          "allowance_micros": 50000000,
           "ledger_collection": "insects"
         },
         "price_list": {
@@ -3016,6 +3051,11 @@
           "tools": {
             "geography_lookup": 5000
           }
+        },
+        "upright": {
+          "version": "upright-turn-v1",
+          "route": "handwriting-qwen",
+          "max_regions": 6
         }
       },
       "first_pass_route": "first-pass-glm",
@@ -3180,7 +3220,7 @@
       "id": "zoology_mammals_labels",
       "version": "0.1.0",
       "collection_id": "mammals",
-      "state": "testing",
+      "state": "active",
       "synthetic": false,
       "schema_version": "mammals-labels-v1",
       "mandatory_fields": [
@@ -3283,7 +3323,7 @@
         "reader_timeout_seconds": 120,
         "lease_seconds": 300,
         "program_allowance": {
-          "allowance_micros": 40000000,
+          "allowance_micros": 50000000,
           "ledger_collection": "insects"
         },
         "price_list": {
@@ -3373,6 +3413,11 @@
           "tools": {
             "geography_lookup": 5000
           }
+        },
+        "upright": {
+          "version": "upright-turn-v1",
+          "route": "handwriting-qwen",
+          "max_regions": 6
         }
       },
       "first_pass_route": "first-pass-glm",
@@ -3506,6 +3551,51 @@
       "collection_id": "insects",
       "profile_id": "zoology_insects_slides",
       "profile_version": "1.0.0"
+    },
+    {
+      "collection_id": "fossil-invertebrates",
+      "profile_id": "geology_fossil_invertebrates_labels",
+      "profile_version": "0.1.0"
+    },
+    {
+      "collection_id": "paleobotany",
+      "profile_id": "geology_paleobotany_labels",
+      "profile_version": "0.1.0"
+    },
+    {
+      "collection_id": "fossil-vertebrates",
+      "profile_id": "geology_fossil_vertebrates_labels",
+      "profile_version": "0.1.0"
+    },
+    {
+      "collection_id": "geology",
+      "profile_id": "geology_economic_geology_meteorites_labels",
+      "profile_version": "0.1.0"
+    },
+    {
+      "collection_id": "birds",
+      "profile_id": "zoology_birds_labels",
+      "profile_version": "0.1.0"
+    },
+    {
+      "collection_id": "fishes",
+      "profile_id": "zoology_fishes_labels",
+      "profile_version": "0.1.0"
+    },
+    {
+      "collection_id": "amphibians-and-reptiles",
+      "profile_id": "zoology_amphibians_reptiles_labels",
+      "profile_version": "0.1.0"
+    },
+    {
+      "collection_id": "invertebrate-zoology",
+      "profile_id": "zoology_invertebrates_labels",
+      "profile_version": "0.1.0"
+    },
+    {
+      "collection_id": "mammals",
+      "profile_id": "zoology_mammals_labels",
+      "profile_version": "0.1.0"
     }
   ]
 }
