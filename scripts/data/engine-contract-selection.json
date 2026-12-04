@@ -14,7 +14,8 @@
     "scripts/release/test_collection_access_engine.py::test_real_grant_exact_rows_and_idempotent_rerun",
     "scripts/release/test_collection_access_engine.py::test_real_precondition_race_rolls_back_every_other_insert",
     "scripts/release/test_collection_access_engine.py::test_real_later_insert_failure_rolls_back_earlier_inserts",
-    "scripts/release/test_collection_access_engine.py::test_real_revocation_of_a_matching_row_aborts_every_grant"
+    "scripts/release/test_collection_access_engine.py::test_real_revocation_of_a_matching_row_aborts_every_grant",
+    "scripts/release/test_collection_access_engine.py::test_real_geology_department_root_is_granted_and_must_stay_a_root[lab0]"
   ],
   "connector_groups": [
     "connector.01",
