@@ -449,13 +449,15 @@ _EDGE_MARKS = ".,;:()[]{}\"'"
 # the museum's name, a heading and a word for a number, well under this many.
 _LEAD_WORDS = 16
 # A word (an acronym with its full stops is one word) and what attaches it to what follows:
-# spaces, a full stop, a colon, a number sign.
+# spaces, a full stop, a colon, a number sign. A space is any character str.isspace takes,
+# a no-break or an ideographic space among them, as _stands_apart reads the number's own
+# sides: "USNM" before a no-break space leads up to the number as before a plain one.
 _WORD = r"(?:[^\W_]\.){2,}|[^\W_]+"
 _WORD_AT = re.compile(_WORD)
-_ATTACHING = " \t#:.\u2116\u00b0\u00ba"
-_ATTACHED = re.compile(rf"({_WORD})\.?[ \t]*[{re.escape(_ATTACHING.strip())}]*[ \t]*$")
+_ATTACHING_MARKS = "#:.\u2116\u00b0\u00ba"
+_ATTACHED = re.compile(rf"({_WORD})\.?\s*[{re.escape(_ATTACHING_MARKS)}]*\s*$")
 # The letters that may read as a series directly after a number written as digits alone.
-_SERIES_AFTER = re.compile(r"[ \t.#:-]*([A-Za-z.]+)")
+_SERIES_AFTER = re.compile(r"[\s.#:-]*([A-Za-z.]+)")
 
 
 def _stands_apart(line: str, low: int, high: int, starts: set[int], ends: set[int]) -> bool:
@@ -489,7 +491,7 @@ def _words_before(line: str, end: int) -> tuple[str, ...]:
         # only attaching marks: no match starts before the run of those that ends here, so
         # the search starts there and a long line is not read again for every word.
         low = end
-        while low and line[low - 1] in _ATTACHING:
+        while low and (line[low - 1].isspace() or line[low - 1] in _ATTACHING_MARKS):
             low -= 1
         while low and (line[low - 1] == "." or line[low - 1].isalnum()):
             low -= 1

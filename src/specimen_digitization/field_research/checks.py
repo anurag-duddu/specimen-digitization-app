@@ -1194,7 +1194,7 @@ def check_catalog_number(literal: str, *, reading_texts: Sequence[str], rule=Non
 
 
 # A reading that says the specimen has no catalogue number (step.catalogue_hold counts it).
-UNCATALOGUED = re.compile(r"\b(?:un|not[ \t]+)catalog(?:u)?ed\b", re.IGNORECASE)
+UNCATALOGUED = re.compile(r"\b(?:un|not\s+)catalog(?:u)?ed\b", re.IGNORECASE)
 # A line that says its number is a field, locality, accession, loan, invoice or band number,
 # a collector's or an original number, a count or a date. The list names the kinds a refusal
 # can report; what keeps an unlisted kind out is CatalogueNumberRule.writes, which takes a

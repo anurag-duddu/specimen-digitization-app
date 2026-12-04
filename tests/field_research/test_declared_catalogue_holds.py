@@ -921,6 +921,9 @@ def test_a_bare_numbers_places_are_its_digits_wherever_they_stand():
     assert [whole for _, _, whole in rule.written("394548", "39454899 and PE394548 and 394548/1")] == [False] * 3
 
 
+# Every character str.isspace takes that a line can hold: readers write a no-break space as
+# readily as a plain one, and a number stands apart beside any of them.
+SPACES = ("\u00a0", "\u1680", "\u2002", "\u2003", "\u2009", "\u202f", "\u205f", "\u3000", "\t")
 # A reader that repeats a heading until its answer is cut off, as a model stuck in a loop
 # writes; and one that repeats it more often than any label prints words before its number.
 # The first is as long as a candidate's literal may be (2,000 characters).
@@ -944,6 +947,9 @@ MANY = "No. " * 40 + "P10018"
     pytest.param(MANY, "catalogue_literal_not_whole", id="a-heading-40-times"),
     ("USNM P10018, No. P10018", "catalogue_literal_not_whole"),
     ("No. P10018, USNM P10018", "catalogue_literal_not_whole"), ("Type P10018; P10018", "catalogue_literal_not_whole"),
+    # What the review of f3267b42 found: a space that is not the plain one hid the word before the number.
+    *((f"USNM{space}P10018", "catalogue_literal_not_whole") for space in SPACES),
+    ("U.S.N.M.\u00a0\u00a0P10018", "catalogue_literal_not_whole"), ("Type:\u00a0P10018", "catalogue_literal_not_whole"),
 ])
 def test_a_number_another_label_writes_differently_does_not_settle(other, code):
     """Two readers write "P 10018" on one label and two write `other` on another. The answer's
@@ -957,7 +963,7 @@ def test_a_number_another_label_writes_differently_does_not_settle(other, code):
 
 
 @pytest.mark.parametrize("other", ["P10018/1", "P10018a", "Field No. P10018", "Field No. P    10018",
-    pytest.param(MANY, id="a-heading-40-times"), "USNM P10018, No. P10018"])
+    pytest.param(MANY, id="a-heading-40-times"), "USNM P10018, No. P10018", "USNM\u00a0P10018"])
 def test_the_expert_refuses_a_number_another_label_writes_differently(other):
     script = Script(call("check_catalog_number", literal="P 10018"), answer("P 10018"),
         {"outcome": "several_possibilities", "options": ["P 10018", "P10018"], "explanation": "Labels differ."})
@@ -968,7 +974,7 @@ def test_the_expert_refuses_a_number_another_label_writes_differently(other):
 @pytest.mark.parametrize(("other", "refusal"), [("P10018a", "catalogue_literal_not_whole"),
     ("P10018/1", "catalogue_literal_not_whole"), ("Field No. P10018", "catalogue_other_number"),
     ("Field No. P    10018", "catalogue_other_number"), ENDLESS,
-    ("USNM P10018, No. P10018", "catalogue_literal_not_whole")])
+    ("USNM P10018, No. P10018", "catalogue_literal_not_whole"), ("USNM\u00a0P10018", "catalogue_literal_not_whole")])
 def test_the_step_refuses_a_number_another_label_writes_differently(other, refusal, tmp_path):
     """Through the step, as test_one_number_spaced_two_ways_on_two_labels_settles: label 2's
     readers agree with each other, and the scripted answer never met the expert's check."""
@@ -1050,7 +1056,7 @@ def test_the_words_before_a_number_are_read_alike_from_a_window_and_from_the_who
     from specimen_digitization.application.collection_profiles import _words_before
 
     pieces = ["No.", "Cat. No.", "Field Museum", "F.M.N.H.", "U.S.N.M.", "xF.M.", "a.b", "A.B.", "Type", ",", ";", "(", "#", ":",
-        ".", "..", "-", chr(0x2116), chr(0xb0), chr(0xba), chr(0xba) + ".", "x", "10018", "P.", "_", "=", "  ", "\t"]
+        ".", "..", "-", chr(0x2116), chr(0xb0), chr(0xba), chr(0xba) + ".", "x", "10018", "P.", "_", "=", "  ", "\t", *SPACES]
     chooser = random.Random(8)
     for _ in range(4000):
         line = "".join(chooser.choice(pieces) + chooser.choice(["", " ", "  ", ". ", ": "]) for _ in range(chooser.randint(0, 12)))
@@ -1069,3 +1075,26 @@ def test_a_line_full_of_numbers_lists_each_longest_number_once(profile):
     for joint in (", ", " ; ", " x "):
         line = joint.join([one] * 40)
         assert [line[start:end] for start, end, _ in rule.numbers(line)] == [one] * 40
+
+
+@pytest.mark.parametrize("space", SPACES)
+def test_any_space_before_or_after_a_number_is_a_space(space):
+    """The number's own heading and the museum's name lead up to it across any space, another
+    word is seen across any space, and so are the series letters after a bare number."""
+    from specimen_digitization.field_research import checks
+
+    rule, heads = FOSSILS.catalogue_number, headings(FOSSILS)
+    for line in (f"No.{space}P10018", f"Field{space}Museum{space}P10018", f"FMNH{space}P10018"):
+        assert checks.catalogue_refusal(rule, "P 10018", ["P 10018", "P 10018", line, line], heads) is None, line
+    assert not rule.writes(f"Loc.{space}P10018", "P10018", heads)
+    bare = BIRDS.catalogue_number
+    assert bare.writes("FIELD MUSEUM 394548 NATURAL HISTORY", "394548") and bare.writes(f"394548{space}Tanzania", "394548")
+    assert not bare.writes(f"394548{space}UC", "394548") and not bare.writes(f"394548{space}U.S.N.M.", "394548")
+
+
+def test_not_catalogued_is_read_across_any_space():
+    from specimen_digitization.field_research import checks
+
+    for space in (" ", *SPACES):
+        refusal = checks.catalogue_refusal(FOSSILS.catalogue_number, "P 10018", ["P 10018", f"P 10018 not{space}catalogued"], ())
+        assert refusal is not None and refusal[0] == "catalogue_uncatalogued"
