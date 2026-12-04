@@ -245,20 +245,26 @@ def test_the_rules_a_declared_profile_receives_name_no_field_or_one_of_its_own()
     assert ontology.render_instructions("organiser") == ontology.render_instructions("organiser", keys=None)
 
 
-def test_the_nine_collections_profiles_are_published_in_testing_and_serve_no_collection():
+def test_the_nine_collections_profiles_are_published_active_and_each_serves_its_own_collection():
+    # Owner, 2026-12-03: "We already have support on UI with dropdowns etc. you can enable it for my account as I
+    # am the only one testing and using it". Owner, 2026-12-04: "They should be in storage and collections from it
+    # on Google cloud and be live under the collections in my user account".
     registry = published()
     profiles = declared()
     assert sorted(p.collection_id for p in profiles) == sorted([
         "amphibians-and-reptiles", "birds", "fishes", "fossil-invertebrates", "fossil-vertebrates", "geology",
         "invertebrate-zoology", "mammals", "paleobotany"])
-    assert [(m.collection_id, m.profile_id) for m in registry.mappings] == [("insects", "zoology_insects_slides")]
+    # One mapping per collection: Insects first and unchanged, then each new profile on its own collection.
+    assert [(m.collection_id, m.profile_id, m.profile_version) for m in registry.mappings] == [
+        ("insects", "zoology_insects_slides", "1.0.0")] + [(p.collection_id, p.id, "0.1.0") for p in profiles]
     base = insects()
     for profile in profiles:
-        assert (profile.state, profile.version) == ("testing", "0.1.0")
+        assert (profile.state, profile.version) == ("active", "0.1.0")
         # The number and the name: a record whose name did not settle waits for a person.
         assert profile.mandatory_fields == (profile.catalogue_number.field, "name") == ("catalogue_number", "name")
         selected = registry.resolve(profile.collection_id)
-        assert (selected.status, selected.profile) == ("review", None)
+        assert (selected.status, selected.reason, selected.profile) == (
+            "selected", "explicit_versioned_mapping", profile)
         # The one program allowance and ledger, and the insect profile's routes and limits.
         assert profile.processing == base.processing
         assert profile.processing.program_allowance.ledger_collection == "insects"
@@ -275,15 +281,49 @@ def test_the_nine_collections_profiles_are_published_in_testing_and_serve_no_col
     assert registry.resolve("insects").profile == base
 
 
-def test_the_preview_registry_selects_testing_profiles_for_local_measurement_only():
+def test_each_geology_collection_is_served_by_its_own_profile_not_the_department_s():
+    # Economic Geology and Meteorites has no node of its own and sits on the Geology department. A collection
+    # without a mapping uses its nearest mapped ancestor's, so each Geology collection carries its own.
     registry = published()
-    preview = cp.preview_registry(registry)
-    for profile in declared():
-        selected = preview.resolve(profile.collection_id)
-        assert selected.status == "selected" and selected.profile.id == profile.id
-        assert selected.profile.model_copy(update={"state": "testing"}) == profile
-    assert preview.resolve("insects").profile == registry.resolve("insects").profile
-    assert registry.resolve("fossil-invertebrates").status == "review"
+    assert registry.resolve("geology").profile.id == "geology_economic_geology_meteorites_labels"
+    own = {"fossil-invertebrates": "geology_fossil_invertebrates_labels",
+           "fossil-vertebrates": "geology_fossil_vertebrates_labels", "paleobotany": "geology_paleobotany_labels"}
+    for node in registry.nodes:
+        if node.parent_id == "geology":
+            assert registry.resolve(node.id).profile.id == own[node.id]
+    without = registry.model_copy(update={
+        "mappings": tuple(m for m in registry.mappings if m.collection_id != "paleobotany")})
+    assert without.resolve("paleobotany").profile.id == "geology_economic_geology_meteorites_labels"
+
+
+def test_no_other_collection_is_served_and_insects_is_untouched():
+    registry = published()
+    mapped = {m.collection_id for m in registry.mappings}
+    for node in registry.nodes:
+        if node.id not in mapped:
+            # The departments Zoology, Botany and Anthropology and every Botany collection: no profile.
+            assert (registry.resolve(node.id).status, registry.resolve(node.id).reason) == (
+                "review", "missing_mapping"), node.id
+    assert sorted(node.id for node in registry.nodes if node.id not in mapped) == [
+        "anthropology", "botany", "bryophytes", "fungi", "lichens", "pteridophytes", "seed-plants", "zoology"]
+    selected = registry.resolve("insects")
+    assert (selected.profile.id, selected.profile.version, selected.profile.state) == (
+        "zoology_insects_slides", "1.0.0", "active")
+    assert not selected.profile.declares_fields
+
+
+def test_the_preview_registry_changes_nothing_once_every_profile_is_mapped():
+    """It exists for a profile still in testing (local measurement only); none is left."""
+    registry = published()
+    assert not [p for p in registry.profiles if p.state == "testing"]
+    assert cp.preview_registry(registry) == registry
+    testing = registry.model_copy(update={
+        "profiles": tuple(p.model_copy(update={"state": "testing"}) if p.collection_id == "birds" else p
+                          for p in registry.profiles),
+        "mappings": tuple(m for m in registry.mappings if m.collection_id != "birds")})
+    assert testing.resolve("birds").status == "review"
+    selected = cp.preview_registry(testing).resolve("birds")
+    assert selected.status == "selected" and selected.profile == registry.resolve("birds").profile
 
 
 @pytest.mark.parametrize(("profile_id", "accepted", "refused"), [
