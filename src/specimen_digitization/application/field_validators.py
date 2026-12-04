@@ -211,9 +211,21 @@ def written_range(literal: str, year: str | None = None) -> bool:
     return bool(ranges(text) or (year is not None and ranges(text, year=year)))
 
 
-def catalog_number_validator(literal: str, *, source_text: str) -> ToolResult:
+def catalog_number_validator(literal: str, *, source_text: str, rule=None) -> ToolResult:
     """A Field Museum insect catalog number: 5 to 9 digits, optionally after an
-    `FMNH INS` prefix, and nothing else. The digits come back as written."""
+    `FMNH INS` prefix, and nothing else. The digits come back as written.
+
+    With `rule`, the catalogue-number rule of a profile that declares its own fields
+    (collection_profiles.CatalogueNumberRule), that rule alone decides: the literal
+    is one whole number of its form or no match, the number comes back as the rule
+    writes it, and the result's version is the rule's."""
+    if rule is not None:
+        result = partial(ToolResult, tool="catalog_number_validator", tool_version=rule.version)
+        if literal not in source_text:
+            return result(outcome=LookupStatus.POLICY, warnings=["literal_not_in_source"])
+        if (number := rule.read(literal)) is None:
+            return result(outcome=LookupStatus.NO_MATCH)
+        return result(outcome=LookupStatus.SUCCESS, parsed={"catalog_number": number})
     if literal not in source_text:
         warnings = ["literal_not_in_source"]
         return _catalog_result(outcome=LookupStatus.POLICY, warnings=warnings)

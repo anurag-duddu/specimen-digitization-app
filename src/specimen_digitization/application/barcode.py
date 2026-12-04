@@ -214,6 +214,10 @@ def record(run, specimen, blobs) -> Evidence | None:
     """Decode the specimen's canonical pixels and store an accepted decode as the run's one
     code row, replacing any earlier one (a segment step done again); the row, or None.
     Never raises: a failure anywhere stores nothing."""
+    from ..field_research.step import declared_profile_of
+
+    if declared_profile_of(run) is not None:
+        return None
     try:
         from .source_pixels import source_image
 
@@ -241,6 +245,10 @@ class StoredCode:
 def stored_code(run) -> StoredCode | None:
     """The run's one code row (record), or None: none, more than one, or one whose excerpt
     names no seven-digit number."""
+    from ..field_research.step import declared_profile_of
+
+    if declared_profile_of(run) is not None:
+        return None
     rows = [row for row in getattr(run, "evidence", None) or () if is_code_row(row)]
     if len(rows) != 1 or (match := _EXCERPT.match(rows[0].excerpt)) is None:
         return None

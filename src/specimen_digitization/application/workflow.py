@@ -1228,6 +1228,7 @@ class Workflow:
                 region = next(r for r in run.regions if r.id == step.split(":", 1)[1])
                 readings = [o for o in run.observations if o.region_id == region.id]
                 from .first_pass import give_up, is_material
+                from .reading_units import declared_profile_for_run
                 from .reading_units import problems as unit_problems
 
                 units = None
@@ -1275,7 +1276,10 @@ class Workflow:
                         )
                         or units is None
                         or units.label != region.id
-                        or unit_problems(units, {o.id: o.literal_text for o in readings})
+                        or unit_problems(
+                            units, {o.id: o.literal_text for o in readings},
+                            profile=declared_profile_for_run(run),
+                        )
                     ):
                         raise OperationalBlock("first_pass_contract_invalid")
                     run.first_pass_decisions = [
@@ -1552,7 +1556,9 @@ class Workflow:
                             retry_after_seconds=result.retry_after_seconds,
                         )
             elif step == "lookup":
-                name = run.fields["taxon"].literal
+                from ..field_research.step import declared_profile_of
+
+                name = (None if declared_profile_of(run) is not None else run.fields["taxon"].literal)
                 if name:
                     # No word of the run's place-field literals is sent, and
                     # a genus in doubt sends nothing (the coordinator's rulings

@@ -9,12 +9,17 @@ signs off the final values once the acceptance lab has measured them.
 from __future__ import annotations
 
 from fractions import Fraction
+from uuid import NAMESPACE_URL, uuid5
 
 from .collection_profiles import CoverageRule
-from .domain import now
+from .domain import Region, now
 from .image_quality import RegionBox, check_regions
 
 VERSION = "coverage-check-v1"
+# The method of a region that is the whole photo, made here and not by the label
+# finder (whole_frame_region), and the reason it leaves on the check and the run.
+WHOLE_FRAME = "whole_frame"
+WHOLE_FRAME_REASON = "label_region_whole_frame"
 
 
 def area(box):
@@ -165,6 +170,10 @@ def check_coverage(rule: CoverageRule, specimen) -> None:
         reasons.append("label_region_count_out_of_range")
     if uncovered:
         reasons.append("cross_check_detection_outside_labels")
+    # The label finder separated no label: the whole photo was read in its place. Nothing
+    # lies outside that region, but no finder confirmed what it holds, so a person looks.
+    if any(r.method == WHOLE_FRAME for r in run.regions):
+        reasons.append(WHOLE_FRAME_REASON)
     run.coverage_confirmed = not reasons
     run.coverage_check = {
         "version": VERSION,
@@ -214,8 +223,41 @@ def check_coverage(rule: CoverageRule, specimen) -> None:
     }
 
 
+def whole_frame_region(rule: CoverageRule, specimen) -> Region | None:
+    """The whole photo as the run's one region, when the rule asks for it and the label
+    finder's valid answer holds no region; None otherwise. Its id is the run's own, so a
+    repeated segment step makes the same region."""
+    run, asset = specimen.run, specimen.asset
+    if (
+        rule.no_region != "whole_frame_held"
+        or run.regions
+        or run.segmentation.get("validation") != "valid"
+    ):
+        return None
+    return Region(
+        id=str(uuid5(NAMESPACE_URL, f"{run.id}/{WHOLE_FRAME}")),
+        asset_id=asset.id,
+        x=0,
+        y=0,
+        width=asset.width,
+        height=asset.height,
+        order=0,
+        method=WHOLE_FRAME,
+        version=VERSION,
+    )
+
+
+def whole_frame_read(run) -> bool:
+    """Whether the run's check recorded that the whole photo was read as one region."""
+    return WHOLE_FRAME_REASON in (run.coverage_check or {}).get("reason_codes", ())
+
+
 def check_run(specimen) -> None:
     """The segment step's check, when the run's profile pins a coverage rule."""
     settings = specimen.run.profile_rules.get("segmentation_settings") or {}
     if settings.get("coverage"):
-        check_coverage(CoverageRule.model_validate(settings["coverage"]), specimen)
+        rule = CoverageRule.model_validate(settings["coverage"])
+        whole = whole_frame_region(rule, specimen)
+        if whole is not None:
+            specimen.run.regions = [whole]
+        check_coverage(rule, specimen)

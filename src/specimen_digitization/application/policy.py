@@ -32,12 +32,20 @@ def checked_fields(run) -> tuple[str, ...]:
     field's doubt holds the record is field_research.step.split_reasons' decision, not this
     list's. Until the profile made only the catalogue number mandatory (2026-11-18, plan WP K1)
     this list was the mandatory set, in the same order."""
+    from ..field_research.step import declared_profile_of, field_keys
+
+    profile = declared_profile_of(run)
+    if profile is not None:
+        return field_keys(profile)
     groups = getattr(run, "field_groups", None) or {}
     keys = tuple(key for key, group in groups.items() if group == "mandatory" or key != EMU_IRN)
     return keys or tuple(run.profile.mandatory_fields)
 
 
 def evaluate(run: Run) -> list[str]:
+    from ..field_research.step import declared_profile_of
+
+    profile = declared_profile_of(run)
     failures = []
     for label in run.label_language_handling.get("labels", []):
         if label.get("review_required") and not run.human_approved:
@@ -113,6 +121,8 @@ def evaluate(run: Run) -> list[str]:
             ):
                 failures.append(f"unsupported_{layer}:{key}")
     for unit in ("m", "ft"):
+        if profile is not None and not any(f"elevation_{end}_{unit}" in run.fields for end in ("from", "to")):
+            continue
         try:
             lower = Decimal(run.fields[f"elevation_from_{unit}"].literal or "")
             upper = Decimal(run.fields[f"elevation_to_{unit}"].literal or "")
@@ -132,27 +142,50 @@ def evaluate(run: Run) -> list[str]:
                 failures.append(f"elevation_units_conflict:{end}")
         except (InvalidOperation, KeyError):
             pass
-    try:
-        start = date.fromisoformat(run.fields["date_visited_from"].literal or "")
-        end = date.fromisoformat(run.fields["date_visited_to"].literal or "")
-        identified = date.fromisoformat(run.fields["date_identified"].literal or "")
-        if start > end or identified < start or identified > date.today():
+    if profile is not None:
+        dates = {}
+        try:
+            for key in ("date_visited_from", "date_visited_to"):
+                field = run.fields.get(key)
+                if field is not None and field.literal:
+                    dates[key] = date.fromisoformat(field.literal)
+        except ValueError:
+            failures.append("date_precision_requires_review")
+        if ("date_visited_from" in dates and "date_visited_to" in dates
+                and dates["date_visited_from"] > dates["date_visited_to"]):
             failures.append("date_order")
-    except (ValueError, KeyError):
-        failures.append("date_precision_requires_review")
+    else:
+        try:
+            start = date.fromisoformat(run.fields["date_visited_from"].literal or "")
+            end = date.fromisoformat(run.fields["date_visited_to"].literal or "")
+            identified = date.fromisoformat(run.fields["date_identified"].literal or "")
+            if start > end or identified < start or identified > date.today():
+                failures.append("date_order")
+        except (ValueError, KeyError):
+            failures.append("date_precision_requires_review")
     # A catalog number as the slides print it, by the catalog_number_validator tool's
     # grammar (HARNESS.md section 8): an optional FMNH INS prefix, then 5 to 9 digits.
-    if not CATALOG.fullmatch(
-        (
-            run.fields["fmnh_ins_number"].literal
-            if "fmnh_ins_number" in run.fields
-            else ""
-        )
-        or ""
-    ):
-        failures.append("identifier_format")
+    if profile is not None:
+        from ..field_research.contracts import catalogue_field
+
+        identifier = run.fields.get(catalogue_field(profile))
+        expected = profile.catalogue_number.read(identifier.literal or "") if identifier is not None else None
+        if (expected is None or (identifier.normalized or identifier.parsed or identifier.literal) != expected):
+            failures.append(f"identifier_format:{catalogue_field(profile)}")
+    else:
+        if not CATALOG.fullmatch(
+            (
+                run.fields["fmnh_ins_number"].literal
+                if "fmnh_ins_number" in run.fields
+                else ""
+            )
+            or ""
+        ):
+            failures.append("identifier_format")
     if not run.human_approved:
         failures.append("human_approval_required")
+    if profile is not None:
+        return list(dict.fromkeys(failures))
     if not run.lookups:
         failures.append("taxonomy_lookup_missing")
     elif run.lookups[-1].status.value != "success":

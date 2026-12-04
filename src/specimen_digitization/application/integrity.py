@@ -123,9 +123,12 @@ def verify_evidence(specimen: Specimen, blobs: BlobStore) -> None:
                 if observation.input_crop_ref is not None:
                     read(observation.input_crop_ref, observation.input_sha256)
             from .first_pass import g19_pick
-            from .reading_units import UNITS, problems as unit_problems
+            from .reading_units import UNITS, declared_profile_for_run, problems as unit_problems
 
             decisions = {d.region_id: d for d in run.first_pass_decisions}
+            # A profile that declares its fields (collection_profiles.FieldSpec): a unit's advice
+            # names only those fields, as the first pass checked it.
+            declared = declared_profile_for_run(run)
             # A run's recorded path: a run the old first pass processed (removed in WP 1.8,
             # docs/execution/units/PLAN.md) keeps that path's checks below until it is moved
             # to the units path (workflow.move_to_units).
@@ -162,7 +165,7 @@ def verify_evidence(specimen: Specimen, blobs: BlobStore) -> None:
                         if o.region_id == entry.label
                     }
                 )
-                require(not unit_problems(entry, texts))
+                require(not unit_problems(entry, texts, profile=declared))
             if units_path and "adjudicate" in run.completed_steps:
                 # Once adjudicate has run: an entry for each region whose observations hold text.
                 require(all(
