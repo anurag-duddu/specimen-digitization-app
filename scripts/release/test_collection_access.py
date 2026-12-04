@@ -79,16 +79,25 @@ def test_allowlist_names_existing_non_insects_nodes_and_only_the_geology_departm
     assert [key for key in A.ACCESS_KEYS if nodes[key]['parent'] is None] == ['geology']
 
 
-def test_real_published_registry_is_not_ready_and_release_performs_no_io(monkeypatch, capsys):
-    assert A.ready_keys(published_registry({}, environ={})) == ()
-    monkeypatch.setattr(D, 'deployed_profiles', lambda: pytest.fail('No network read before readiness'))
+def test_real_published_registry_is_ready_and_release_waits_for_the_api_without_private_io(monkeypatch, capsys):
+    """The nine profiles are published active and mapped; until the API serves them the step reads and writes
+    nothing private."""
+    real = published_registry({}, environ={})
+    assert A.ready_keys(real) == A.ACCESS_KEYS
+    # The API still serves the registry of the commit before the profiles were mapped: Insects only.
+    before = real.model_dump(mode='json')
+    before['mappings'] = [m for m in before['mappings'] if m['collection_id'] == 'insects']
+    assert A.served_keys(A.ACCESS_KEYS, real, before) == ()
+    monkeypatch.setattr(D, 'deployed_profiles', lambda: before)
     class NoIO:
         def call(self, *_args, **_kwargs):
-            pytest.fail('No private reads or writes before readiness')
+            pytest.fail('No private reads or writes before the API serves the profiles')
     D.grant_collection_access(NoIO(), OWNER, ENCODED)
     output = capsys.readouterr().out
-    assert output.count('\n') == 1 and 'skipped' in output
+    assert output.count('\n') == 1 and 'waits until the API serves' in output
     assert all(key in output for key in A.ACCESS_KEYS)
+    # Served by the API as published here: every key is granted.
+    assert A.served_keys(A.ACCESS_KEYS, real, real.model_dump(mode='json')) == A.ACCESS_KEYS
 
 
 def test_synthetic_registry_ready_subset_and_institutional_policy_alternative():
