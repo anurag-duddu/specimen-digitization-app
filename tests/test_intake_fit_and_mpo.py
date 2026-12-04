@@ -512,21 +512,200 @@ def test_fitted_tiff_orientation_is_applied_once(tmp_path, orientation, compress
     check_exact_grid(result, blobs, orientation)
 
 
-def test_legacy_completion_keeps_its_40_mp_ceiling_without_declared_dimensions(tmp_path):
-    from fastapi.testclient import TestClient
-    from test_codec_runtime import codec_app, upload_codec
+def flat_jpeg(size):
+    out = io.BytesIO()
+    Image.new("RGB", size, "white").save(out, "JPEG", quality=50)
+    return out.getvalue()
 
-    def flat(size):
-        out = io.BytesIO()
-        Image.new("RGB", size, "white").save(out, "JPEG", quality=50)
-        return out.getvalue()
+
+# The museum camera's frame, 44.8 megapixels (27 of the 223 collection photos), and the
+# first sizes past the fit's 50 megapixel source limit.
+MUSEUM_FRAME = (8192, 5464)
+
+
+def test_upload_admits_a_photo_up_to_the_fits_source_limit_without_declared_dimensions(tmp_path):
+    """Upload held photos to 40 megapixels while the fit behind it (PR #483) takes 50: the museum's
+    44.8 megapixel photos were refused. Completion now checks the fit's own source limit."""
+    from fastapi.testclient import TestClient
+    from specimen_digitization.application.api import SYNTHETIC_ORG
+    from specimen_digitization.application.domain import Scope
+    from test_codec_runtime import SYNTHETIC_COLLECTION, codec_app, upload_codec
 
     with TestClient(codec_app(tmp_path)) as http:
-        over = upload_codec(http, flat((7500, 6000)), "image/jpeg")
+        over = upload_codec(http, flat_jpeg((8000, 6300)), "image/jpeg")
         assert over.status_code != 200, over.text
         assert "resolution limit" in over.text
-        fitted = upload_codec(http, flat((5000, 4000)), "image/jpeg")
+        fitted = upload_codec(http, flat_jpeg((5000, 4000)), "image/jpeg")
         assert fitted.status_code == 200, fitted.text
+        museum = upload_codec(http, flat_jpeg(MUSEUM_FRAME), "image/jpeg")
+        assert museum.status_code == 200, museum.text
+        specimen = http.app.state.workflow.repository.get(
+            Scope(organization_id=SYNTHETIC_ORG, collection_id=SYNTHETIC_COLLECTION),
+            museum.json()["specimen_id"],
+        )
+        # Stored whole; what the pipeline decodes is the fitted copy, within 16 megapixels.
+        asset = specimen.asset
+        assert (asset.processing_derivative["source_width"],
+                asset.processing_derivative["source_height"]) == MUSEUM_FRAME
+        assert asset.width * asset.height <= 16_000_000
+        assert asset.pixel_basis == "scaled_original_pixel_edges"
+
+
+def test_a_museum_frame_staged_and_submitted_through_bulk_intake_reaches_the_pipeline_fitted(
+    tmp_path, large_files, monkeypatch
+):
+    """The path the 223 collection photos take in the app: a 44.8 megapixel photo is staged
+    over HTTP, saved and submitted, and the pipeline is handed its fitted copy. This already
+    held before the upload route's limit moved (bulk staging has checked the fit's source
+    limit since PR #483); it is pinned here so the two routes stay in step."""
+    from fastapi.testclient import TestClient
+
+    from specimen_digitization.application import image_codecs
+    from specimen_digitization.application.api import SYNTHETIC_COLLECTION, local_app
+    from specimen_digitization.application.domain import Scope
+    from test_application import HEADERS, PREFIX, TOKEN
+    from test_bulk_intake import ROOT, draft, stage, submit
+
+    if sys.platform == "darwin":  # No address-space limit to set there (as the test above).
+        original_decode = image_codecs.decode_image
+        monkeypatch.setattr(image_codecs, "decode_image", lambda data, hint, active, **kwargs: original_decode(
+            data, hint, active.model_copy(update={"require_memory_limit": False}), **kwargs))
+    data = large_files[0]
+    app = local_app(tmp_path, TOKEN)
+    with TestClient(app) as client:
+        batch = draft(client)
+        added = client.post(ROOT + f"/drafts/{batch['id']}/items", headers=HEADERS, json={
+            "client_id": "museum", "filename": "museum.jpg", "media_type": "image/jpeg",
+            "size_bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+            "photo_sensitive": False, "source": {"provider": "files"},
+        })
+        assert added.status_code == 200, added.text
+        item = added.json()
+        assert stage(client, item, data)["state"] == "ready"
+        accepted = submit(client, batch, [item])
+        assert accepted.status_code == 202, accepted.text
+        state = client.get(ROOT + f"/submissions/{accepted.json()['id']}", headers=HEADERS).json()
+        assert state["counts"] == {"sent": 1}
+        scope = Scope(organization_id=PREFIX.split("/")[-1], collection_id=SYNTHETIC_COLLECTION)
+        repository = app.state.workflow.repository
+        [row] = repository.list(scope)
+        specimen = repository.get(scope, row.id)
+    asset = specimen.asset
+    # Stored whole; what the pipeline decodes is the fitted copy, within 16 megapixels.
+    assert asset.sha256 == hashlib.sha256(data).hexdigest() and asset.size_bytes == len(data)
+    assert (asset.processing_derivative["source_width"],
+            asset.processing_derivative["source_height"]) == MUSEUM_FRAME
+    assert asset.width * asset.height <= 16_000_000
+    assert asset.pixel_basis == "scaled_original_pixel_edges"
+    # Handed to the pipeline: its run has begun on the fitted photo.
+    assert "quality_check" in specimen.run.completed_steps, specimen.run.completed_steps
+
+
+@pytest.mark.parametrize(
+    ("size", "admitted"),
+    [(MUSEUM_FRAME, True), ((10_000, 5_000), True), ((10_000, 5_001), False), ((8000, 6300), False)],
+)
+def test_registration_admits_declared_dimensions_up_to_the_fits_source_limit(tmp_path, size, admitted):
+    """Registration refuses on the declared dimensions, before any byte is sent: the same limit
+    completion checks on the decoded header."""
+    from uuid import uuid4
+
+    from fastapi.testclient import TestClient
+    from test_codec_runtime import HEADERS, PREFIX, SYNTHETIC_COLLECTION, codec_app
+
+    with TestClient(codec_app(tmp_path), raise_server_exceptions=False) as http:
+        batch = http.post(PREFIX + "/batches", headers={**HEADERS, "Idempotency-Key": str(uuid4())},
+            json={"collection_id": SYNTHETIC_COLLECTION, "display_name": "Synthetic size"}).json()
+        response = http.post(PREFIX + "/batches/" + batch["batch_id"] + "/items",
+            headers={**HEADERS, "Idempotency-Key": str(uuid4())},
+            json={"client_item_id": str(uuid4()), "filename": "photo.jpg", "media_type": "image/jpeg",
+                "size_bytes": 1000, "sha256": "0" * 64, "width": size[0], "height": size[1]})
+    if admitted:
+        assert response.status_code == 200, response.text
+    else:
+        assert response.status_code != 200
+        assert "Image exceeds 50 megapixel decoding limit" in response.text
+
+
+def test_one_canonical_decode_runs_at_a_time_in_a_process(tmp_path, monkeypatch):
+    """The API serves eight requests at a time in 1 GiB and a 50 megapixel decode peaks near
+    0.6 GB: uploads completing together decode one after another."""
+    import threading
+
+    from specimen_digitization.application import image_codecs, intake_image
+
+    real = image_codecs.decode_image
+    running, most = [], []
+
+    def counted(*args, **kwargs):
+        running.append(1)
+        most.append(len(running))
+        time.sleep(0.3)
+        try:
+            return real(*args, **kwargs)
+        finally:
+            running.pop()
+
+    monkeypatch.setattr(image_codecs, "decode_image", counted)
+    blobs = LocalBlobs(tmp_path)
+    data = encoded(marked(), "PNG")
+    widths = []
+
+    def decode():
+        widths.append(verify(data, blobs, policy(fit_max_pixels=30_000), media="image/png",
+            size=(400, 300))["width"])
+
+    threads = [threading.Thread(target=decode) for _ in range(4)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(120)
+    assert widths == [200] * 4, widths
+    assert most == [1] * 4, most
+    assert not intake_image._ONE_DECODE.locked()
+
+
+def test_a_failed_canonical_decode_frees_the_next(tmp_path, monkeypatch):
+    from specimen_digitization.application import image_codecs, intake_image
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("decoder crashed")
+
+    monkeypatch.setattr(image_codecs, "decode_image", broken)
+    with pytest.raises(RuntimeError):
+        verify(encoded(marked(), "PNG"), LocalBlobs(tmp_path), policy(fit_max_pixels=30_000),
+            media="image/png", size=(400, 300))
+    assert not intake_image._ONE_DECODE.locked()
+
+
+def test_the_upload_ceiling_follows_the_deployments_codec_policy(tmp_path):
+    """One number: a deployment whose policy lowers the fit's source limit lowers both checks."""
+    from uuid import uuid4
+
+    from fastapi.testclient import TestClient
+    from specimen_digitization.application.api import SYNTHETIC_TEXT, create_app
+    from specimen_digitization.application.image_quality import ImageLimits
+    from specimen_digitization.application.storage import SQLiteRepository
+    from specimen_digitization.application.workflow import SyntheticAdapters
+    from test_codec_runtime import HEADERS, PREFIX, SYNTHETIC_COLLECTION, TOKEN, upload_codec
+
+    blobs = LocalBlobs(tmp_path / "blobs")
+    app = create_app(mode="synthetic", repository=SQLiteRepository(tmp_path / "state.db"), blobs=blobs,
+        adapters=SyntheticAdapters(blobs, SYNTHETIC_TEXT), token=TOKEN,
+        codec_policy=CodecPolicy(require_memory_limit=False,
+            fit_source_limits=ImageLimits(max_pixels=20_000_000)))
+    with TestClient(app, raise_server_exceptions=False) as http:
+        over = upload_codec(http, flat_jpeg((6000, 4000)), "image/jpeg")
+        assert over.status_code != 200 and "resolution limit" in over.text
+        batch = http.post(PREFIX + "/batches", headers={**HEADERS, "Idempotency-Key": str(uuid4())},
+            json={"collection_id": SYNTHETIC_COLLECTION, "display_name": "Synthetic size"}).json()
+        declared = http.post(PREFIX + "/batches/" + batch["batch_id"] + "/items",
+            headers={**HEADERS, "Idempotency-Key": str(uuid4())},
+            json={"client_item_id": str(uuid4()), "filename": "photo.jpg", "media_type": "image/jpeg",
+                "size_bytes": 1000, "sha256": "0" * 64, "width": 6000, "height": 4000})
+        assert declared.status_code != 200
+        assert "Image exceeds 20 megapixel decoding limit" in declared.text
+        assert upload_codec(http, flat_jpeg((5000, 3900)), "image/jpeg").status_code == 200
 
 
 def test_source_import_fits_an_object_over_the_sam_limit(tmp_path, monkeypatch):

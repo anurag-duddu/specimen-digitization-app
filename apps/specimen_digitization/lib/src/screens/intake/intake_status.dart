@@ -265,7 +265,7 @@ String intakeRefusalReason(ManifestEntry entry) {
     IntakeRefusal.empty => 'Empty file. Choose another.',
     IntakeRefusal.tooLarge => 'Over 25 MB. Choose a smaller photo.',
     IntakeRefusal.format => 'Use JPEG, PNG, HEIC, TIFF or DNG.',
-    IntakeRefusal.resolution => 'Over 40 megapixels. Choose a smaller photo.',
+    IntakeRefusal.resolution => 'Over 50 megapixels. Choose a smaller photo.',
     IntakeRefusal.unreadable => 'Could not read this photo. Choose it again.',
   };
 }

@@ -1111,8 +1111,16 @@ def create_app(
         key(idempotency_key)
         if (body.width is None) != (body.height is None):
             raise ValueError("Declare both pixel dimensions or omit both")
-        if body.width is not None and body.width * body.height > 40000000:
-            raise ValueError("Image exceeds 40 megapixel decoding limit")
+        # The largest photo an upload admits is the largest the fit decodes: a photo over
+        # 16 MP is never decoded in this process, only once in the bounded decode child,
+        # which shrinks it (CodecPolicy.fit_source_limits, 50 MP; intake_image.verify_photo).
+        pixel_limit = collection_codec_policy(
+            p.scope.collection_id
+        ).fit_source_limits.max_pixels
+        if body.width is not None and body.width * body.height > pixel_limit:
+            raise ValueError(
+                f"Image exceeds {pixel_limit // 1_000_000} megapixel decoding limit"
+            )
         prior = repository.upload_by_idempotency(p.scope, batch_id, idempotency_key)
         if prior is not None:
             if prior["request_digest"] != digest(body.model_dump()):
@@ -1456,12 +1464,11 @@ def create_app(
         if hashlib.sha256(content).hexdigest() != doc["sha256"]:
             raise ValueError("Original checksum mismatch")
         from .intake_image import verify_photo
-        # Legacy registration admits at most 40 MP (ItemInput above); hold completion to the
-        # same ceiling even when the client declared no dimensions.
-        from .image_quality import ImageLimits
-        legacy_policy = collection_codec_policy(p.scope.collection_id).model_copy(
-            update={"fit_source_limits": ImageLimits()})
-        verified = verify_photo(content, doc, blobs, legacy_policy)
+        # The same ceiling as registration (the fit's source limit), checked here on the
+        # decoded header, so it holds when the client declared no dimensions.
+        verified = verify_photo(
+            content, doc, blobs, collection_codec_policy(p.scope.collection_id)
+        )
         dimensions = (verified["width"], verified["height"])
         doc.update(width=dimensions[0], height=dimensions[1])
         actual_type = verified["media_type"]

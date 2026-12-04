@@ -1,13 +1,27 @@
 """Shared validation for legacy upload completion and private draft staging."""
 import io
 import hashlib
+import threading
 from PIL import Image
 from .image_codecs import CodecPolicy
 from .image_quality import ImageLimits, orientation_view
 from .workflow import OperationalBlock
 
 
+# One canonical decode at a time in a process. The decode child of a photo at the fit's
+# 50 megapixel source limit peaks near 0.5 GB for a JPEG and 0.6 GB for an RGBA PNG
+# (measured, docs/DEPLOYMENT.md), and the API serves eight requests at a time in 1 GiB:
+# two such decodes side by side would exhaust it. The wait is bounded, since each decode
+# has the policy's wall-clock limit (CodecPolicy.wall_seconds, 15 s).
+_ONE_DECODE = threading.Lock()
+
+
 def _canonical_decode(content, family, policy, blobs):
+    with _ONE_DECODE:
+        return _canonical_decode_now(content, family, policy, blobs)
+
+
+def _canonical_decode_now(content, family, policy, blobs):
     from .image_codecs import decode_image
 
     result, derivative = decode_image(content, family, policy, fit=True)

@@ -50,8 +50,10 @@ String intakeSha256Digest(Uint8List bytes) => sha256.convert(bytes).toString();
 /// The largest file this client will read, in bytes.
 const int intakeMaximumBytes = 25000000;
 
-/// The largest image this client will try to decode locally.
-const int intakeMaximumPixels = 40000000;
+/// The largest image this client will try to decode locally. The same number
+/// the server admits at upload (its fit's source limit, `CodecPolicy` in
+/// `image_codecs.py`): a photo the server takes is never refused here.
+const int intakeMaximumPixels = 50000000;
 
 /// The largest single dimension this client will try to decode locally.
 const int intakeMaximumSide = 20000;
@@ -750,7 +752,7 @@ class _IntakeScreenState extends State<IntakeScreen> {
           _skip(
             key: 'resolution:$digest',
             name: file.name,
-            why: 'Over 40 megapixels. Choose a smaller photo.',
+            why: 'Over 50 megapixels. Choose a smaller photo.',
           );
           continue;
         }

@@ -110,23 +110,27 @@ Uint8List _orientationSixJpeg() {
   ]);
 }
 
-Uint8List _oversizedJpegHeader() => Uint8List.fromList(<int>[
-  0xff,
-  0xd8,
-  0xff,
-  0xc0,
-  0x00,
-  0x0b,
-  0x08,
-  0xff,
-  0xff,
-  0xff,
-  0xff,
-  0x01,
-  0x01,
-  0x11,
-  0x00,
-]);
+Uint8List _oversizedJpegHeader() => _jpegHeader(width: 0xffff, height: 0xffff);
+
+/// The start of a JPEG whose frame header claims [width] by [height].
+Uint8List _jpegHeader({required int width, required int height}) =>
+    Uint8List.fromList(<int>[
+      0xff,
+      0xd8,
+      0xff,
+      0xc0,
+      0x00,
+      0x0b,
+      0x08,
+      height >> 8,
+      height & 0xff,
+      width >> 8,
+      width & 0xff,
+      0x01,
+      0x01,
+      0x11,
+      0x00,
+    ]);
 
 XFile _photo(Uint8List bytes) => XFile.fromData(
   bytes,
@@ -277,10 +281,39 @@ void main() {
 
     expect(repository.created, isEmpty);
     expect(
-      find.text('Over 40 megapixels. Choose a smaller photo.'),
+      find.text('Over 50 megapixels. Choose a smaller photo.'),
       findsOneWidget,
       reason: 'encoded raster claims must not bypass the existing local cap',
     );
     expect(uploadButton, findsNothing);
+  });
+
+  testWidgets('the resolution limit is the 50 megapixels the server admits', (
+    WidgetTester tester,
+  ) async {
+    // 8192 by 5464 is the museum camera's frame, 44.8 megapixels: under the
+    // limit. 8000 by 6300 is 50.4 megapixels: over it.
+    Future<void> choose(int width, int height) async {
+      await _pumpIntake(
+        tester,
+        source: _IntakeSource.files,
+        repository: _RecordingIntakeRepository(),
+        bytes: _jpegHeader(width: width, height: height),
+      );
+      await chooseFiles(tester);
+    }
+
+    await choose(8192, 5464);
+    expect(
+      find.textContaining('megapixels'),
+      findsNothing,
+      reason: 'a 44.8 megapixel photo is not refused for its resolution',
+    );
+
+    await choose(8000, 6300);
+    expect(
+      find.text('Over 50 megapixels. Choose a smaller photo.'),
+      findsOneWidget,
+    );
   });
 }
