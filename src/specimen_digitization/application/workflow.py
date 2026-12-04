@@ -773,9 +773,13 @@ class Workflow:
         ordinary_first_pass = step.startswith("first_pass:") and first_pass_failure_is_recoverable(
             run, step
         )
+        # Where the run's first-pass pin pointed before this step touches it: an
+        # attempt whose worker stopped was sent there (_settle_lost_reading).
+        pinned_at = None
         if ordinary_first_pass:
-            from .first_pass import repin_first_pass_route
+            from .first_pass import repin_first_pass_route, stored_pin_provider
 
+            pinned_at = stored_pin_provider(run)
             # A pin whose provider the registry moved, same model and price: the
             # move is saved with the step's next save (HARNESS.md 3, Failures).
             repin_first_pass_route(run, self.clock())
@@ -809,7 +813,9 @@ class Workflow:
             ) and run.attempts.get(step, 0) >= 1:
                 # A reading or an ordinary first pass is the exception: asking
                 # again is safe (G6; reliability.first_pass_failure_is_recoverable).
-                return self._settle_lost_reading(principal, specimen, revision, step)
+                return self._settle_lost_reading(
+                    principal, specimen, revision, step, pinned_at
+                )
             run.stage = "processing_blocked"
             return self.repository.save(
                 principal,
@@ -1896,7 +1902,7 @@ class Workflow:
                 circuit.record_failure(permit, failure, circuit_retry_after)
         return saved
 
-    def _settle_lost_reading(self, principal, specimen, revision, step):
+    def _settle_lost_reading(self, principal, specimen, revision, step, pinned_at=None):
         """End a reading whose worker stopped before saving it, as a failed reading.
 
         The reading's intent was saved (``external_outcome_unknown`` and a lease)
@@ -1929,15 +1935,16 @@ class Workflow:
         )
         # The provider the lost first pass was sent to, for its cost row, its
         # audit event and the log (a run that pinned a second provider only).
-        # An attempt nobody recorded was sent where the pin still points: its
-        # worker stopped before saving any move of the pin. It is a failed
+        # An attempt nobody recorded was sent where the run's pin pointed when
+        # this step began (`pinned_at`, read before a stale pin is repaired):
+        # its worker stopped before saving any move of the pin. It is a failed
         # attempt, so a pin at the second provider moves back
         # (first_pass.turn_provider), for the retry and for the run's later
         # labels. An attempt a step already recorded names its provider on its
         # row, and that step made any move there was to make.
         sent_to = None
         if first_pass:
-            from .first_pass import sent_to_provider, turn_provider
+            from .first_pass import turn_provider
 
             if recorded:
                 sent_to = next(
@@ -1949,7 +1956,7 @@ class Workflow:
                     None,
                 )
             else:
-                sent_to = sent_to_provider(run)
+                sent_to = pinned_at
                 turn_provider(run, self.clock(), rate_limited=False)
         served = {"provider": sent_to} if sent_to else {}
         run.lease_until = None

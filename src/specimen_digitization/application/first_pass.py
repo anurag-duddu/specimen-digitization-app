@@ -1045,6 +1045,22 @@ def sent_to_provider(run) -> str | None:
     return None if serving is None else serving.provider
 
 
+def stored_pin_provider(run) -> str | None:
+    """The provider the run's first-pass pin names as stored, for a run that
+    pinned a fallback; None for any other run.
+
+    Where an attempt already sent went, whatever the registry says today: read
+    before a stale pin is moved (repin_first_pass_route), for an attempt whose
+    worker stopped before saving it (Workflow._settle_lost_reading).
+    """
+    if not run.dependencies.get(FALLBACK_PIN):
+        return None
+    pins = run.dependencies.get("routes")
+    pinned = pins.get(run.profile.first_pass_route) if isinstance(pins, dict) else None
+    provider = pinned.get("provider") if isinstance(pinned, dict) else None
+    return provider if isinstance(provider, str) and provider else None
+
+
 def turn_provider(run, at, *, rate_limited: bool) -> str | None:
     """After a failed attempt of an ordinary first pass, move the run's pin
     between the route's provider and its pinned fallback; "fallback" or

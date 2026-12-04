@@ -733,6 +733,46 @@ def test_an_answer_the_ledger_settled_before_the_worker_stopped_names_the_second
     assert run.first_pass_decisions[0].call.provider == "baseten"
 
 
+def test_a_lost_attempt_names_the_second_provider_after_the_route_drops_it(tmp_path, monkeypatch):
+    from dataclasses import replace
+
+    workflow, principal, ident = fallback_lab(tmp_path, monkeypatch, "baseten=429,ok;together=ok")
+    stop_during_call(workflow, 2)
+
+    workflow.drain(principal, ident)
+    later(workflow)
+    intent = lost(workflow, principal, ident)
+    assert intent.dependencies["routes"][ROUTE] == FALLBACK
+    # A release between the worker stopping and the recovery: the route names
+    # no second provider any more, so the run's pin at Together is a stale pin
+    # the step repairs (the same model at the registered provider) before it
+    # settles the lost attempt.
+    from types import MappingProxyType
+
+    from specimen_digitization import model_gateway
+
+    dropped = replace(HUGGINGFACE_ROUTES[ROUTE], fallback_provider=None)
+    monkeypatch.setattr(
+        model_gateway,
+        "HUGGINGFACE_ROUTES",
+        MappingProxyType({**HUGGINGFACE_ROUTES, ROUTE: dropped}),
+    )
+    later(workflow)
+
+    specimen = workflow.drain(principal, ident)
+    run, step = specimen.run, comparison_step(specimen.run)
+
+    assert (run.stage, run.blocker) == ("retry_scheduled", "first_pass_result_lost")
+    assert run.dependencies["routes"][ROUTE] == PRIMARY
+    # The lost attempt went to Together, whatever the pin says by now.
+    assert rows(run, step)[-1] == (2, "failed", "reserved", "together", "first_pass_result_lost")
+    assert audited(specimen, step)[-1] == "together"
+    assert moves(run) == [
+        ("baseten", "together", RULE),
+        ("together", "baseten", "first-pass-same-model-provider-repin-v1"),
+    ]
+
+
 def test_an_attempt_lost_at_the_route_s_own_provider_stays_there(tmp_path, monkeypatch):
     workflow, principal, ident = fallback_lab(tmp_path, monkeypatch, "baseten=ok;together=ok")
     stop_during_call(workflow, 1)
