@@ -632,6 +632,7 @@ def test_the_whole_frame_fallback_region_gets_its_turn_too(tmp_path):
     ("no_token_room", "run_limit"),
     ("no_call_room", "run_limit"),
     ("no_step_room", "run_limit"),
+    ("no_time_room", "run_limit"),
     ("no_record_room", "record_too_large"),
 ])
 def test_a_step_that_cannot_ask_ends_not_decided_and_reserves_nothing(tmp_path, monkeypatch, change, reason):
@@ -667,6 +668,12 @@ def test_a_step_that_cannot_ask_ends_not_decided_and_reserves_nothing(tmp_path, 
         ahead = upright_step._ahead(run)[3]
         assert ahead == len(run.profile.routes) + 1 + 10
         run.profile.execution = policy.model_copy(update={"max_steps": run.usage.steps + ahead})
+    elif change == "no_time_room":
+        # Time for every mandatory step ahead at its own timeout, and not for one call beside it.
+        ahead = upright_step._seconds_ahead(run)
+        assert ahead == len(run.profile.routes) * policy.reader_timeout_seconds + 4 * policy.external_timeout_seconds
+        run.profile.execution = policy.model_copy(update={"max_active_seconds":
+            run.usage.active_seconds + run.usage.reserved_active_seconds + ahead + upright_step.MIN_CALL_SECONDS - 1})
     elif change == "no_record_room":
         from specimen_digitization.application import second_opinion_step
 
@@ -751,6 +758,52 @@ def test_with_room_for_every_step_ahead_the_label_is_asked(tmp_path):
     assert decided.upright["status"] == "decided" and decided.regions[0].rotation_quarter_turns == 1
     # What is left of the step limit is what the steps ahead take, each once.
     assert decided.profile.execution.max_steps - decided.usage.steps == upright_step._ahead(decided)[3]
+
+
+def test_the_step_takes_only_the_time_the_mandatory_steps_ahead_cannot_need(tmp_path):
+    """Active time is counted for good. With 40 seconds beyond what the readings, the first
+    pass and the closing steps may take at their own timeouts, the step reserves 40, gives
+    each call no more, and leaves the steps ahead all their time."""
+    canvas, box = photo(1)
+    step, adapters, workflow, _ = start(tmp_path, lambda blobs: Asked(blobs, [box], [reply(2)]), canvas)
+    segmented = step()
+    run = segmented.run
+    policy = run.profile.execution
+    ahead = upright_step._seconds_ahead(run)
+    assert upright_step._seconds_left(run) == policy.external_timeout_seconds
+    run.profile.execution = policy.model_copy(update={
+        "max_active_seconds": run.usage.active_seconds + run.usage.reserved_active_seconds + ahead + 40})
+    assert upright_step._seconds_left(run) == 40
+    segmented = workflow.repository.save(rig_module.worker_principal(), segmented, segmented.version, "test-time", "time")
+    seen = {}
+    first_call = adapters.upright_turn
+
+    def watched(specimen, region, route, seconds, order=None):
+        seen.setdefault("reserved", specimen.run.usage.reserved_active_seconds)
+        seen.setdefault("intent", specimen.run.upright["reserved_seconds"])
+        return first_call(specimen, region, route, seconds, order)
+
+    adapters.upright_turn = watched
+    decided = step().run
+    assert seen == {"reserved": segmented.run.usage.reserved_active_seconds + 40, "intent": 40}
+    assert all(upright_step.MIN_CALL_SECONDS <= asked[2] <= 40 for asked in adapters.asked)
+    assert decided.regions[0].rotation_quarter_turns == 1
+    left = decided.profile.execution.max_active_seconds - decided.usage.active_seconds - decided.usage.reserved_active_seconds
+    assert left >= ahead
+
+
+def test_a_completed_call_keeps_the_requests_it_made_though_its_tokens_are_not_known(tmp_path):
+    """A confident answer naming the label as shot, on the first request, whose tokens the
+    provider did not report: the cost and the tokens are held in full, and of the run's
+    external calls the call keeps the one request it made."""
+    canvas, box = photo(0)
+    step, _, _, _ = start(tmp_path, lambda blobs: Asked(blobs, [box], [reply(1, usage=None, requests=1)]), canvas)
+    before = step().run.usage
+    run = step().run
+    [call] = upright_calls(run)
+    assert (call["cost_basis"], call["outcome"], call["usage"]) == ("reserved", "unknown", None)
+    assert run.usage.reserved_tokens == before.reserved_tokens + upright.TOKEN_LIMIT
+    assert run.usage.external_calls == before.external_calls + 1
 
 
 def test_an_answer_whose_cost_is_not_known_still_turns_the_label_and_is_held_in_full(tmp_path):
@@ -841,6 +894,9 @@ def test_a_save_the_size_limit_refuses_never_leaves_the_step_due(tmp_path, refus
     # An intent that was stored keeps its reservation in the run's budget; a held amount is no measured actual.
     assert run.usage.reserved_cost_micros == segmented.run.usage.reserved_cost_micros + held
     assert run.usage.reserved_active_seconds == 0
+    # The time a stored intent reserved may have been used: it counts as spent, under either marker.
+    spent = run.profile.execution.external_timeout_seconds if held else 0
+    assert run.usage.active_seconds == segmented.run.usage.active_seconds + spent
     if held:
         assert run.usage.actual_cost_micros is None
         calls = upright_calls(run)
@@ -904,6 +960,8 @@ def test_a_lost_outcome_is_held_in_full_and_the_run_goes_on(tmp_path):
         "reserved", bound, "unknown", "outcome_unknown")
     assert lost.usage.reserved_cost_micros == segmented.run.usage.reserved_cost_micros + bound
     assert lost.usage.actual_cost_micros is None and lost.usage.reserved_active_seconds == 0
+    # The lost attempt may have run for all the time it reserved: that time is spent.
+    assert lost.usage.active_seconds == segmented.run.usage.active_seconds + run.profile.execution.external_timeout_seconds
     assert not upright_step.pending(lost)
     step()
     assert len(adapters.read) == 1 and same_picture(adapters.read[0][2], lying(1))

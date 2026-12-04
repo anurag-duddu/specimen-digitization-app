@@ -28,7 +28,8 @@ ITS LIFECYCLE is a paid step's:
 - Guards before anything is reserved (`_fit`, `_refusal`): no label has been read yet (a
   turn would change a crop a reading already holds), the adapter can ask at all, the
   route is priced with an image-token rule, the step's attempts, the run's limits on steps
-  (the mandatory steps ahead keep theirs) and active time, the cost ceiling with the
+  and active time (the mandatory steps ahead keep theirs: the step takes only the time left
+  beyond their timeouts, at most its own, `_seconds_left`), the cost ceiling with the
   retained research liabilities, and the record's room below its size limit. The run's
   limits on tokens and external calls decide how many labels are asked: the mandatory steps
   ahead (every label's readings and first pass, the organiser's step, field research, the
@@ -41,8 +42,8 @@ ITS LIFECYCLE is a paid step's:
   reserved cost (the worst case of both calls a label may take, upright.call_bound_micros,
   times the labels asked), tokens and time. It sets no blocker.
 - The calls, one label after another, each in the model child with its own deadline
-  (CALL_SECONDS) and all inside the step's (the profile's external timeout, and the worker's
-  deadline less a margin). A call the time does not reach is not made; a label whose
+  (CALL_SECONDS) and all inside the step's (the profile's external timeout or the time left
+  beside the mandatory steps, `_seconds_left`, and the worker's deadline less a margin). A call the time does not reach is not made; a label whose
   confirming call is not made keeps its turn at 0.
 - The result: one paid-call row a call, at what the provider reported; a call that was never
   sent, or was refused before any work, is a known zero; a confirming call that was not
@@ -51,11 +52,13 @@ ITS LIFECYCLE is a paid step's:
   and the step's whole reservation then stays held. One evidence row a label asked, naming
   the turn, the method and the confidence. When every call's cost is known the run's budget
   and the ledgers are settled to their sum. A finished call keeps of the run's token limit
-  the tokens the provider reported, and of its call limit the requests the provider
-  answered; where either is not known it keeps all the call reserved of that limit.
+  the tokens the provider reported, or all it reserved when they are not known; and of
+  its call limit the requests the provider answered when the call returned its answer or
+  reported its tokens, or all it reserved.
 - A lost outcome (the worker stopped between the intent and the result) is found by the next
-  workflow step once the lease ends: "not decided: outcome_unknown", the reservation held, no
-  turn stored, and the run goes on. A lost attempt is not repeated.
+  workflow step once the lease ends: "not decided: outcome_unknown", the reservation held, the
+  time it reserved counted as spent, no turn stored, and the run goes on. A lost attempt is
+  not repeated.
 - A save the record's size limit refuses (`_too_large`) stores nothing of the attempt: the
   record as it was last saved ends the step "not decided: record_too_large" with the
   smallest marker that fits, the last of which is smaller than the one it replaces. What
@@ -188,6 +191,28 @@ def _ahead(run) -> tuple[int, int, int, int]:
     return count * STEP_TOKENS, count * STEP_CALLS, cost, labels + STEPS_AFTER_READINGS
 
 
+def _seconds_ahead(run) -> float:
+    """The active time the run's mandatory steps ahead may take, each at its own timeout
+    and done once: the same steps `_ahead` counts (every label's readings and first pass,
+    the organiser's step, field research and the second opinion). Active time is counted
+    for good, as tokens are, so the step may use only what is left beyond it."""
+    if run.profile.synthetic:
+        return 0
+    policy = run.profile.execution
+    steps = [f"transcribe:{region.id}:{route}" for region in run.regions for route in run.profile.routes]
+    steps += [f"first_pass:{region.id}" for region in run.regions] + ["parse", "field_research", "field_second_opinion"]
+    return sum(policy.effect_timeout_for_step(step) for step in steps)
+
+
+def _seconds_left(run) -> float:
+    """The time the step may take: its own timeout, or less when the run's active-time limit
+    leaves less beside what the mandatory steps ahead may take (`_seconds_ahead`)."""
+    policy = run.profile.execution
+    spare = (policy.max_active_seconds - run.usage.active_seconds - run.usage.reserved_active_seconds
+        - _seconds_ahead(run))
+    return min(policy.effect_timeout_for_step(STEP), spare)
+
+
 def _fit(run, wanted: int) -> int:
     """How many labels the run's token and call limits let the step ask, once the mandatory
     steps ahead have their room (`_ahead`): at most `wanted`."""
@@ -202,7 +227,8 @@ def _fit(run, wanted: int) -> int:
 
 def _refusal(workflow, principal, specimen, cost: int, timeout: float, calls: int) -> str | None:
     """Why the step makes no request, before anything is reserved, or None. `calls` labels
-    fit the run's token and call limits (`_fit`)."""
+    fit the run's token and call limits (`_fit`); `timeout` is the time the step may take
+    (`_seconds_left`)."""
     from .workflow import attempts_used
 
     run = specimen.run
@@ -210,8 +236,8 @@ def _refusal(workflow, principal, specimen, cost: int, timeout: float, calls: in
     if attempts_used(run, STEP) >= policy.max_attempts:
         return "attempts_used"
     # This step is one more, and every mandatory step ahead still needs its own.
-    if (calls < 1 or run.usage.steps + 1 + _ahead(run)[3] > policy.max_steps
-            or run.usage.active_seconds + run.usage.reserved_active_seconds + timeout > policy.max_active_seconds):
+    # And no time for one call beside the time the mandatory steps ahead may take.
+    if calls < 1 or run.usage.steps + 1 + _ahead(run)[3] > policy.max_steps or timeout < MIN_CALL_SECONDS:
         return "run_limit"
     if run.profile.synthetic:
         return None
@@ -300,8 +326,7 @@ def _too_large(workflow, principal, specimen_id):
             # The reservation stays in the run's reserved cost; a held liability is no
             # measured actual (lane_costs._record).
             run.lease_until = None
-            run.usage.reserved_active_seconds = max(
-                0, run.usage.reserved_active_seconds - (state.get("reserved_seconds") or 0))
+            _charge_lost_time(run, state)
             run.usage.actual_cost_micros = None
         run.upright = {"version": upright.VERSION, "status": NOT_DECIDED}
 
@@ -335,10 +360,18 @@ def _end(run, status: str, *, at, attempt: int, reason: str | None = None, route
     }
 
 
+def _charge_lost_time(run, state) -> None:
+    """An attempt whose result was never saved may have run for all the time it reserved:
+    that time is spent, not released (as the workflow charges a lost reading)."""
+    reserved = state.get("reserved_seconds") or 0
+    run.usage.active_seconds += min(reserved, run.usage.reserved_active_seconds)
+    run.usage.reserved_active_seconds = max(0, run.usage.reserved_active_seconds - reserved)
+
+
 def abandon(run, *, at) -> None:
     """An open intent whose result was never saved: not decided "outcome_unknown". Its calls'
-    spend is unknown, so one paid call records the whole reservation, held; its lease and its
-    reserved time go. No turn is stored."""
+    spend is unknown, so one paid call records the whole reservation, held; its lease goes,
+    and the time it reserved counts as spent. No turn is stored."""
     state = run.upright
     attempt = state.get("attempt") or run.attempts.get(STEP, 1)
     reserved = state.get("reserved_micros") or 0
@@ -347,8 +380,7 @@ def abandon(run, *, at) -> None:
         _paid_call(run, attempt=attempt, route=state.get("route"), reserved=reserved, cost=reserved,
             basis="reserved", outcome="unknown", code="outcome_unknown")
     run.lease_until = None
-    run.usage.reserved_active_seconds = max(
-        0, run.usage.reserved_active_seconds - (state.get("reserved_seconds") or 0))
+    _charge_lost_time(run, state)
     _end(run, NOT_DECIDED, at=at, attempt=attempt, reason="outcome_unknown", route=state.get("route"))
 
 
@@ -392,7 +424,7 @@ def run_step(workflow, principal, specimen, revision):
     # token and call limits hold beside the mandatory steps ahead (`_fit`).
     regions = ordered[: _fit(run, min(len(ordered), rule["max_regions"]))]
     ask = getattr(workflow.adapters, "upright_turn", None)
-    timeout = policy.effect_timeout_for_step(STEP)
+    timeout = _seconds_left(run)
     price = upright.route_price(run)
     # One call's worst case; a label's reservation is both of the calls it may take.
     bound = 0 if run.profile.synthetic else upright.call_bound_micros(price)
@@ -484,12 +516,15 @@ def run_step(workflow, principal, specimen, revision):
         usage = checked_usage(reply.usage)
         requests = reply.requests if type(reply.requests) is int and 1 <= reply.requests <= upright.REQUESTS else None
         # What the call keeps of the run's token and call limits: nothing when nothing was
-        # sent; else, of each limit, what the provider reported when that is known and all
-        # the call reserved of it when it is not.
+        # sent. Else, of the token limit, the tokens the provider reported, or all the call
+        # reserved when they are not known; of the call limit, the requests the provider
+        # answered when the call returned its answer or reported its tokens (no other
+        # request was sent then), or all it reserved.
         if usage is not None or reply.sent:
             kept_tokens += upright.TOKEN_LIMIT if usage is None else min(
                 upright.TOKEN_LIMIT, usage["input_tokens"] + usage["output_tokens"])
-            kept_calls += upright.REQUESTS if usage is None or requests is None else requests
+            counted = requests is not None and (usage is not None or reply.answer is not None)
+            kept_calls += requests if counted else upright.REQUESTS
         if run.profile.synthetic or policy.price_list is None:
             continue
         known = None
