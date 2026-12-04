@@ -462,6 +462,10 @@ def test_an_upright_label_is_confirmed_and_left_as_it_is(tmp_path):
     (reply(0, words=""), "cannot_tell", "computed", True),
     (reply(2, words=""), "no_words_read", "computed", True),
     (upright.Reply(code="model_malformed_response", usage=USAGE, requests=2), "model_malformed_response", "computed", True),
+    # A call cut off at its output cap after one answered request, and one whose answered
+    # requests are not known: the tokens are known either way.
+    (upright.Reply(code="model_usage_limit", usage=USAGE, requests=1), "model_usage_limit", "computed", True),
+    (upright.Reply(code="model_usage_limit", usage=USAGE), "model_usage_limit", "computed", True),
     (upright.Reply(code="pinned_model_route_unavailable", sent=False), "pinned_model_route_unavailable", "refused", True),
     (upright.Reply(code="provider_deadline_outcome_unknown"), "provider_deadline_outcome_unknown", "reserved", False),
     (RuntimeError("the adapter broke"), "error", "reserved", False),
@@ -493,8 +497,11 @@ def test_without_a_confident_answer_the_turn_stays_zero_and_the_run_goes_on(tmp_
         usage = answer.usage
         cost = model_cost(prices, ROUTE, usage["input_tokens"], usage["output_tokens"])
         assert call["cost_micros"] == cost and settled == {"reserved_micros": 2 * bound, "settled_micros": cost}
+        # Of the run's limits the call keeps the tokens the provider reported and the requests
+        # it answered; both requests it reserved when their number is not known.
         assert run.usage.reserved_tokens == before.reserved_tokens + sum(usage.values())
-        assert run.usage.external_calls == before.external_calls + answer.requests
+        assert run.usage.external_calls == before.external_calls + (answer.requests or upright.REQUESTS)
+        assert call["usage"] == {**({"model_calls": answer.requests} if answer.requests else {}), **usage}
     elif basis == "refused":
         # Nothing left the worker: a known zero, and nothing kept of the run's limits.
         assert call["cost_micros"] == 0 and settled == {"reserved_micros": 2 * bound, "settled_micros": 0}
@@ -978,6 +985,10 @@ def upright_child(payload):
                             usage=RequestUsage(input_tokens=0, output_tokens=5), finish_reason="stop")
                     return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name,
                         answer.removeprefix("unreported-then:"))], finish_reason="stop")
+                if answer == "cut-off":
+                    # One answer, cut off at its output cap before it said anything.
+                    return ModelResponse(parts=[], usage=RequestUsage(input_tokens=2400, output_tokens=512),
+                        finish_reason="length")
                 arguments = "{}" if answer == "malformed" else answer
                 return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, arguments)], finish_reason="stop")
 
@@ -1055,6 +1066,12 @@ def test_a_block_before_the_call_sends_nothing_and_a_malformed_answer_is_costed(
     malformed, *_ = asked_through_the_child(tmp_path / "c", monkeypatch, "malformed")
     assert (malformed.answer, malformed.sent, malformed.code) == (None, True, "model_malformed_response")
     assert malformed.usage is not None and malformed.usage["input_tokens"] > 0
+    # A failed call with known tokens says how many requests the provider answered, so the
+    # step gives back the rest: two here, one for an answer cut off at its output cap.
+    assert malformed.requests == 2
+    cut, *_ = asked_through_the_child(tmp_path / "e", monkeypatch, "cut-off")
+    assert (cut.answer, cut.sent, cut.code) == (None, True, "model_usage_limit")
+    assert (cut.usage, cut.requests) == ({"input_tokens": 2400, "output_tokens": 512}, 1)
     # An out-of-range panel is no answer either.
     wild, *_ = asked_through_the_child(tmp_path / "d", monkeypatch, {"panel": 9, "certain": True, "words": WORDS})
     assert (wild.answer, wild.code) == (None, "model_malformed_response")

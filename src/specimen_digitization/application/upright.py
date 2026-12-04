@@ -127,7 +127,8 @@ class Reply:
 
     `answer` is the reader's validated answer, or None with the `code` it failed with.
     `usage` is what the provider reported for every request the call sent
-    (reliability.reported_usage), or None when that is not known. `sent` is False only when
+    (reliability.reported_usage), or None when that is not known. `requests` is the
+    requests the provider answered, 0 when that is not known. `sent` is False only when
     no request left the worker (a block before the call, a refusal before any work): a
     known zero. A call with neither usage nor `sent=False` has an unknown cost.
     `record` is what the child stored of the call (model, provider, the answer's stored
@@ -269,8 +270,10 @@ def ask_panels(images: list[bytes], route: str, seconds: float):
     """One request to `route` with the four panels, in the order given: (the validated
     answer, the run's result).
     The product's call (ask_direct) and the program's measurement script both make it here,
-    so what is measured is what runs. Raises what run_agent_bounded raises."""
+    so what is measured is what runs. Raises what run_agent_bounded raises, with the
+    requests the provider answered before the failure as its `requests`."""
     from pydantic_ai import Agent
+    from pydantic_ai.models.wrapper import WrapperModel
     from pydantic_ai.usage import UsageLimits
 
     from ..field_research.experts import ClientTimeouts
@@ -278,9 +281,20 @@ def ask_panels(images: list[bytes], route: str, seconds: float):
     from ..provider_privacy import PrivateProviderModel, private_instrumentation
     from .reliability import run_agent_bounded
 
+    class Answered(WrapperModel):
+        """Counts the requests that came back with an answer."""
+
+        answered = 0
+
+        async def request(self, messages, model_settings, model_request_parameters):
+            response = await self.wrapped.request(messages, model_settings, model_request_parameters)
+            self.answered += 1
+            return response
+
     gateway = HuggingFaceModelGateway(timeout_seconds=seconds / 2)
+    counted = Answered(ClientTimeouts(gateway.model_for(route)))
     agent = Agent(
-        PrivateProviderModel(ClientTimeouts(gateway.model_for(route))),
+        PrivateProviderModel(counted),
         name="upright_turn_" + route.replace("-", "_"),
         output_type=PanelAnswer,
         instructions=INSTRUCTIONS,
@@ -290,8 +304,12 @@ def ask_panels(images: list[bytes], route: str, seconds: float):
     # telemetry: the spans record no message, no output and no image under any capture mode,
     # approved-content included. The whole answer is kept in the run's evidence (evidence_row).
     agent.instrument = private_instrumentation()
-    result = run_agent_bounded(agent, request_parts(images), timeout_seconds=seconds,
-        usage_limits=UsageLimits(request_limit=REQUESTS, total_tokens_limit=TOKEN_LIMIT))
+    try:
+        result = run_agent_bounded(agent, request_parts(images), timeout_seconds=seconds,
+            usage_limits=UsageLimits(request_limit=REQUESTS, total_tokens_limit=TOKEN_LIMIT))
+    except Exception as exc:
+        exc.requests = counted.answered
+        raise
     return result.output, result
 
 
@@ -331,7 +349,11 @@ def ask_direct(blobs, specimen, region, route: str, seconds: float, order=None) 
     try:
         answer, result = ask_panels(images, route, seconds)
     except UsageLimitExceeded as exc:
-        raise ReadingStopped("model_usage_limit", stopped_usage(exc)) from exc
+        # The requests the provider answered go with the failure (ask_panels sets them; the
+        # child passes them on), so the step gives back the rest of what the call reserved.
+        stopped = ReadingStopped("model_usage_limit", stopped_usage(exc))
+        stopped.requests = getattr(exc, "requests", 0)
+        raise stopped from exc
     responses = [m for m in result.all_messages() if m.kind == "response"]
     raw = ModelMessagesTypeAdapter.dump_json(responses)
     return {

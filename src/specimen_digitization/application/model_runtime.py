@@ -145,7 +145,7 @@ def _model_child(payload):
     except ReadingStopped as exc:
         # A reading stopped by its token limits crosses as a known status (#153).
         return json.dumps(
-            {"status": "stopped", "code": exc.code, "usage": exc.usage}
+            {"status": "stopped", "code": exc.code, "usage": exc.usage, **_answered(exc)}
         ).encode()
     except AdapterFailure as exc:
         return json.dumps(
@@ -159,12 +159,21 @@ def _model_child(payload):
                 "refused": exc.refused,
                 # A malformed answer's reported tokens (reliability.reported_usage).
                 "usage": exc.usage,
+                **_answered(exc),
             }
         ).encode()
     except OperationalBlock as exc:
         # Only application-owned fixed codes cross this boundary. Provider error
         # strings and tracebacks are suppressed by the worker process runner.
         return json.dumps({"status": "blocked", "code": str(exc)}).encode()
+
+
+def _answered(failure) -> dict:
+    """The requests the provider answered before a call failed, when the call's own code set
+    them on what it raised (upright.ask_direct): one more key of the child's answer. No
+    other operation sets it, so every other answer is what it was."""
+    requests = getattr(failure, "requests", None)
+    return {"requests": requests} if type(requests) is int and requests > 0 else {}
 
 
 def child_without_answer(run, operation, reason):
@@ -338,6 +347,12 @@ def invoke_model(
     return usage if usage and sum(usage.values()) == tokens else None
 
 
+def _answered_requests(body) -> int:
+    """The answered requests a failed upright call reported, or 0: not known."""
+    requests = body.get("requests")
+    return requests if type(requests) is int and requests > 0 else 0
+
+
 def invoke_upright(adapter, specimen, region, route, seconds, order=None):
     """One call of the upright turn for one label, in the model child (upright.ask_direct),
     as an `upright.Reply`. `order` is the turn each panel shows (None: the first call's
@@ -393,9 +408,11 @@ def invoke_upright(adapter, specimen, region, route, seconds, order=None):
             return Reply(code=str(body["code"]), sent=False)
         if status == "adapter_failure":
             refused = body.get("refused") is True
-            return Reply(code=str(body["code"]), usage=checked_usage(body.get("usage")), sent=not refused)
+            return Reply(code=str(body["code"]), usage=checked_usage(body.get("usage")), sent=not refused,
+                requests=_answered_requests(body))
         if status == "stopped":
-            return Reply(code=str(body["code"]), usage=checked_usage(body.get("usage")))
+            return Reply(code=str(body["code"]), usage=checked_usage(body.get("usage")),
+                requests=_answered_requests(body))
         if status != "completed":
             return Reply(code="unrecognized_answer")
         value = body["value"]

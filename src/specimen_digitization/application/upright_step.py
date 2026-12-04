@@ -50,8 +50,9 @@ ITS LIFECYCLE is a paid step's:
   deadline, a provider error, a child that ended without an answer) is held at its worst case,
   and the step's whole reservation then stays held. One evidence row a label asked, naming
   the turn, the method and the confidence. When every call's cost is known the run's budget
-  and the ledgers are settled to their sum. A finished call keeps of the run's token and
-  call limits what the provider reported it used, or all it reserved when that is not known.
+  and the ledgers are settled to their sum. A finished call keeps of the run's token limit
+  the tokens the provider reported, and of its call limit the requests the provider
+  answered; where either is not known it keeps all the call reserved of that limit.
 - A lost outcome (the worker stopped between the intent and the result) is found by the next
   workflow step once the lease ends: "not decided: outcome_unknown", the reservation held, no
   turn stored, and the run goes on. A lost attempt is not repeated.
@@ -142,7 +143,8 @@ def _paid_call(run, *, attempt, route, reserved, cost, basis, outcome, usage=Non
         "kind": "model",
         "route_id": route,
         "reserved_micros": reserved,
-        "usage": None if usage is None else {"model_calls": requests, **usage},
+        # The requests the provider answered, when the call said (cost_ledger reads it).
+        "usage": None if usage is None else {**({"model_calls": requests} if requests else {}), **usage},
         "outcome": outcome,
         "cost_micros": cost,
         "cost_basis": basis,
@@ -481,14 +483,13 @@ def run_step(workflow, principal, specimen, revision):
     for reply in (reply for pair in replies for reply in pair if reply is not None):
         usage = checked_usage(reply.usage)
         requests = reply.requests if type(reply.requests) is int and 1 <= reply.requests <= upright.REQUESTS else None
-        # What the call keeps of the run's token and call limits: what the provider reported
-        # when that is known, nothing when nothing was sent, else all it reserved.
-        if usage is not None and requests is not None:
-            kept_tokens += min(upright.TOKEN_LIMIT, usage["input_tokens"] + usage["output_tokens"])
-            kept_calls += requests
-        elif usage is not None or reply.sent:
-            kept_tokens += upright.TOKEN_LIMIT
-            kept_calls += upright.REQUESTS
+        # What the call keeps of the run's token and call limits: nothing when nothing was
+        # sent; else, of each limit, what the provider reported when that is known and all
+        # the call reserved of it when it is not.
+        if usage is not None or reply.sent:
+            kept_tokens += upright.TOKEN_LIMIT if usage is None else min(
+                upright.TOKEN_LIMIT, usage["input_tokens"] + usage["output_tokens"])
+            kept_calls += upright.REQUESTS if usage is None or requests is None else requests
         if run.profile.synthetic or policy.price_list is None:
             continue
         known = None
@@ -498,7 +499,7 @@ def run_step(workflow, principal, specimen, revision):
         if known is not None:
             _paid_call(run, attempt=attempt, route=route, reserved=held, cost=known, basis="computed",
                 outcome="completed" if reply.answer is not None else "failed", usage=usage,
-                code=reply.code, requests=reply.requests)
+                code=reply.code, requests=requests or 0)
         elif not reply.sent:
             _paid_call(run, attempt=attempt, route=route, reserved=held, cost=0, basis="refused",
                 outcome="failed", code=reply.code)
