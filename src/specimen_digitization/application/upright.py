@@ -258,12 +258,26 @@ def call_bound_micros(price: dict | None, side: int = PANEL_SIDE) -> int | None:
 
 
 def route_price(run) -> dict | None:
-    """The price row of the route the run's profile asks, or None."""
+    """The price row of the route the run's profile asks, or None. Read through the price
+    list's own model: a stored record's numbers may come back as doubles (SQL Connect's
+    Struct transport), and a reservation is a whole number of micro-dollars. A row that
+    model refuses is no price."""
+    from pydantic import ValidationError
+
+    from .collection_profiles import ModelPrice
+
     policy = run.profile.execution
     rule, prices = policy.upright, policy.price_list
-    if not rule or not prices:
+    if not isinstance(rule, dict) or not isinstance(prices, dict):
         return None
-    return prices.get("models", {}).get(rule["route"])
+    models = prices.get("models")
+    row = models.get(rule.get("route")) if isinstance(models, dict) else None
+    if not isinstance(row, dict):
+        return None
+    try:
+        return ModelPrice.model_validate(row).model_dump(mode="json")
+    except ValidationError:
+        return None
 
 
 def ask_panels(images: list[bytes], route: str, seconds: float):

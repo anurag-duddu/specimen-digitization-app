@@ -628,8 +628,8 @@ def test_the_whole_frame_fallback_region_gets_its_turn_too(tmp_path):
     ("no_adapter", "switched_off"),
     ("unpriced", "unconfigured"),
     ("no_cost_room", "budget"),
-    ("no_allowance_room", "budget"),
-    ("no_cap_room", "budget"),
+    ("no_allowance", "budget"),
+    ("no_cap", "budget"),
     ("attempts", "attempts_used"),
     ("no_token_room", "run_limit"),
     ("no_call_room", "run_limit"),
@@ -653,10 +653,9 @@ def test_a_step_that_cannot_ask_ends_not_decided_and_reserves_nothing(tmp_path, 
         # Room for the largest reservation ahead, and not for the label's call beside it.
         run.profile.execution = policy.model_copy(update={"approved_cost_limit_micros":
             run.usage.reserved_cost_micros + upright_step._ahead(run)[2] + 1})
-    elif change in ("no_allowance_room", "no_cap_room"):
-        # The shared ledger has the label's two calls, and not the largest reservation ahead
-        # beside them: the first pass could not reserve once the step had.
-        shared_ledger(workflow, run, change == "no_cap_room", label_cost(run) + upright_step._ahead(run)[2] - 1)
+    elif change in ("no_allowance", "no_cap"):
+        # The ledger that runs share has less left than the label's two calls reserve.
+        shared_ledger(workflow, run, change == "no_cap", label_cost(run) - 1)
     elif change == "attempts":
         run.attempts["upright"] = policy.max_attempts
     elif change == "no_token_room":
@@ -696,10 +695,12 @@ def test_a_step_that_cannot_ask_ends_not_decided_and_reserves_nothing(tmp_path, 
     assert upright_calls(ended) == [] and turn_rows(ended) == []
     assert ended.regions[0].rotation_quarter_turns == 0
     assert getattr(adapters, "asked", []) == []
-    if change in ("no_allowance_room", "no_cap_room"):
-        assert reserved_on(workflow, ended, change == "no_cap_room") == 0
     # It is not asked again: the next step is the first reading.
     assert not upright_step.pending(ended)
+    if change in ("no_allowance", "no_cap"):
+        # Nothing stays held there; the reading then meets the same ledger on its own account.
+        assert reserved_on(workflow, ended, change == "no_cap") == 0
+        return
     step()
     if change != "no_adapter":
         assert adapters.asked == [] and len(adapters.read) == 1
@@ -866,47 +867,69 @@ def reserved_on(workflow, run, monthly_cap: bool) -> int:
 
 
 @pytest.mark.parametrize("monthly_cap", [False, True])
-def test_a_shared_ledger_with_room_for_the_largest_reservation_ahead_lets_the_label_be_asked(tmp_path, monthly_cap):
-    """The same room the cost ceiling keeps, on the ledgers that runs share: the step is
-    admitted where its reservation and the largest single reservation ahead fit together,
-    and what it holds afterwards is what its calls cost."""
+def test_on_a_ledger_that_runs_share_the_step_reserves_its_own_amount_and_settles_at_what_it_cost(tmp_path, monthly_cap):
+    """A monthly cap and the program's allowance: the step reserves the label's two calls
+    there, as every paid step reserves its own amount, and what stays held once it has
+    answered is what its calls cost."""
     canvas, box = photo(1)
     step, adapters, workflow, _ = start(tmp_path, lambda blobs: Asked(blobs, [box], [reply(2)]), canvas)
     segmented = step()
     run = segmented.run
-    ahead = upright_step._ahead(run)[2]
-    assert ahead > 0
-    shared_ledger(workflow, run, monthly_cap, label_cost(run) + ahead)
+    shared_ledger(workflow, run, monthly_cap, label_cost(run))
     workflow.repository.save(rig_module.worker_principal(), segmented, segmented.version, "test-shared", "shared")
+    first_call = adapters.upright_turn
+    seen = []
+
+    def watched(specimen, region, route, seconds, order=None):
+        seen.append(reserved_on(workflow, specimen.run, monthly_cap))
+        return first_call(specimen, region, route, seconds, order)
+
+    adapters.upright_turn = watched
     decided = step().run
     assert decided.upright["status"] == "decided" and decided.regions[0].rotation_quarter_turns == 1
+    assert seen == [label_cost(run)] * 2
     spent = sum(call["cost_micros"] for call in upright_calls(decided))
     assert 0 < spent < label_cost(run) and reserved_on(workflow, decided, monthly_cap) == spent
-    # The largest reservation ahead still fits.
-    assert reserved_on(workflow, decided, monthly_cap) + ahead <= label_cost(run) + ahead
 
 
-@pytest.mark.parametrize("monthly_cap", [False, True])
-def test_an_attempt_that_already_holds_on_a_shared_ledger_is_not_counted_again(tmp_path, monthly_cap):
-    """A worker that reserved and stopped before it saved the intent leaves a hold. The next
-    worker replays it: the room is not asked for a second time, and the hold is settled."""
-    canvas, box = photo(1)
-    step, adapters, workflow, _ = start(tmp_path, lambda blobs: Asked(blobs, [box], [reply(2)]), canvas)
+def doubles(value):
+    """`value` as SQL Connect's Struct transport may return it: every whole number a double."""
+    if isinstance(value, dict):
+        return {key: doubles(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [doubles(item) for item in value]
+    return float(value) if type(value) is int else value
+
+
+def test_a_setting_and_a_price_restored_as_doubles_are_read_as_the_whole_numbers_they_are(tmp_path):
+    """A stored record's untyped numbers may come back as doubles. The step counts labels
+    with `max_regions` and reserves whole micro-dollars: with one label allowed of two, the
+    first is asked and every amount it records is an integer."""
+    canvas = Image.new("RGB", (400, 200), (128, 128, 128))
+    boxes = []
+    for index in range(2):
+        label = lying(1)
+        canvas.paste(label, (20 + 120 * index, 20))
+        boxes.append((20 + 120 * index, 20, label.width, label.height))
+    step, adapters, workflow, _ = start(tmp_path, lambda blobs: Asked(blobs, boxes, [reply(2), reply(2)]), canvas)
     segmented = step()
-    principal = rig_module.worker_principal()
     run = segmented.run
-    cost, ahead = label_cost(run), upright_step._ahead(run)[2]
-    shared_ledger(workflow, run, monthly_cap, cost + ahead)
-    assert upright_step._shared_room(workflow, principal, segmented, cost + ahead)
-    assert not upright_step._shared_room(workflow, principal, segmented, cost + ahead + 1)
-    reserve = tenant_budget.reserve_step if monthly_cap else lane_allowance.reserve_step
-    assert reserve(workflow.repository, principal, segmented, "upright", cost, workflow.clock) is None
-    assert reserved_on(workflow, run, monthly_cap) == cost
-    # The hold is this attempt's own: the same room still admits it. Another step's would not.
-    assert upright_step._shared_room(workflow, principal, segmented, cost + ahead)
-    other = segmented.model_copy(deep=True)
-    other.run.id = "another-run"
-    assert not upright_step._shared_room(workflow, principal, other, cost + ahead)
+    policy = run.profile.execution
+    run.profile.execution = policy.model_copy(update={
+        "upright": doubles({**policy.upright, "max_regions": 1}), "price_list": doubles(policy.price_list)})
+    assert type(run.profile.execution.upright["max_regions"]) is float
+    assert type(upright.route_price(run)["input_micros_per_million"]) is int
+    assert upright_step._rule(run) == {**RULE, "max_regions": 1}
+    workflow.repository.save(rig_module.worker_principal(), segmented, segmented.version, "test-doubles", "doubles")
+    decided = step().run
+    assert [region.rotation_quarter_turns for region in sorted(decided.regions, key=lambda region: region.order)] == [1, 0]
+    assert len(adapters.asked) == 1 and decided.upright["status"] == "decided"
+    calls = upright_calls(decided)
+    assert len(calls) == 2 and all(type(call[key]) is int for call in calls for key in ("cost_micros", "reserved_micros"))
+    assert type(decided.usage.reserved_cost_micros) is int
+    # A setting the profile's own model refuses is no setting: the step is not due.
+    run.profile.execution = policy.model_copy(update={"upright": {**policy.upright, "max_regions": 1.5}})
+    assert upright_step._rule(run) is None and not upright_step.pending(run)
 
 
 def test_a_completed_call_keeps_the_requests_it_made_though_its_tokens_are_not_known(tmp_path):
