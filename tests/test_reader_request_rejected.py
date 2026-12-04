@@ -55,7 +55,7 @@ def test_a_refused_request_ends_that_reading_and_the_run_goes_on(tmp_path, monke
     [line] = [r.getMessage() for r in caplog.records if "branch=reading_request_rejected" in r.getMessage()]
     assert f"step={step} " in line and f"http_status={status} " in line
     assert "code=model_request_rejected" in line
-    assert 'provider_message="Media aspect ratio exceeds 40:1"' in line
+    assert 'provider_message="media aspect ratio exceeds 40:1"' in line
 
 
 def test_a_label_every_reader_was_refused_holds_the_record(tmp_path, monkeypatch):
@@ -158,30 +158,76 @@ def test_only_a_reading_is_ended_by_a_refused_request():
 # ---- what the provider said --------------------------------------------------------------------
 
 
+# Made-up parts of values shaped like credentials. They are joined where a test needs one,
+# so this file itself holds no string of such a shape.
+SHAPES = ("a1a1a1", "b2b2b2", "c3c3c3", "abcDEFabc", "abcabcabcd", "11223344", "f0f0f0", "e1e1e1",
+    "AKIA", "ABCDEFGHIJKLMNOP", "7c7c", "6767")
+
+
 @pytest.mark.parametrize(
     ("body", "kept"),
     [
         ({"error": {"message": "Media aspect ratio exceeds 40:1", "type": "invalid_request_error"}},
-            "Media aspect ratio exceeds 40:1"),
-        ({"error": "Request body too large"}, "Request body too large"),
+            "media aspect ratio exceeds 40:1"),
+        ({"error": "Request body too large"}, "request body too large"),
         ({"detail": [{"msg": "image exceeds 20971520 bytes", "loc": ["body"]}]}, "image exceeds 20971520 bytes"),
-        ("plain\ntext\twith  breaks\x00and " + chr(233), "plain text with breaks and"),
-        # Nothing shaped like a credential, an address or encoded data is kept.
-        ("bad key Bearer abcDEF123 for hf_abcdefghij and sk-proj-12345678", "bad key [removed] for [removed] and [removed]"),
-        ("sent by curator@example.org", "sent by [removed]"),
-        ("invalid image data:image/png;base64," + "iVBORw0KGgoAAAANSUhEUgAA" * 40, "invalid image data:image/png;base64,[removed]"),
-        ("x" * 23 + " " + "y" * 24, "x" * 23 + " [removed]"),
+        ("Image size (16.4MB) exceeds the 15MB limit; got 4096x3072 pixels.",
+            "image size 16.4mb exceeds the 15mb limit got 4096x3072 pixels"),
+        ("The model `some-org/Some-Model-1.5` does not exist", "the model _ does not exist"),
+        # Only the listed words and numbers are kept. A credential of any shape is not.
+        ({"message": "Invalid api_key: " + ".".join(SHAPES[:3])}, "invalid api_key _"),
+        ("bad key Bearer " + SHAPES[3] + " for hf_" + SHAPES[4] + " and sk-proj-" + SHAPES[5],
+            "bad key _ for _ and _"),
+        ("unauthorized: 0123456789012 is not valid", "unauthorized _ is not valid"),
+        # Nor an address, encoded data, or the words of a label.
+        ("sent by curator@example.org", "_ by _"),
+        ("invalid image data:image/png;base64," + "iVBORw0KGgoAAAANSUhEUgAA" * 40, "invalid image _"),
+        ("Invalid text: Coll. J. Smith, Starved Rock, Illinois 41.3189 -88.9942 Carabus",
+            "invalid text _"),
+        ("plain\ntext\twith  breaks\x00and " + chr(233), "_ text with _ and"),
+        # Nothing of a message that keeps no word and no number.
+        ("Starved Rock, Illinois", None),
         ({"code": 400}, None),
         ("", None),
         (None, None),
         (413, None),
     ],
 )
-def test_what_a_provider_said_is_cleaned_and_cut_short(body, kept):
+def test_what_a_provider_said_keeps_only_listed_words_and_numbers(body, kept):
     from specimen_digitization.provider_privacy import provider_message
 
     assert provider_message(body) == kept
-    assert len(provider_message("word " * 200)) == 200
+    assert len(provider_message("image " * 200)) == 200
+
+
+def test_every_part_a_message_keeps_is_a_listed_word_or_a_number():
+    """Whatever the body, each kept part is a word of the list, a number or the mark
+    for a removed part: checked over text no list was written for."""
+    import re
+
+    from specimen_digitization import provider_privacy
+
+    token, access, short = SHAPES[6] + SHAPES[7], SHAPES[8] + SHAPES[9], SHAPES[10] + SHAPES[11]
+    text = (
+        "Authorization: Token " + token + " key=" + access + " secret:hunter2 "
+        "password=correct-horse x-api-key: " + short + " Jane Doe <jane@example.org> "
+        "Field Museum Chicago 12 June 1903 leg. A. B. See 41.8781N 87.6298W "
+        "image too large: 16443212 bytes exceeds 15728640 (4752x3168)"
+    )
+    kept = provider_privacy.provider_message(text).split()
+    number = re.compile(r"[0-9]+([x:][0-9]+)?|[0-9]+(\.[0-9]+)?[a-z%]+")
+    assert all(
+        part == "_" or part in provider_privacy._WORDS or number.fullmatch(part)
+        for part in kept
+    )
+    assert "image too large 16443212 bytes exceeds 15728640 4752x3168" in " ".join(kept)
+    # Cleaning what is already clean changes nothing (the parent cleans the child's again).
+    assert provider_privacy.provider_message(" ".join(kept)) == " ".join(kept)
+    for private in (token, access.lower(), "hunter2", "horse", short, "jane", "doe",
+            "museum", "chicago", "june", "41.8781", "87.6298"):
+        assert private not in " ".join(kept)
+    # A whole number is kept wherever it stands: the label's year too.
+    assert "12 _ 1903" in " ".join(kept)
 
 
 @pytest.mark.parametrize(
@@ -233,7 +279,7 @@ def test_the_status_and_message_cross_the_model_childs_boundary_checked():
     failure = AdapterFailure("model_request_rejected", LookupStatus.POLICY, http_status=413,
         detail="Bearer abcdef0123456789 " + "long " * 100)
     assert failure.http_status == 413
-    assert failure.detail.startswith("[removed] long long") and len(failure.detail) == 200
+    assert failure.detail.startswith("_ long long") and len(failure.detail) == 200
     for status in ("413", 200, 600, True, None, 4.13):
         assert AdapterFailure("x", http_status=status).http_status is None
     assert AdapterFailure("x", detail={"not": "text"}).detail is None

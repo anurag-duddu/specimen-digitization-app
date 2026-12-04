@@ -243,10 +243,12 @@ it:
 - the worker's log line `branch=reading_request_rejected` with `http_status` and
   `provider_message`: what the provider said, kept only for a reader's first
   request (its fixed prompt and the crop; a later request holds the model's
-  earlier answer, which is label text), printable ASCII, with anything shaped
-  like a credential, an address or encoded data removed and cut to 200
-  characters (`provider_privacy.provider_message`). Instrumentation still sees
-  only `provider_request_failed`.
+  earlier answer, which is label text), and of it only the words of a fixed
+  list of refusal terms, whole numbers and sizes, in lower case: every other
+  part is replaced by `_`, whatever it is (a key, an address, a name, encoded
+  data), and the result is cut to 200 characters
+  (`provider_privacy.provider_message`). Instrumentation still sees only
+  `provider_request_failed`.
 
 A label no reader read, with a reader refused, holds the record:
 `label_unread_request_rejected:{region}` is a derived standing hold
@@ -259,18 +261,24 @@ it leaves unread. A first pass, the organiser and field research still block on
 `model_request_rejected`.
 
 **The crop a reader is sent is bounded** (2026-12-04). A run pins
-`dependencies["reader_crop_bound"]` when its dependencies are pinned
+`dependencies["reader_crop_bound"]` when its dependencies are first pinned
 (`ProductionAdapters.pin_dependencies`): version `reader-crop-bound-v1`, long
-side 3,072 px, 8,000,000 pixels, 8,000,000 encoded bytes. The canonical crop
+side 3,072 px, 8,000,000 pixels, 8,000,000 encoded bytes, and no other numbers
+(`region_pixels.crop_bound_of` refuses any other pin; it compares numbers by
+value, since the production store returns them as doubles). The canonical crop
 (`region_pixels.region_png`, the bytes whose digest is every observation's
 `input_sha256`) of a region within the bound is byte for byte the unbounded
 one; a larger one is scaled down (Lanczos, aspect kept, the short side rounded
 up) before it is encoded, and scaled again until its PNG is within the byte
-bound. The readers, the first pass, the second opinion and the evidence check
-all cut the crop under the run's pin, so the digest still verifies. A run with
-no pin (every run started before the bound) keeps the unbounded crop. A
-region's geometry stays in the photo's pixels: no model returns a position
-inside a crop. The numbers come from the 882 reader calls of the 223 collection
+bound. A crop carries the photo's colour profile, which scaling does not
+shrink: on a crop over the byte bound a profile of more than an eighth of the
+bound is left out, so the pixels always have room. The readers, the first pass,
+the second opinion and the evidence check all cut the crop under the run's pin,
+so the digest still verifies. A run with no pin (every run pinned before the
+bound) keeps the unbounded crop and is pinned again without the bound, so its
+pins stay the ones it stored (the evidence pilot compares them). A region's
+geometry stays in the photo's pixels: no model returns a position inside a
+crop. The numbers come from the 882 reader calls of the 223 collection
 photos: Nemotron at Baseten refused every crop of 16.44 MB or more and every
 crop whose long side, after its own resize to about 3.2 megapixels, was 3,647 px
 or more (accepted: 15.34 MB and 3,492 px); Qwen at DeepInfra refused 22.29 MB

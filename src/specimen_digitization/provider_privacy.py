@@ -10,19 +10,66 @@ from pydantic_ai.models.wrapper import WrapperModel
 
 # The longest provider message kept, in characters.
 DETAIL_LIMIT = 200
-_SECRETS = re.compile(
-    r"(?i)bearer\s+\S+"  # an Authorization value
-    r"|\b(?:hf|sk|pk|key|tok)[_-][A-Za-z0-9_-]{6,}"  # a provider key
-    r"|\S+@\S+"  # an address
-    r"|[A-Za-z0-9+/=_-]{24,}"  # a token, a digest or encoded data
+# What stands for every part of a provider's message that is not kept.
+REMOVED = "_"
+# The words a provider's message may keep: the terms a refusal is written in.
+# No name, place, identifier or key is among them, so none can be kept.
+_WORDS = frozenset(
+    """
+    a an the this that it its is are was were be been being has have had do does did
+    not no of to in on at by for from with without and or but than as if when while
+    must should can cannot could may might will would please try again later
+    too exceed exceeds exceeded exceeding over under above below within beyond
+    large larger largest small smaller smallest long longer short shorter big bigger
+    high higher low lower less more least most greater fewer equal between up down only
+    max maximum min minimum limit limits limited size sizes length width height side
+    dimension dimensions resolution aspect ratio area megapixel megapixels mp
+    pixel pixels px byte bytes kb mb gb kib mib gib token tokens context window
+    input inputs output outputs request requests response body payload content contents
+    media image images image_url picture photo url uri base64 data file files upload
+    format formats type types mime png jpeg jpg webp gif bmp tiff heic json schema
+    field fields parameter parameters param params argument arguments option options
+    value values property properties key keys api api_key credential credentials
+    invalid valid unsupported supported support supports unknown unrecognized
+    unexpected missing required requires require allowed permitted enabled disabled
+    model models provider providers route routes endpoint endpoints deployment
+    found exist exists existing available unavailable ready loaded
+    error errors failed failure fail bad malformed corrupt corrupted truncated empty
+    decode decoded decoding encode encoded encoding parse parsed parsing read
+    validation validate unprocessable entity rejected refused denied forbidden
+    unauthorized authentication authorization permission rate quota billing payment
+    reduce resize resized downscale smaller_image got received expected given provided
+    you your we our user system assistant role message messages prompt chat
+    completion completions inference vision multimodal text string integer number
+    float boolean array object list null none true false total count per each every
+    http https status code max_tokens temperature stream tool tools tool_choice
+    response_format invalid_request_error bad_request not_found
+    """.split()
 )
+# A whole number, alone or with a second one written onto it (4096x3072, 40:1),
+# or a size: a number, whole or with up to three decimals, and its unit.
+_NUMBER = re.compile(
+    r"\d{1,12}(?:[x:]\d{1,12})?"
+    r"|\d{1,12}(?:\.\d{1,3})?(?:kb|mb|gb|kib|mib|gib|px|mp|k|m|b|%)"
+)
+_EDGES = ".,;:!?()[]{}<>'\"`*=#"
+
+
+def _kept(part: str) -> str:
+    core = part.strip(_EDGES).lower()
+    return core if core in _WORDS or _NUMBER.fullmatch(core) else REMOVED
 
 
 def provider_message(value) -> str | None:
-    """What a provider said about a request it refused, safe to keep: the
-    message of its error body, in printable ASCII on one line, with anything
-    shaped like a credential, an address or encoded data replaced, and cut to
-    ``DETAIL_LIMIT`` characters. None when there is nothing to keep."""
+    """What a provider said about a request it refused, safe to keep.
+
+    The message of its error body, word by word: a word of the fixed list above,
+    a whole number and a size (``_NUMBER``) are kept, in lower case; every other
+    part is replaced by ``REMOVED``, whatever it is. So nothing a provider echoes
+    that is not such a word or number (a key, an address, a name, a place, a
+    coordinate, encoded data) is kept. Cut to ``DETAIL_LIMIT`` characters; None
+    when no word or number is kept.
+    """
     if isinstance(value, dict):
         for key in ("error", "message", "detail", "msg"):
             if value.get(key) is not None:
@@ -32,9 +79,14 @@ def provider_message(value) -> str | None:
         return provider_message(value[0]) if value else None
     if not isinstance(value, str):
         return None
-    text = "".join(c if " " <= c <= "~" else " " for c in value)
-    text = " ".join(_SECRETS.sub("[removed]", text).split())
-    return text[:DETAIL_LIMIT] or None
+    parts = []
+    for part in "".join(c if " " < c <= "~" else " " for c in value).split():
+        kept = _kept(part)
+        if kept != REMOVED or parts[-1:] != [REMOVED]:
+            parts.append(kept)
+    if all(part == REMOVED for part in parts):
+        return None
+    return " ".join(parts)[:DETAIL_LIMIT]
 
 
 class ProviderRequestNotSent(RuntimeError):

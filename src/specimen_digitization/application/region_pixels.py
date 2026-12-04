@@ -11,6 +11,10 @@ its observations recorded still match.
 The scaling changes the crop's pixels only. A region's geometry, which is what
 later steps and the app's overlays use, stays in the photo's original pixels;
 no model returns a position inside a crop.
+
+A crop carries the photo's colour profile, which no scaling makes smaller. A
+crop over the byte bound whose profile is more than an eighth of that bound is
+encoded without the profile, so the pixels always have room to fit.
 """
 
 import io
@@ -48,23 +52,27 @@ def crop_bound_pin() -> dict:
 def crop_bound_of(run) -> dict | None:
     """The run's pinned crop bound, or None for a run that pins none.
 
-    A pin that is not a bound this code knows is refused (ValueError): reading
-    it loosely would cut a crop other than the one the run's readers saw.
+    A pin that is not the bound this code pins, number for number, is refused
+    (ValueError): reading it loosely would cut a crop other than the one the
+    run's readers saw. The production store returns a document's whole numbers
+    as doubles (SQL Connect's Struct transport), so a number is compared by
+    value, and the bound returned always holds exact integers.
     """
     pin = (getattr(run, "dependencies", None) or {}).get(CROP_BOUND_KEY)
     if pin is None:
         return None
+    known = crop_bound_pin()
     if (
         not isinstance(pin, dict)
         or set(pin) != _KEYS
-        or pin["version"] != CROP_BOUND_VERSION
+        or pin["version"] != known["version"]
         or any(
-            type(pin[key]) is not int or pin[key] < 1
+            type(pin[key]) not in (int, float) or pin[key] != known[key]
             for key in ("max_side", "max_pixels", "max_bytes")
         )
     ):
         raise ValueError("reader_crop_bound_invalid")
-    return pin
+    return known
 
 
 def _size_for(width: int, height: int, long_side: int) -> tuple[int, int]:
@@ -94,11 +102,14 @@ def _area(size: tuple[int, int]) -> int:
     return size[0] * size[1]
 
 
-def _encode(crop, turn) -> bytes:
+def _encode(crop, turn, profile: bool = True) -> bytes:
     if turn is not None:
         crop = crop.transpose(turn)
     output = io.BytesIO()
-    crop.save(output, format="PNG")
+    if profile:
+        crop.save(output, format="PNG")
+    else:
+        crop.save(output, format="PNG", icc_profile=None)
     return output.getvalue()
 
 
@@ -114,11 +125,22 @@ def region_png(image, region, bound: dict | None = None):
     size = bounded_size(crop.width, crop.height, bound)
     scaled = crop if size == crop.size else crop.resize(size, Image.Resampling.LANCZOS)
     png = _encode(scaled, transpose)
-    while bound is not None and len(png) > bound["max_bytes"] and max(size) > 1:
+    if bound is None or len(png) <= bound["max_bytes"]:
+        return png
+    # Over the byte bound. The photo's colour profile is written into the crop
+    # and no scaling shrinks it: one over an eighth of the bound is left out.
+    profile = len(crop.info.get("icc_profile") or b"") <= bound["max_bytes"] // 8
+    if not profile:
+        png = _encode(scaled, transpose, profile)
+    while len(png) > bound["max_bytes"] and max(size) > 1:
         # A PNG's bytes follow its pixel count: aim one thirty-second under the
         # side that would meet the byte bound, always scaling the full crop.
         long = max(size)
         root = isqrt(bound["max_bytes"] * 1_000_000 // len(png))
         size = _size_for(crop.width, crop.height, max(1, min(long - 1, long * root * 31 // 32_000)))
-        png = _encode(crop.resize(size, Image.Resampling.LANCZOS), transpose)
+        png = _encode(crop.resize(size, Image.Resampling.LANCZOS), transpose, profile)
+    if len(png) > bound["max_bytes"]:
+        # Unreachable under a bound this code pins (crop_bound_of): one pixel
+        # and a profile of an eighth of the bound are far within it.
+        raise ValueError("reader_crop_bound_unreachable")
     return png

@@ -1450,7 +1450,7 @@ class ProductionAdapters:
                 "model_id": first_pass.model_id,
                 "provider": first_pass.provider,
             }
-        return {
+        pins = {
             "prompts": prompts,
             "routes": routes,
             "adapter_version": "production-v2",
@@ -1458,9 +1458,16 @@ class ProductionAdapters:
             "classifier": self.classifier.pin(run) if self.classifier else None,
             "segmentation": segmentation_pins(),
             "policy": run.profile.execution.model_dump(mode="json"),
-            # The bound on every crop this run sends (region_pixels).
-            CROP_BOUND_KEY: crop_bound_pin(),
         }
+        # The bound on every crop this run sends (region_pixels), pinned when a
+        # run is first pinned. A run pinned before the bound existed is pinned
+        # again without it: its crops and the digests its readings recorded stay
+        # as they were, and its pins still equal the ones it stored (the
+        # evidence pilot compares them, evidence_pilot.runtime_pins_sha256).
+        stored = run.dependencies or {}
+        if "adapter_version" not in stored or CROP_BOUND_KEY in stored:
+            pins[CROP_BOUND_KEY] = crop_bound_pin()
+        return pins
 
     def segment(self, specimen):
         if os.getenv("SPECIMEN_APPROVED_INFERENCE") != "true":

@@ -100,6 +100,55 @@ def test_a_production_run_pins_the_crop_bound():
     assert pins[KEY] == PIN
 
 
+def test_a_run_pinned_before_the_bound_is_pinned_again_without_it():
+    """Its pins stay the ones it stored, so its crops and every comparison with the
+    stored pins (the evidence pilot's) are unchanged."""
+    from specimen_digitization.application.domain import Profile, Run
+    from specimen_digitization.application.production import ProductionAdapters
+    from specimen_digitization.application.human_field_carry import KEY as CARRY_KEY
+
+    adapters = SimpleNamespace(classifier=None)
+    run = Run(profile=Profile(first_pass_route="first-pass-glm"))
+    first = ProductionAdapters.pin_dependencies(adapters, run)
+    # As the code before the bound stored them.
+    run.dependencies = {key: value for key, value in first.items() if key != KEY}
+    again = ProductionAdapters.pin_dependencies(adapters, run)
+    assert KEY not in again and again == run.dependencies
+    # A run pinned with the bound keeps it when it is pinned again (after classify).
+    run.dependencies = dict(first)
+    assert ProductionAdapters.pin_dependencies(adapters, run) == first
+    # A new run that only carries a person's fields forward has no pins yet: it gets the bound.
+    run.dependencies = {CARRY_KEY: {}}
+    assert ProductionAdapters.pin_dependencies(adapters, run)[KEY] == PIN
+
+
+def test_an_evidence_pilot_begun_before_the_bound_resumes(tmp_path, monkeypatch):
+    from specimen_digitization.application.storage import digest
+    from test_evidence_pilot import pilot
+
+    repo, principal, subject, _launch, workflow, _calls = pilot(tmp_path, monkeypatch)
+    begun = workflow.step(principal, subject.id)
+    assert begun.run.dependencies[KEY] == PIN
+    # The run as the code before the bound stored it: no bound, its marker over those pins.
+    pins = {key: value for key, value in begun.run.dependencies.items()
+        if key not in (KEY, "evidence_pilot")}
+    marker = {**begun.run.dependencies["evidence_pilot"], "runtime_pins_sha256": digest(pins)}
+    begun.run.dependencies = {**pins, "evidence_pilot": marker}
+    repo.save(principal, begun, begun.version, "pinned-before-the-bound", digest(marker))
+    resumed = workflow.step(principal, subject.id)
+    assert resumed.run.blocker is None and KEY not in resumed.run.dependencies
+    assert resumed.run.dependencies["evidence_pilot"] == marker
+
+
+def test_an_evidence_pilot_begun_with_the_bound_resumes(tmp_path, monkeypatch):
+    from test_evidence_pilot import pilot
+
+    _repo, principal, subject, _launch, workflow, _calls = pilot(tmp_path, monkeypatch)
+    workflow.step(principal, subject.id)
+    resumed = workflow.step(principal, subject.id)
+    assert resumed.run.blocker is None and resumed.run.dependencies[KEY] == PIN
+
+
 def test_the_model_child_is_given_the_runs_crop_bound(tmp_path, monkeypatch):
     """The child cuts the crop it sends, so the bound must cross to it."""
     from specimen_digitization.application import model_runtime
@@ -212,6 +261,69 @@ def test_a_crop_over_the_byte_bound_is_scaled_until_it_fits(tmp_path):
     assert crop_bytes(blobs, specimen, label) == crop
 
 
+# ---- the photo's colour profile, which no scaling shrinks ----------------------------------------
+
+
+def profile_bytes(length):
+    """Bytes that do not compress, standing for a colour profile of that length."""
+    return hashlib.shake_256(b"colour-profile").digest(length)
+
+
+def jpeg_with_profile(image, profile):
+    """The photo as an ordinary JPEG original carrying the profile, opened as intake keeps it."""
+    output = io.BytesIO()
+    image.save(output, format="JPEG", quality=90, icc_profile=profile)
+    return Image.open(io.BytesIO(output.getvalue()))
+
+
+def test_a_profile_larger_than_the_byte_bound_is_left_out_and_the_pixels_are_kept():
+    """A JPEG under the upload limit can carry a profile over 8 MB. The crop still fits
+    the bound, and its pixels are not scaled away to make room for the profile."""
+    image = jpeg_with_profile(photo(900, 400), profile_bytes(9_000_000))
+    label = region(0, 0, 900, 400)
+    assert len(legacy_png(image, label)) > PIN["max_bytes"]
+    crop = region_png(image, label, PIN)
+    assert len(crop) <= PIN["max_bytes"]
+    with Image.open(io.BytesIO(crop)) as sent:
+        assert "icc_profile" not in sent.info
+        assert sent.size == (900, 400) and sent.tobytes() == image.convert("RGB").tobytes()
+    assert region_png(image, label, PIN) == crop
+    # Without a bound the crop is what it was, profile and all.
+    assert region_png(image, label) == legacy_png(image, label)
+
+
+@pytest.mark.parametrize("length", [3_000, 1_000_000])
+def test_a_profile_within_an_eighth_of_the_bound_stays_on_a_scaled_crop(length):
+    """Counted against the byte bound: the pixels are scaled until both fit."""
+    profile = profile_bytes(length)
+    image = jpeg_with_profile(photo(2_400, 2_000, noise=True), profile)
+    label = region(0, 0, 2_400, 2_000)
+    assert len(legacy_png(image, label)) > PIN["max_bytes"]
+    crop = region_png(image, label, PIN)
+    assert PIN["max_bytes"] // 2 < len(crop) <= PIN["max_bytes"]
+    with Image.open(io.BytesIO(crop)) as sent:
+        assert sent.info["icc_profile"] == profile
+        assert sent.width < 2_400 and abs(sent.width * 2_000 - sent.height * 2_400) <= 2_400
+
+
+def test_a_crop_within_the_byte_bound_keeps_any_profile_byte_for_byte():
+    image = jpeg_with_profile(photo(900, 400), profile_bytes(2_000_000))
+    label = region(0, 0, 900, 400)
+    crop = region_png(image, label, PIN)
+    assert crop == legacy_png(image, label) and len(crop) <= PIN["max_bytes"]
+    # The same profile on a crop over the bound is left out: it is over an eighth of it.
+    noisy = jpeg_with_profile(photo(2_400, 2_000, noise=True), profile_bytes(2_000_000))
+    scaled = region_png(noisy, region(0, 0, 2_400, 2_000), PIN)
+    with Image.open(io.BytesIO(scaled)) as sent:
+        assert "icc_profile" not in sent.info and len(scaled) <= PIN["max_bytes"]
+
+
+def test_a_bound_no_crop_can_meet_is_refused_not_passed_over():
+    """Only under a bound this code never pins (crop_bound_of refuses it for a run)."""
+    with pytest.raises(ValueError, match="reader_crop_bound_unreachable"):
+        region_png(photo(40, 30), region(0, 0, 40, 30), {**PIN, "max_bytes": 10})
+
+
 @pytest.mark.parametrize("turns", [0, 1, 2, 3])
 def test_a_point_of_the_region_keeps_its_place_in_the_scaled_crop(tmp_path, turns):
     """Scaling changes the crop's pixels only: a point at a fraction of the region is at
@@ -269,6 +381,11 @@ def test_bounded_size_is_the_first_size_a_crop_is_encoded_at():
         "reader-crop-bound-v1",
         {**PIN, "version": "reader-crop-bound-v2"},
         {**PIN, "max_side": 0},
+        # The version's own numbers, no others.
+        {**PIN, "max_side": 512},
+        {**PIN, "max_bytes": 7_999_999},
+        {**PIN, "max_pixels": 8_000_000.5},
+        {**PIN, "max_side": float("nan")},
         {**PIN, "max_bytes": "8000000"},
         {**PIN, "max_pixels": True},
         {key: value for key, value in PIN.items() if key != "max_bytes"},
@@ -279,6 +396,43 @@ def test_a_pin_that_is_not_a_known_bound_is_refused(tmp_path, pin):
     specimen, blobs = specimen_with(tmp_path, photo(40, 30), {KEY: pin})
     with pytest.raises(ValueError, match="reader_crop_bound_invalid"):
         crop_bytes(blobs, specimen, region(0, 0, 40, 30))
+
+
+def test_the_pin_read_back_from_the_production_store_is_the_same_bound(tmp_path):
+    """SQL Connect's Struct transport returns a document's whole numbers as doubles
+    (3072.0). The pin is still the run's bound, and the crop is the same bytes."""
+    from google.protobuf import json_format
+    from google.protobuf.struct_pb2 import Struct
+
+    stored = json_format.MessageToDict(json_format.ParseDict({KEY: PIN}, Struct()))
+    assert type(stored[KEY]["max_side"]) is float
+    image, label = photo(4_752, 3_168), region(0, 0, 4_752, 3_168)
+    transported, blobs = specimen_with(tmp_path, image, stored)
+    exact, _ = specimen_with(tmp_path, image, {KEY: PIN})
+    bound = region_pixels.crop_bound_of(transported.run)
+    assert bound == PIN and all(type(bound[key]) is int for key in ("max_side", "max_pixels", "max_bytes"))
+    crop = crop_bytes(blobs, transported, label)
+    assert crop == crop_bytes(blobs, exact, label) and size_of(crop) == (3_072, 2_048)
+    # The byte loop's integer arithmetic too (a noise crop over the byte bound).
+    noisy = photo(2_400, 2_000, noise=True)
+    transported, blobs = specimen_with(tmp_path, noisy, stored)
+    assert len(crop_bytes(blobs, transported, region(0, 0, 2_400, 2_000))) <= PIN["max_bytes"]
+
+
+def test_a_run_pinned_through_the_production_store_is_pinned_again_with_the_bound():
+    from google.protobuf import json_format
+    from google.protobuf.struct_pb2 import Struct
+
+    from specimen_digitization.application.domain import Profile, Run
+    from specimen_digitization.application.production import ProductionAdapters
+    from specimen_digitization.application.storage import digest
+
+    adapters = SimpleNamespace(classifier=None)
+    run = Run(profile=Profile(first_pass_route="first-pass-glm"))
+    first = ProductionAdapters.pin_dependencies(adapters, run)
+    run.dependencies = json_format.MessageToDict(json_format.ParseDict(first, Struct()))
+    again = ProductionAdapters.pin_dependencies(adapters, run)
+    assert again[KEY] == PIN and digest(again) == digest(run.dependencies) == digest(first)
 
 
 # ---- the integrity check follows the run's pin -------------------------------------------------
