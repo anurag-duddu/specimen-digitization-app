@@ -37,6 +37,7 @@ from .domain import (
     MANDATORY,
     FirstPassDecision,
     FirstPassDifference,
+    LookupStatus,
     Observation,
     ReaderHandoff,
     ReadingSpan,
@@ -342,11 +343,13 @@ def _prepared(adapter, specimen, region, readings):
     if not selected.serves_with_images("transcription_first_pass"):
         # The crop goes only to a first-pass route with image input (HARNESS.md 5).
         raise OperationalBlock("pinned_model_route_unavailable")
-    if run.dependencies.get("routes", {}).get(route_id) != {
-        "model_id": selected.model_id,
-        "provider": selected.provider,
-    }:
+    # The provider the run's pin names: the route's own, or its pinned fallback
+    # after a rate limit (serving_route). Any other pin blocks.
+    serving = serving_route(run, selected)
+    if serving is None:
         raise OperationalBlock("pinned_model_route_unavailable")
+    at_fallback = serving.provider != selected.provider
+    selected = serving
     try:
         prompt = ResolvedPrompt.model_validate(
             run.dependencies["prompts"][PromptName.FIRST_PASS_UNITS.value]
@@ -362,12 +365,17 @@ def _prepared(adapter, specimen, region, readings):
     # the reader's is (transcription.build_literal_transcription_agent).
     from ..field_research.experts import ClientTimeouts
 
-    model = PrivateProviderModel(ClientTimeouts(gateway.model_for(route_id)))
+    model = PrivateProviderModel(
+        ClientTimeouts(
+            gateway.fallback_model_for(route_id) if at_fallback else gateway.model_for(route_id)
+        )
+    )
     if bound := price.get("max_input_tokens") or price.get("context_tokens"):
         model = InputBoundModel(model, bound, image_rule(prices, route_id))
     return SimpleNamespace(
         route_id=route_id,
         selected=selected,
+        at_fallback=at_fallback,
         prompt=prompt,
         timeout=timeout,
         image=image,
@@ -815,6 +823,7 @@ def _unpicked(region_id: str, readings, rationale: str, call: Observation) -> Fi
 def first_pass_units_direct(adapter, specimen, region, readings):
     """The units path's call for one region, in the isolated model child: the label's units and
     the _unpicked decision."""
+    from .reliability import AdapterFailure
     from .workflow import OperationalBlock
 
     prepared = _prepared(adapter, specimen, region, readings)
@@ -843,7 +852,13 @@ def first_pass_units_direct(adapter, specimen, region, readings):
             raise ModelRetry("; ".join(found))
         return output
 
-    called = _called(agent, prepared, request)
+    try:
+        called = _called(agent, prepared, request)
+    except AdapterFailure as failure:
+        renamed = fallback_failure(failure) if prepared.at_fallback else None
+        if renamed is None:
+            raise
+        raise renamed from failure
     result = called[0]
     call = _call_record(adapter, specimen, region, prepared, agent, request, called)
     if result is None:
@@ -900,6 +915,180 @@ ROUTE_REPINS = "route_repins"
 ROUTE_REPIN_RULES = "first-pass-same-model-provider-repin-v1"
 
 
+# A first-pass route's second provider (model_gateway, fallback_provider), pinned
+# beside the route when the run is first pinned: `run.dependencies[FALLBACK_PIN]`,
+# None for a route that names none (production.pin_dependencies).
+# The run's route pin moves between the two (turn_provider), each move kept in
+# `run.dependencies[ROUTE_REPINS]` (HARNESS.md section 3, Failures).
+FALLBACK_PIN = "first_pass_fallback"
+FALLBACK_RULES = "first-pass-rate-limit-fallback-v1"
+# The code of a failed attempt at the fallback whose HTTP status would block the
+# run at the route's own provider, or is 402: this prefix and the status.
+FALLBACK_FAILURE = "first_pass_fallback_http_"
+
+
+def fallback_failure(failure):
+    """A failure of an attempt sent to the fallback, under the code that names
+    it there (``first_pass_fallback_http_<status>``); None for a failure that
+    keeps its own code.
+
+    - A request the provider refuses as invalid (an option it does not take, a
+      model it no longer serves), an HTTP 401 and an HTTP 403 block a run at
+      the route's own provider and name their cause. At the fallback each is a
+      failed attempt, retried as a provider error is, after which the pin
+      returns to the route's provider (turn_provider): a run with a fallback
+      is never blocked where one without it would have asked again.
+    - An HTTP 402 is retried as before. It gets its own code because it is how
+      a token that may not use the fallback has shown (2026-10-18, HARNESS.md
+      section 5): the worker's log line then says so.
+
+    A rate limit, a server error and a failure with no HTTP status keep their
+    codes. Only the code and the status change; what the failure says about
+    cost (refused, usage, an unknown outcome) is kept. The HTTP status is read
+    here, in the model child, because it does not cross to the worker.
+    """
+    from .reliability import REJECTED_HTTP_STATUSES, AdapterFailure
+
+    status = getattr(failure.__cause__, "status_code", None)
+    if type(status) is not int or status not in {401, 402, 403, *REJECTED_HTTP_STATUSES}:
+        return None
+    return AdapterFailure(
+        f"{FALLBACK_FAILURE}{status}",
+        LookupStatus.PROVIDER,
+        retry_after_seconds=failure.retry_after_seconds,
+        outcome_unknown=failure.outcome_unknown,
+        refused=failure.refused,
+        usage=failure.usage,
+    )
+
+
+def waiting_blocker(code: str) -> str:
+    """The blocker a run shows while a failed attempt waits for its retry.
+
+    The app tells a wait from a failure by a fixed set of retry causes
+    (processing_wait.dart), and it is released apart from the API. The
+    fallback's own failure codes are provider errors to it; the code itself
+    stays on the worker's log line and on a given-up finding.
+    """
+    return "model_provider_error" if code.startswith(FALLBACK_FAILURE) else code
+
+
+def fallback_pin(route) -> dict | None:
+    """What a run pins for a first-pass route's fallback; None when it names none."""
+    fallback = route.fallback
+    if fallback is None:
+        return None
+    return {
+        "route_id": route.route_id,
+        "model_id": fallback.model_id,
+        "provider": fallback.provider,
+    }
+
+
+def _registered(run, route=None):
+    """The run's first-pass route as registered (or `route`, the caller's copy
+    of it), when it serves the first pass with images; else None."""
+    from ..model_gateway import HUGGINGFACE_ROUTES
+
+    route_id = run.profile.first_pass_route
+    current = HUGGINGFACE_ROUTES.get(route_id) if route is None else route
+    if (
+        route_id is None
+        or current is None
+        or current.route_id != route_id
+        or not current.serves_with_images("transcription_first_pass")
+    ):
+        return None
+    return current
+
+
+def pinned_fallback(run, route=None):
+    """The run's first-pass route at its fallback provider, when the run pinned
+    exactly the fallback the route names today; else None.
+
+    A run pinned before the route had a fallback, a route that has dropped or
+    changed it, or a malformed pin has none: its first pass stays with the
+    route's own provider.
+    """
+    current = _registered(run, route)
+    if current is None:
+        return None
+    pin = fallback_pin(current)
+    if pin is None or run.dependencies.get(FALLBACK_PIN) != pin:
+        return None
+    return current.fallback
+
+
+def serving_route(run, route=None):
+    """The first-pass route at the provider the run's pin names: the registered
+    route, or its pinned fallback (pinned_fallback); None for any other pin."""
+    current = _registered(run, route)
+    pins = run.dependencies.get("routes")
+    if current is None or not isinstance(pins, dict):
+        return None
+    pinned = pins.get(current.route_id)
+    for candidate in (current, pinned_fallback(run, current)):
+        if candidate is not None and pinned == {
+            "model_id": candidate.model_id,
+            "provider": candidate.provider,
+        }:
+            return candidate
+    return None
+
+
+def sent_to_provider(run) -> str | None:
+    """The provider the run's next first-pass attempt is sent to, for a run that
+    pinned a fallback; None for any other run, whose route has one provider."""
+    if not run.dependencies.get(FALLBACK_PIN):
+        return None
+    serving = serving_route(run)
+    return None if serving is None else serving.provider
+
+
+def turn_provider(run, at, *, rate_limited: bool) -> str | None:
+    """After a failed attempt of an ordinary first pass, move the run's pin
+    between the route's provider and its pinned fallback; "fallback" or
+    "primary" for the side it moved to, None when it stays.
+
+    - At the route's provider, only a rate limit moves it: the next attempt
+      goes to the fallback. A timeout or a provider error stays, as before.
+    - At the fallback, any failed attempt moves it back: the fallback serves
+      the run only while it answers.
+
+    The move is the pin itself, so it holds for the run's later labels too, and
+    the provider circuit, keyed by the pin's provider, is the new provider's
+    own. No attempt is added: the step's next attempt, within `max_attempts`,
+    is the one that goes there. The price list is keyed by route, so the
+    reservation and the run's cap are unchanged. Each move is recorded in
+    ``ROUTE_REPINS``. A run without a pinned fallback never moves.
+    """
+    current = _registered(run)
+    fallback, serving = pinned_fallback(run, current), serving_route(run, current)
+    if fallback is None or serving is None:
+        return None
+    if serving.provider == fallback.provider:
+        target, side = current, "primary"
+    elif rate_limited:
+        target, side = fallback, "fallback"
+    else:
+        return None
+    run.dependencies["routes"][current.route_id] = {
+        "model_id": target.model_id,
+        "provider": target.provider,
+    }
+    run.dependencies.setdefault(ROUTE_REPINS, []).append(
+        {
+            "route_id": current.route_id,
+            "model_id": current.model_id,
+            "from_provider": serving.provider,
+            "to_provider": target.provider,
+            "at": at.isoformat(),
+            "rule": FALLBACK_RULES,
+        }
+    )
+    return side
+
+
 def repinnable_first_pass_route(run):
     """The current registered first-pass route when the run's pin names the same
     model at another provider; else None.
@@ -908,7 +1097,8 @@ def repinnable_first_pass_route(run):
     route that is no longer registered or no longer serves the first pass with
     images is never moved, so its step still blocks as
     ``pinned_model_route_unavailable``. The price list is keyed by route, so the
-    step's reservation and the run's cap are unchanged.
+    step's reservation and the run's cap are unchanged. A pin at the run's
+    pinned fallback (pinned_fallback) is not a stale pin and is not moved here.
     """
     from ..model_gateway import HUGGINGFACE_ROUTES
 
@@ -925,6 +1115,9 @@ def repinnable_first_pass_route(run):
         or pinned["model_id"] != current.model_id
         or pinned["provider"] == current.provider
     ):
+        return None
+    fallback = pinned_fallback(run, current)
+    if fallback is not None and pinned["provider"] == fallback.provider:
         return None
     return current
 

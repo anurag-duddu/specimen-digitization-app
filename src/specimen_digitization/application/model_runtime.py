@@ -199,7 +199,9 @@ def invoke_model(
         "profile": run.profile.model_dump(mode="json"),
         "dependencies": {
             k: run.dependencies[k]
-            for k in ("routes", "prompts")
+            # The first-pass route's second provider: the child serves a pin at
+            # it only when the run pinned it (first_pass.serving_route).
+            for k in ("routes", "prompts", "first_pass_fallback")
             if k in run.dependencies
         },
     }

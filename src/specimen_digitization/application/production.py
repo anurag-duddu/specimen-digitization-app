@@ -1449,7 +1449,7 @@ class ProductionAdapters:
                 "model_id": first_pass.model_id,
                 "provider": first_pass.provider,
             }
-        return {
+        pins = {
             "prompts": prompts,
             "routes": routes,
             "adapter_version": "production-v2",
@@ -1458,6 +1458,24 @@ class ProductionAdapters:
             "segmentation": segmentation_pins(),
             "policy": run.profile.execution.model_dump(mode="json"),
         }
+        # The first-pass route's second provider (None when it names none). A
+        # run is pinned before it is classified and again after, with the
+        # profile it was classified to, so the key itself is what a run gains
+        # when it is first pinned, and only a run that holds the key has its
+        # value pinned again. A run pinned before the key existed never gains
+        # it: its pins stay the ones it stored, as an evidence pilot's
+        # comparison of its stored pins requires, and it never uses a fallback.
+        from .first_pass import FALLBACK_PIN, fallback_pin
+
+        stored = run.dependencies or {}
+        if "adapter_version" not in stored or FALLBACK_PIN in stored:
+            pins[FALLBACK_PIN] = (
+                fallback_pin(first_pass)
+                if first_pass is not None
+                and first_pass.serves_with_images("transcription_first_pass")
+                else None
+            )
+        return pins
 
     def segment(self, specimen):
         if os.getenv("SPECIMEN_APPROVED_INFERENCE") != "true":

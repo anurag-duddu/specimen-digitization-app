@@ -1089,6 +1089,15 @@ class Workflow:
         # call's (reliability.reported_usage), or parse's extraction. Recorded at
         # what they cost (lane_costs.record_step); None stays reserved in full.
         call_usage = None
+        # The provider a first pass's attempt is sent to, for its cost row and
+        # its audit event (a run that pinned a second provider only): read
+        # before the call, because a failed attempt may move the pin
+        # (first_pass.turn_provider).
+        sent_to = None
+        if step.startswith("first_pass:"):
+            from .first_pass import sent_to_provider
+
+            sent_to = sent_to_provider(run)
         observed = len(run.observations)
         # The run's fields, evidence and usage before parse touches them; put
         # back when parse does not end (below).
@@ -1227,7 +1236,7 @@ class Workflow:
             elif step.startswith("first_pass:"):
                 region = next(r for r in run.regions if r.id == step.split(":", 1)[1])
                 readings = [o for o in run.observations if o.region_id == region.id]
-                from .first_pass import give_up, is_material
+                from .first_pass import give_up, is_material, turn_provider
                 from .reading_units import declared_profile_for_run
                 from .reading_units import problems as unit_problems
 
@@ -1246,6 +1255,12 @@ class Workflow:
                     # alignment_units at adjudicate, and the record goes to
                     # review (HARNESS.md section 3, Failures).
                     give_up(run, region.id, failure.code)
+                    # The run's later labels start at the other provider.
+                    turn_provider(
+                        run,
+                        self.clock(),
+                        rate_limited=failure.status == LookupStatus.RATE_LIMITED,
+                    )
                     reading_failure = failure.code
                     refusal = failure.code if failure.refused else None
                     call_usage = failure.usage
@@ -1258,6 +1273,7 @@ class Workflow:
                         error=failure,
                         status=failure.status.value,
                         code=log_code(failure.code),
+                        **({"provider": log_code(sent_to)} if sent_to else {}),
                     )
                     decision = None
                 if decision is not None:
@@ -1647,12 +1663,34 @@ class Workflow:
             run.blocker = "external_outcome_unknown" if outcome_unknown else exc.code
             run.stage = "processing_blocked"
             run.disposition = None
+            turned = None
+            if ordinary_first_pass:
+                from .first_pass import turn_provider, waiting_blocker
+
+                if not outcome_unknown:
+                    run.blocker = waiting_blocker(exc.code)
+
+                # A run that pinned a second provider for its first pass: a rate
+                # limit sends the next attempt to it, and a failure there sends
+                # the next one back (HARNESS.md section 3, Failures). No attempt
+                # is added: the retry below is the step's next, within
+                # max_attempts.
+                turned = turn_provider(
+                    run,
+                    self.clock(),
+                    rate_limited=exc.status == LookupStatus.RATE_LIMITED,
+                )
             if not outcome_unknown and failure_is_retryable(run, step, exc.status):
+                # An attempt that now goes to the fallback is not asking the
+                # provider that refused: it waits the ordinary backoff, not the
+                # rate limit's floor.
+                elsewhere = turned == "fallback"
                 self.schedule_retry(
                     run,
                     step,
-                    exc.retry_after_seconds,
-                    rate_limited=exc.status == LookupStatus.RATE_LIMITED,
+                    None if elsewhere else exc.retry_after_seconds,
+                    rate_limited=exc.status == LookupStatus.RATE_LIMITED
+                    and not elsewhere,
                 )
             # The SAM 3 service answers a repeat of a run's request from the
             # response it stored (sam3_server.RunSegmenter). These repeatable
@@ -1672,6 +1710,8 @@ class Workflow:
                 blocker=log_code(run.blocker),
                 stage=run.stage,
                 outcome_unknown=outcome_unknown,
+                # A first pass with two pinned providers: the one that failed.
+                **({"provider": log_code(sent_to)} if sent_to else {}),
             )
         except OperationalBlock as exc:
             circuit_failure = (
@@ -1804,6 +1844,7 @@ class Workflow:
                 failure=reading_failure,
                 refusal=refusal,
                 usage=call_usage,
+                served_by=sent_to,
             )
         if billable and not run.profile.synthetic:
             if self.settle_retained_cost is not None:
@@ -1818,7 +1859,10 @@ class Workflow:
                 actor=principal.user_id,
                 action="workflow_step",
                 reason=step,
-                after={"stage": run.stage, "blocker": run.blocker},
+                # A first pass of a run with two pinned providers names the one
+                # this attempt was sent to.
+                after={"stage": run.stage, "blocker": run.blocker}
+                | ({"provider": sent_to} if sent_to else {}),
             )
         )
         from .active_graph import save_recoverably
