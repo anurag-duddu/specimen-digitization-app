@@ -314,16 +314,14 @@ def test_bulk_staging_rejection_is_actionable(tmp_path, large_files, kind):
     assert details["message"] == expected[kind]
 
 
-# Computed using this module's generated fixtures on detached deb4d54a.
+# The fixtures are encoded here, and JPEG/PNG encoder bytes differ between the macOS and Linux Pillow wheels,
+# so byte digests cannot be pinned portably. Pinned instead: the whole record with each digest replaced by what
+# it names ("original" or "view"), plus view pixels equal to the EXIF-transposed decode. Computed with this
+# module's fixtures on origin/main e409d13d; the branch gives the same pins, and on one host the raw digests of
+# main and the branch were byte-identical (docs/SESSION_LEARNINGS.md, MPO/fit CI entry).
 INVARIANT_PINS = {
-    "JPEG": (
-        "5754e45fc4a7c41da9c2dde7bd8ddf228686ffb435e9b3bc83a5cf8fe473529b",  # pragma: allowlist secret
-        "a1d6e42c4a76f082ca4663134704c83d437d2987d4a679cedf5b406a2653b349",  # pragma: allowlist secret
-    ),
-    "PNG": (
-        "c6137c90503857eb433c86c5faabb0cc1b91917d8f10d8759c2d32a0f269d201",  # pragma: allowlist secret
-        "48de44e87d83cfa3ed1468a81cd7edeaa7379f9eb42b9276812767df5cf06328",  # pragma: allowlist secret
-    ),
+    "JPEG": "722c9def756852aedb76a1520e03ac9d57d9ef7b59941c6a2b90026810518323",  # pragma: allowlist secret
+    "PNG": "304349c5d0f4e98fe266a99915754174e028c6f5a18e024723384790c841e63f",  # pragma: allowlist secret
 }
 
 
@@ -331,10 +329,24 @@ def invariant_data(fmt):
     return encoded(square_image((3000, 2000)), orientation=6) if fmt == "JPEG" else encoded(square_image((1200, 900)), "PNG")
 
 
-def hashes(result, blobs):
+def invariant_record(result, data, blobs):
     view = blobs.get(result["view_derivative"]["blob_ref"])
-    return (hashlib.sha256(view).hexdigest(), hashlib.sha256(json.dumps(
-        result, sort_keys=True, separators=(",", ":")).encode()).hexdigest())
+    names = {hashlib.sha256(data).hexdigest(): "original", hashlib.sha256(view).hexdigest(): "view"}
+
+    def name(value):
+        if isinstance(value, dict):
+            return {key: name(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [name(item) for item in value]
+        if isinstance(value, str) and len(value) == 64 and all(c in "0123456789abcdef" for c in value):
+            return names[value]  # A digest of anything else fails here.
+        return value
+
+    with Image.open(io.BytesIO(view)) as got, Image.open(io.BytesIO(data)) as original:
+        want = ImageOps.exif_transpose(original).convert("RGB")
+        assert got.format == "PNG" and got.mode == "RGB" and got.size == want.size
+        assert got.tobytes() == want.tobytes()
+    return hashlib.sha256(json.dumps(name(result), sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
 @pytest.mark.parametrize("fmt", ["JPEG", "PNG"])
@@ -342,7 +354,7 @@ def test_insect_invariance_and_fit_false_raster(tmp_path, fmt):
     blobs = LocalBlobs(tmp_path)
     data = invariant_data(fmt)
     result = verify(data, blobs, codec_policy_for(("JPEG", "PNG")), media="image/jpeg" if fmt == "JPEG" else "image/png")
-    assert hashes(result, blobs) == INVARIANT_PINS[fmt]
+    assert invariant_record(result, data, blobs) == INVARIANT_PINS[fmt]
     assert blobs.get(result["blob_ref"]) == data
     assert result["processing_derivative"] is None
     assert result["pixel_basis"] == "original_pixel_edges"
