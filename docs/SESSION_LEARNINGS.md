@@ -27169,3 +27169,10 @@ approvals were requested together; cloud setup remained unapplied when recorded.
 - Fix: pin the record with each digest replaced by what it names ("original"/"view"), and require the view's pixels to equal the EXIF-transposed decode. Pins computed on origin/main e409d13d and on the branch agree; on this macOS host main's and the branch's raw digests were also byte-identical. Mutating main (no transpose; renamed view algorithm) fails the test.
 - Reusable gotcha: never pin digests of bytes a test encodes itself; pin decoded pixels and structure, or ship fixture bytes as files.
 - The same CI run's Android build failed on a Gradle plugin download (network), unrelated.
+
+## 2026-12-04 - quality_check under a profile that lists HEIC or MPO (enable session, PR #483)
+
+- Defect found by the coordinator's real run (27 of 27 photos blocked, USD 0): for an asset without a processing derivative, `collection_runtime.quality_check` passed the profile's whole `allowed_input_formats` to `ImageLimits`, whose `allowed_formats` accepts only JPEG/PNG/TIFF, so any profile listing "HEIC" (or "MPO") raised a pydantic ValidationError for every plain JPEG. HEIC and MPO photos always take the derivative branch, which is why HEIC tests were green.
+- Fix: `image_quality.DIRECT_FORMATS` names what `diagnose_image` decodes in process; the direct branch checks the original against the profile's formats intersected with it. A format the profile does not list stays refused (including a profile listing only HEIC), Insects ("JPEG", "PNG") is unchanged, and the derivative branch is untouched.
+- Red run: `tests/test_quality_check_formats.py` on origin/main 65a73493 fails 11 cases (all those listing HEIC or MPO); the Insects and default-profile cases pass there. The new end-to-end intake-then-quality_check test fails for the small JPEG without the fix.
+- Reusable gotcha: a profile list fed to a narrower Literal is a crash, not a refusal; intersect with what the consumer can decode, and test a plain JPEG under every newly allowed format.

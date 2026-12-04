@@ -546,3 +546,19 @@ def test_source_import_fits_an_object_over_the_sam_limit(tmp_path, monkeypatch):
     assert source_import.verified_image(data, ("image/png",))[4] == {}
     small = encoded(marked((150, 100), (10, 10, 20, 20)), "PNG")
     assert source_import.verified_image(small, ("image/png",), blobs)[4] == {}
+
+
+@pytest.mark.parametrize("kind", ["MPO", "JPEG", "large JPEG"])
+def test_intake_then_quality_check_under_a_profile_listing_heic_and_mpo(tmp_path, kind):
+    from specimen_digitization.application.collection_runtime import quality_check
+
+    formats = ("JPEG", "PNG", "HEIC", "MPO")
+    blobs = LocalBlobs(tmp_path)
+    data = mpo() if kind == "MPO" else encoded(square_image((5000, 4000) if kind == "large JPEG" else (240, 160)))
+    result = verify(data, blobs, codec_policy_for(formats, policy(enable_mpo=True)))
+    specimen = as_specimen(result, data)
+    specimen = specimen.model_copy(update={"run": specimen.run.model_copy(
+        update={"profile_snapshot": {"allowed_input_formats": list(formats)}})})
+    # MPO and the fitted JPEG are checked through their derivative, the small JPEG directly.
+    assert (result["processing_derivative"] is None) is (kind == "JPEG")
+    assert quality_check(specimen, blobs) is None, specimen.asset.quality_diagnostics

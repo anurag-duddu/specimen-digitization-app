@@ -12,6 +12,11 @@ from pydantic import Field
 from .collection_profiles import FrozenRecord
 
 
+# Formats `diagnose_image` decodes in process. A profile may also list formats that reach the pipeline only
+# through a processing derivative (HEIC, MPO); those never apply to an original checked directly.
+DIRECT_FORMATS = ("JPEG", "PNG", "TIFF")
+
+
 class ImageLimits(FrozenRecord):
     max_bytes: int = Field(default=25_000_000, gt=0, le=25_000_000)
     max_axis: int = Field(default=20_000, gt=0, le=20_000)
