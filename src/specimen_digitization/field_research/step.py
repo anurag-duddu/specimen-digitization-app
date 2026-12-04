@@ -5221,27 +5221,36 @@ def read_alike(run, region_id: str, reasons: Sequence[str]) -> frozenset[str]:
     recomputed on the run as it is now. These labels carry no QR code and most specimens have one
     label, so a difference between readers anywhere on it held the record whatever its catalogue
     number and name showed (paid sample of 2026-12-03: the only hold on three records whose number
-    was settled and unmarked). The owner's ruling of 2026-11-18: "As long as the mandatory ones
-    are filled it should be cleared".
+    was settled and unmarked). The owner's words of 2026-11-18: "As long as the mandatory ones
+    are filled it should be cleared", and of reader differences, "we shouldnt be paralysed by it,
+    our harness helps in clarifying anyway so the goal is to self resolve".
 
     The doubt does not reach a field drawn from the label when all of this holds: the label's
     first pass was not given up on, and two routes and two models read it; the field is
-    supported, settled or as written, and grounded in a raw reading; every reading of the label
-    has a literal row of the label that the value cites as supporting it, and the first pass's
-    units show every reader writing the value's text, the same text at each unit it covers
-    (agreement.written_alike: a row alone does not, its quote holds "Oil Shale" where the reader
-    wrote "Oil Shales"), so the readers differ elsewhere; the label's settlement of the field is cleared
-    (cleared_code: the image or an approved source backs the text, never the readers' agreement
-    alone) and cites such a row; and no reason of this finalize names the field (a mark, an
-    unsettled or unsupported value, the number's format). Where one of them fails, the doubt
-    reaches the field as before. Nothing on an insect run: its number has the QR code
-    (code_confirmed)."""
+    supported, settled or as written, and grounded in a raw reading; the label's settlement of
+    the field is cleared (cleared_code: the image or an approved source backs the text, never
+    the readers' agreement alone) and cites a literal row of the label that the value cites as
+    supporting it; no reason of this finalize names the field (a mark, an unsettled or
+    unsupported value, the number's format); and the label's readers wrote the value:
+    - every reading of the label has such a supporting row, and the first pass's units show
+      every reader writing the value's text, the same text at each unit it covers
+      (agreement.written_alike: a row alone does not, its quote holds "Oil Shale" where the
+      reader wrote "Oil Shales"), so the readers differ elsewhere; or,
+    - for a field other than the catalogue number, most of the label's readings, and at least
+      two, have such a supporting row, and at each of them the first pass names that reader's
+      own text on the image over the whole value (agreement.image_names). So one reader of
+      three who misspells a name ("Coradylus" beside two "Cordylus", paid sample 2b) does not
+      hold the record once the image, the expert and the second opinion (no mark) settled
+      it; one reader of two does, and so does any difference on the catalogue number, which
+      names the specimen and has no code here to confirm it.
+    Where one of them fails, the doubt reaches the field as before. Nothing on an insect run:
+    its number has the QR code (code_confirmed)."""
     profile = declared_profile_of(run)
     readings = [item for item in run.observations if item.region_id == region_id]
     if (profile is None or region_id in given_up_regions(run) or len({item.route_id for item in readings}) < 2
             or len({item.model_id for item in readings}) < 2):
         return frozenset()
-    from .agreement import written_alike
+    from .agreement import image_names, written_alike
 
     named = {key for reason in reasons for key in _reason_fields(reason, run.fields, profile=profile)}
     rows = {item.id: item for item in run.evidence}
@@ -5250,6 +5259,9 @@ def read_alike(run, region_id: str, reasons: Sequence[str]) -> frozenset[str]:
     units = [reading for reading in run_readings(run) if reading.region_id == region_id
         and reading.units is not None and reading.units.units
         and reading.observation_id in reading.units.units[0].readers]
+    named_in_units = {reading.observation_id: reading for reading in units}
+    everyone = {item.id for item in readings}
+    number = contracts.catalogue_field(profile)
     cleared = {finding.field_key: finding for finding in getattr(run, "findings", None) or ()
         if finding.rule_id == SETTLEMENT and finding.field_key
         and finding.reason_code == cleared_code(finding.field_key, region_id)}
@@ -5263,9 +5275,15 @@ def read_alike(run, region_id: str, reasons: Sequence[str]) -> frozenset[str]:
             and row.kind == "literal" and row.region_id == region_id
             and value.evidence_relations.get(identifier) == "supports"}
         wrote = {observation for identifier in own for observation in rows[identifier].observation_ids}
-        if (own & set(finding.evidence_ids) and {item.id for item in readings} <= wrote
-                and {item.id for item in readings} <= {reading.observation_id for reading in units}
-                and written_alike(units, value.literal or "")):
+        if not own & set(finding.evidence_ids) or not everyone <= set(named_in_units):
+            continue
+        literal = value.literal or ""
+        if everyone <= wrote:
+            alike = written_alike(units, literal)
+        else:
+            alike = (key != number and wrote <= everyone and len(wrote) >= 2 and 2 * len(wrote) > len(everyone)
+                and all(image_names(named_in_units[observation], literal) for observation in wrote))
+        if alike:
             found.add(key)
     return frozenset(found)
 
@@ -5342,8 +5360,9 @@ def split_reasons(run, reasons: Sequence[str], *, mandatory: Iterable[str]) -> t
     reason (LABEL_DOUBTS, a language rule's, LABEL_PROVENANCE) names the fields drawn from the
     label (label_fields): it holds when a mandatory field is drawn from it, less, for a doubt about
     the reading, a catalogue number the slide's QR code confirms (code_confirmed) and, for an
-    unresolved transcription, a declared profile's fields that every reader of the label wrote
-    alike and the image or a source backs (read_alike); a label no field
+    unresolved transcription, a declared profile's fields that the label's readers wrote
+    (all of them alike, or for a field other than the catalogue number most of them) and the
+    image or a source backs (read_alike); a label no field
     is drawn from gives the record nothing, so its doubt holds nothing, and a label whose first pass
     was given up is a label like the others. Every other code holds. The fields are not touched: an
     open optional field keeps its state, value, marks, findings and reason."""
@@ -5359,8 +5378,8 @@ def split_reasons(run, reasons: Sequence[str], *, mandatory: Iterable[str]) -> t
                 # doubt: the code, read from the image, decides it (catalogue_code, rules 1 to 3).
                 keys -= code_confirmed(run)
             if code == "unresolved_transcription":
-                # A declared profile's field every reader of the label wrote alike and the image
-                # or a source backs is not the readers' doubt either (read_alike).
+                # A declared profile's field the label's readers wrote and the image or a source
+                # backs is not the readers' doubt either (read_alike).
                 keys -= read_alike(run, rest, reasons)
         elif code not in FIELD_DOUBTS:
             holds.append(reason)

@@ -695,3 +695,204 @@ def test_a_reader_who_wrote_a_longer_name_did_not_write_the_name(tmp_path):
     assert field_step.read_alike(run, region, [doubt]) == {KEY}
     holds, _ = field_step.split_reasons(run, [doubt], mandatory=MINERALS.mandatory_fields)
     assert doubt in holds
+
+
+# One reader of three writes the name differently ---------------------------------------------
+# The paid sample on 980e1c42 (paid-sample-profiles-2b, three readers): herps/img-0495 and
+# vert-paleo/label had both mandatory fields settled and unmarked and one hold only, the
+# label's doubt. In each, one reader of three misspelled the name ("Coradylus" beside two
+# "Cordylus", "Protaspsis" beside two "Protaspis"), the first pass named the two readers'
+# text on the image, and the expert and the second opinion settled it.
+
+THREE = {profile.id: profile for profile in preview_registry(published_registry(
+    environ={"SPECIMEN_NVIDIA_STAGES": "readers"})).profiles if profile.declares_fields}
+HERPS3 = THREE["zoology_amphibians_reptiles_labels"]
+BONES3 = THREE["geology_fossil_vertebrates_labels"]
+LIZARD, LIZARD_MISREAD = "Cordylus tropidosternum", "Coradylus tropidosternum"
+LIZARD_LABEL = f"Field Museum of Natural History\nNo. 251836\nFam. L-8\n{LIZARD}\nLocality Tanzania\nCollector W H Stanley"
+FISH, FISH_MISREAD = "Protaspis", "Protaspsis"
+FISH_LABEL = f"PF 5352\nField Museum of Natural History\n{FISH}\nGeography: USA: Wyoming: Bighorn County"
+
+
+def most(units):
+    """A label's units whose image names the text most of the readers wrote, where it is a
+    text; uncertain elsewhere (test_step.seen_units names only what every reader wrote)."""
+    def named(unit):
+        texts = [span.text for span in unit.readers.values()]
+        top = max(set(texts), key=texts.count)
+        return unit.model_copy(update={"image": top}) if top and 2 * texts.count(top) > len(texts) else unit
+
+    return units.model_copy(update={"units": [named(unit) for unit in units.units]})
+
+
+def last(units):
+    """A label's units whose image names the last reader's text at every unit."""
+    return units.model_copy(update={"units": [
+        unit.model_copy(update={"image": text}) if (text := list(unit.readers.values())[-1].text) else unit
+        for unit in units.units]})
+
+
+def lizard(tmp_path, monkeypatch, profile=HERPS3, image=most, first=None):
+    """herps/img-0495: the first reader misspells the name and reads the collector's initial
+    differently; every other reader writes the label as it is."""
+    import test_step
+
+    monkeypatch.setattr(test_step, "seen_units", image)
+    first = first or LIZARD_LABEL.replace(LIZARD, LIZARD_MISREAD).replace("W H", "W T")
+    names = [f"1{letter}" for letter in "ABC"[:len(profile.model_routes)]]
+    texts = dict(zip(names, [first] + [LIZARD_LABEL] * (len(names) - 1)))
+    candidates = [*[(KEY, reading, "No. 251836", "No. 251836") for reading, text in texts.items() if "251836" in text],
+        *[("name", reading, name, name) for reading, text in texts.items()
+            for name in (LIZARD_MISREAD, LIZARD) if name in text],
+        *[("collectors", reading, text.splitlines()[-1].removeprefix("Collector "), text.splitlines()[-1])
+            for reading, text in texts.items()]]
+    return build_rig(tmp_path, first, LIZARD_LABEL, candidates=candidates, profile=profile)
+
+
+# The expert of every other field finds nothing (script_for), so the collector stays open.
+LIZARD_ANSWERS = {KEY: resolved("251836", reading="1B"), "name": resolved(LIZARD, reading="1B")}
+
+
+def fish(tmp_path, monkeypatch):
+    """vert-paleo/label: the first reader misspells the name and the county."""
+    import test_step
+
+    monkeypatch.setattr(test_step, "seen_units", most)
+    first = FISH_LABEL.replace(FISH, FISH_MISREAD).replace("Bighorn", "Big Horn")
+    candidates = [*[(KEY, reading, "PF 5352", "PF 5352") for reading in ("1A", "1B", "1C")],
+        ("name", "1A", FISH_MISREAD, FISH_MISREAD), ("name", "1B", FISH, FISH), ("name", "1C", FISH, FISH),
+        ("county", "1A", "Big Horn County", "Wyoming: Big Horn County"),
+        *[("county", reading, "Bighorn County", "Wyoming: Bighorn County") for reading in ("1B", "1C")]]
+    return build_rig(tmp_path, first, FISH_LABEL, candidates=candidates, profile=BONES3)
+
+
+FISH_ANSWERS = {KEY: resolved("PF 5352", reading="1B"), "name": resolved(FISH, reading="1B")}
+
+
+@pytest.mark.parametrize(("make", "profile", "answers", "name", "number", "open_field"), [
+    (lizard, HERPS3, LIZARD_ANSWERS, LIZARD, "251836", "collectors"),
+    (fish, BONES3, FISH_ANSWERS, FISH, "PF 5352", "county"),
+], ids=["herps-0495", "vert-paleo-label"])
+def test_one_reader_of_three_who_misspells_the_name_does_not_hold_the_record(
+        make, profile, answers, name, number, open_field, tmp_path, monkeypatch):
+    """Two of three readers write the name, the first pass names their text on the image, the
+    expert settles it and the second opinion sees the same name. The third reader's spelling
+    is a difference the harness resolved; the label's doubt stays beside the record, with its
+    flags, and the optional field no expert settled stays open."""
+    rig = make(tmp_path, monkeypatch)
+    (region,) = (item.id for item in rig.specimen.run.regions)
+    assert len({item.route_id for item in rig.specimen.run.observations}) == 3
+    run = finished(rig, profile, answers, {"name": name})
+    value = run.fields["name"]
+    assert (run.fields[KEY].state, run.fields[KEY].parsed) == (ValueState.SUPPORTED, number)
+    assert (value.state, value.literal) == (ValueState.SUPPORTED, name)
+    # One reader's row contradicts the name; the other two support it.
+    relations = sorted(value.evidence_relations[row.id] for row in run.evidence
+        if row.id in value.evidence_ids and row.kind == "literal")
+    assert relations == ["contradicts", "supports", "supports"]
+    assert run.fields[open_field].state == ValueState.NOT_PRESENT
+    doubt = f"unresolved_transcription:{region}"
+    assert field_step.read_alike(run, region, [doubt]) == {KEY, "name"}
+    assert (run.disposition, run.reasons) == (Disposition.CLEARED, [])
+    assert {doubt, f"mandatory_unresolved:{open_field}", "label_unsettled:name"} <= set(run.open_reasons)
+
+
+def test_a_name_the_image_does_not_name_is_still_held_when_most_readers_wrote_it(tmp_path, monkeypatch):
+    """The same label, and the first pass names nothing where the readers differ: the two
+    readers' agreement alone backs the name, which clears nothing."""
+    import test_step
+
+    rig = lizard(tmp_path, monkeypatch, image=test_step.seen_units)
+    (region,) = (item.id for item in rig.specimen.run.regions)
+    run = finished(rig, HERPS3, LIZARD_ANSWERS, {"name": LIZARD})
+    assert "name" not in field_step.read_alike(run, region, [f"unresolved_transcription:{region}"])
+    assert run.disposition == Disposition.REVIEW
+
+
+def test_each_of_the_readers_who_wrote_the_name_needs_the_image_to_name_their_text(tmp_path, monkeypatch):
+    """The settled record of the test above, and then the first pass's judgement where the
+    readers differ is taken away: the label's cleared settlement alone does not carry the
+    name past the readers' doubt."""
+    from specimen_digitization.application.reading_units import UNCERTAIN
+
+    rig = lizard(tmp_path, monkeypatch)
+    run = rig.specimen.run
+    (region,) = (item.id for item in run.regions)
+    settle(rig, script_for(rig, **LIZARD_ANSWERS))
+    doubt = f"unresolved_transcription:{region}"
+    assert field_step.cleared_code("name", region) in [item.reason_code for item in run.findings]
+    assert field_step.read_alike(run, region, [doubt]) == {KEY, "name"}
+    (unit,) = (unit for label in run.reading_units for unit in label.units
+        if {span.text for span in unit.readers.values()} == {"Cordylus", "Coradylus"})
+    unit.image = UNCERTAIN
+    assert field_step.read_alike(run, region, [doubt]) == {KEY}
+    holds, _ = field_step.split_reasons(run, [doubt], mandatory=HERPS3.mandatory_fields)
+    assert holds == [doubt]
+
+
+def test_one_reader_of_two_is_not_most_readers(tmp_path, monkeypatch):
+    """Two readers, one spelling each, and the first pass names the second reader's: the label
+    settles the name on the image, and the readers' doubt still reaches it."""
+    rig = lizard(tmp_path, monkeypatch, profile=HERPS, image=last)
+    (region,) = (item.id for item in rig.specimen.run.regions)
+    run = finished(rig, HERPS, LIZARD_ANSWERS, {"name": LIZARD})
+    value, doubt = run.fields["name"], f"unresolved_transcription:{region}"
+    assert (value.state, value.literal) == (ValueState.SUPPORTED, LIZARD)
+    assert field_step.cleared_code("name", region) in [item.reason_code for item in run.findings]
+    assert "name" not in field_step.read_alike(run, region, [doubt])
+    assert run.disposition == Disposition.REVIEW and doubt in run.reasons
+
+
+def test_most_readers_never_stand_in_for_all_on_the_catalogue_number(tmp_path, monkeypatch):
+    """One reader of three did not write the number's line at all. The number may settle from
+    the two who did, on the image; with no code to confirm it, the label's doubt reaches it."""
+    first = LIZARD_LABEL.replace("No. 251836", "No.").replace("W H", "W T")
+    rig = lizard(tmp_path, monkeypatch, first=first)
+    (region,) = (item.id for item in rig.specimen.run.regions)
+    run = finished(rig, HERPS3, LIZARD_ANSWERS, {"name": LIZARD})
+    number, doubt = run.fields[KEY], f"unresolved_transcription:{region}"
+    assert (number.state, number.parsed) == (ValueState.SUPPORTED, "251836")
+    assert field_step.cleared_code(KEY, region) in [item.reason_code for item in run.findings]
+    assert KEY not in field_step.read_alike(run, region, [doubt]) and "name" in field_step.read_alike(run, region, [doubt])
+    assert run.disposition == Disposition.REVIEW and doubt in run.reasons
+
+
+def test_a_reason_that_names_the_name_keeps_the_doubt_on_it(tmp_path, monkeypatch):
+    rig = lizard(tmp_path, monkeypatch)
+    (region,) = (item.id for item in rig.specimen.run.regions)
+    run = finished(rig, HERPS3, LIZARD_ANSWERS, {"name": "Cordylus cordylus"})
+    assert run.disposition == Disposition.REVIEW
+    assert {f"unresolved_transcription:{region}", f"marked:name:{region}:{second_opinion.DIFFERS}"} <= set(run.reasons)
+    assert "name" not in field_step.read_alike(run, region, run.reasons)
+
+
+# A number one label writes whole and another inside a longer identifier ------------------------
+
+
+@pytest.mark.parametrize(("line", "numbers"), [
+    ("P10018/1", {"P 10018"}), ("P 10018/1", {"P 10018"}), ("P 10018-a", {"P 10018"}),
+    ("P 10018", set()), ("FMNH P 10018.", set()), ("P 10018/P 10019", set()), ("No. P10018,", set()),
+])
+def test_a_number_written_inside_something_longer_is_listed_as_joined(line, numbers):
+    rule = FOSSILS.catalogue_number
+    assert rule.joined(line) == {rule.read(number) for number in numbers}
+
+
+@pytest.mark.parametrize("longer", ["P10018/1", "P 10018/1", "P10018-a", "FMNH P10018/2"])
+def test_a_number_another_label_writes_inside_a_longer_identifier_does_not_settle(longer):
+    """What the review of a4133889 found: two readers write "P 10018" on one label and two
+    write the longer identifier on another, spaced differently, so the literal is in neither
+    of their texts and no line of theirs lists a second number."""
+    from specimen_digitization.field_research import checks
+
+    rule, heads = FOSSILS.catalogue_number, headings(FOSSILS)
+    assert checks.catalogue_refusal(rule, "P 10018", ["P 10018", "P 10018"], heads) is None
+    refusal = checks.catalogue_refusal(rule, "P 10018", ["P 10018", "P 10018", longer, longer], heads)
+    assert refusal is not None and refusal[0] == "catalogue_literal_not_whole"
+
+
+def test_the_expert_refuses_a_number_another_label_writes_inside_a_longer_identifier():
+    script = Script(call("check_catalog_number", literal="P 10018"), answer("P 10018"),
+        {"outcome": "several_possibilities", "options": ["P 10018", "P10018/1"], "explanation": "Labels differ."})
+    ask(script, FOSSILS, KEY, four("P 10018", "P10018/1"), offered("P 10018", "P10018"))
+    assert "whole catalogue number" in retries(script.seen[2][0])[0]

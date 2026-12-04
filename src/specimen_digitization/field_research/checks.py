@@ -1216,7 +1216,9 @@ def catalogue_refusal(rule, literal: str, texts: Sequence[str], headings: Sequen
     - the literal is not the one whole number the readings write, or a reading that holds
       its text does not write it whole (CatalogueNumberRule.writes: digits from inside a
       longer run or identifier, beside another series' letters, or after any word that is
-      not the field's own heading, the museum's name or a plain word for a number)."""
+      not the field's own heading, the museum's name or a plain word for a number), or a
+      reading writes the number, in any spelling, as part of a longer identifier
+      (CatalogueNumberRule.joined: "P10018/1" beside another label's "P 10018")."""
     number = rule.read(literal)
     if any(UNCATALOGUED.search(text) for text in texts):
         return ("catalogue_uncatalogued", "A reading says this specimen is uncatalogued "
@@ -1229,7 +1231,8 @@ def catalogue_refusal(rule, literal: str, texts: Sequence[str], headings: Sequen
         return ("catalogue_numbers_differ", "The readings write two different accepted "
             "catalogue numbers. Answer several_possibilities with each number; never choose one.")
     if (number is None or found != {number}
-            or any(literal in text and not rule.writes(text, literal, headings) for text in texts)):
+            or any(literal in text and not rule.writes(text, literal, headings) for text in texts)
+            or any(number in rule.joined(line) for text in texts for line in text.splitlines())):
         return ("catalogue_literal_not_whole", "The literal must be a whole catalogue "
             "number of this collection as the readings write it, including its series. "
             "Never take bare digits from a prefixed number, a number from inside another token, "

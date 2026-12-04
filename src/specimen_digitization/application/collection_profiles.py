@@ -301,6 +301,14 @@ class CatalogueNumberRule(FrozenRecord):
         that write "183446/1" and "183446/2" do not both write "183446". Two whole
         numbers joined to each other by a stroke or a hyphen are both listed ("PE
         12345/P 23456", a range "183446-183450")."""
+        spans, _ = self._scan(line)
+        return [(start, end, value) for low, high, start, end, value in spans if not any(
+            a <= low and high <= b and (a, b) != (low, high) for a, b, *_ in spans)]
+
+    def _scan(self, line: str) -> tuple[list[tuple[int, int, int, int, str]], list[tuple[int, int, int, int, str]]]:
+        """The spans of one line the rule reads as a number, as (first word's start, last
+        word's end, text start, text end, number): those that stand apart (numbers), then
+        those that do not (joined)."""
         marks = ".,;:()[]{}\"'"
         words = list(re.finditer(r"[A-Za-z0-9.#]+", line))
         spans: list[tuple[int, int, int, int, str]] = []
@@ -311,14 +319,24 @@ class CatalogueNumberRule(FrozenRecord):
                 if value := self.read(literal):
                     start = word.start() + len(text) - len(text.lstrip(marks))
                     spans.append((word.start(), last.end(), start, start + len(literal), value))
+        read = list(spans)
         while True:
             starts, ends = {span[0] for span in spans}, {span[1] for span in spans}
             kept = [span for span in spans if _stands_apart(line, span[0], span[1], starts, ends)]
             if len(kept) == len(spans):
                 break
             spans = kept
-        return [(start, end, value) for low, high, start, end, value in spans if not any(
-            a <= low and high <= b and (a, b) != (low, high) for a, b, *_ in spans)]
+        return spans, [span for span in read if span not in spans]
+
+    def joined(self, line: str) -> frozenset[str]:
+        """The numbers of this rule's form one line writes only as part of something
+        longer: text the rule reads as a number that does not stand apart (numbers) and
+        does not lie inside a whole number of the line. "P10018/1" writes P 10018 so, and
+        "183446-2" writes 183446 so. A reading that writes a number this way wrote a
+        longer identifier, whatever its spacing, so the number is not whole in it."""
+        whole, parts = self._scan(line)
+        return frozenset(value for low, high, *_, value in parts
+            if not any(a <= low and high <= b for a, b, *_ in whole))
 
     def writes(self, text: str, literal: str, headings: Sequence[str] = ()) -> bool:
         """Whether a reading writes `literal` as a whole number of this rule's form: on one

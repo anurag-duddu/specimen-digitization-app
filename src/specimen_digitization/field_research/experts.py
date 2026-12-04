@@ -923,6 +923,42 @@ SHORTENED_KEYS = frozenset({"source", "query", "status", "evidence_id", "candida
 SHORTENED_CANDIDATE_KEYS = frozenset({"name", "authority_id", "kind"})
 
 
+# What the agent library says when an expert's run ends unchecked, by its messages' fixed
+# openings (pydantic_ai 2.54: _agent_graph.py, _tool_manager.py), as a word for the log.
+_UNCHECKED_CAUSES = (("Model token limit", "token_limit"), ("Exceeded maximum output retries", "output_retries"),
+    ("Content filter", "content_filter"))
+
+
+def _unchecked_cause(error: BaseException) -> str:
+    """Why an expert's run ended with no checked answer, as one word for the log: the model's
+    answer was cut off at its token limit, its answers used every retry, a tool did, the
+    provider filtered it, or something else. Never the message, which can quote the label."""
+    message = str(error)
+    if "exceeded max retries count" in message:
+        return "tool_retries"
+    return next((word for opening, word in _UNCHECKED_CAUSES if message.startswith(opening)), "other")
+
+
+def _retry_kinds(messages: Sequence[ModelMessage]) -> str:
+    """What the expert was asked to do again, counted by kind for the log: `check` (an answer
+    or a tool call this module's checks refused), `schema` (an answer or a call whose
+    arguments were not the tool's), `unknown_tool` (a tool the expert does not have) and
+    `no_answer` (a response with no tool call). Counts only: a retry's text can quote the label."""
+    kinds: dict[str, int] = {}
+    for message in messages:
+        for part in message.parts if isinstance(message, ModelRequest) else ():
+            if not isinstance(part, RetryPromptPart):
+                continue
+            if not isinstance(part.content, str):
+                kind = "schema"
+            elif part.tool_name is None:
+                kind = "no_answer"
+            else:
+                kind = "unknown_tool" if part.content.startswith("Unknown tool name") else "check"
+            kinds[kind] = kinds.get(kind, 0) + 1
+    return ",".join(f"{kind}={count}" for kind, count in sorted(kinds.items())) or "none"
+
+
 def _tool_returns(messages: Sequence[ModelMessage]) -> bool:
     """Whether the run so far holds a tool's result."""
     return any(isinstance(part, ToolReturnPart) for message in messages if isinstance(message, ModelRequest)
@@ -1063,6 +1099,7 @@ def make_resolver(
         # Every answer the checks refused, when none stood (FieldOutcome.rejected; the units path).
         rejected: tuple[tuple[str, str | None], ...] = ()
         deadline = asyncio.timeout(field_timeout_seconds)
+        messages: list[ModelMessage] = []
         try:
             async with deadline:
                 model = metered = MeteredModel(model_factory(), meter)
@@ -1100,9 +1137,11 @@ def make_resolver(
             # A provider's own failure reaches the handler below, as
             # TimeoutError, ModelHTTPError or RuntimeError
             # (provider_privacy.PrivateProviderModel).
+            # paid sample of 2026-12-03: 72 fields of 27 records ended here, 60 with no answer
+            # this module's checks had refused, and the log could not say why.
             LOGGER.warning(
-                "field_research expert answer unchecked: field=%s error=%s",
-                task.key, type(error).__name__,
+                "field_research expert answer unchecked: field=%s error=%s cause=%s retries=%s",
+                task.key, type(error).__name__, _unchecked_cause(error), _retry_kinds(messages),
             )
             answer = FieldAnswer(outcome="sources_cannot_resolve", explanation=UNCHECKED)
             fallback = True
