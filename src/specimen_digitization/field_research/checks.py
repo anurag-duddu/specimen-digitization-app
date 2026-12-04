@@ -1221,8 +1221,9 @@ def catalogue_refusal(rule, literal: str, texts: Sequence[str], headings: Sequen
     - the literal is not the one whole number the readings write; or a line writes the
       number's characters and not whole (inside a longer run or identifier: "39454899",
       "183446/1", "P10018a"); or a line writes it whole and not as this field's number
-      (CatalogueNumberRule.writes: beside another series' letters, or after any word that
-      is not the field's own heading, the museum's name or a plain word for a number)."""
+      (CatalogueNumberRule.own: beside another series' letters, or after any word that
+      is not the field's own heading, the museum's name or a plain word for a number).
+      Every place is asked: "USNM P 10018, No. P 10018" on one line is refused."""
     number = rule.read(literal)
     lines = [line for text in texts for line in text.splitlines()]
     places = [(line, place) for line in lines for place in (rule.written(number, line) if number else ())]
@@ -1237,7 +1238,7 @@ def catalogue_refusal(rule, literal: str, texts: Sequence[str], headings: Sequen
         return ("catalogue_numbers_differ", "The readings write two different accepted "
             "catalogue numbers. Answer several_possibilities with each number; never choose one.")
     if (number is None or found != {number}
-            or any(not whole or not rule.writes(line, line[start:end], headings) for line, (start, end, whole) in places)):
+            or any(not whole or not rule.own(line, start, end, headings) for line, (start, end, whole) in places)):
         return ("catalogue_literal_not_whole", "The literal must be a whole catalogue "
             "number of this collection as the readings write it, including its series. "
             "Never take bare digits from a prefixed number, a number from inside another token, "

@@ -921,6 +921,13 @@ def test_a_bare_numbers_places_are_its_digits_wherever_they_stand():
     assert [whole for _, _, whole in rule.written("394548", "39454899 and PE394548 and 394548/1")] == [False] * 3
 
 
+# A reader that repeats a heading until its answer is cut off, as a model stuck in a loop
+# writes; and one that repeats it more often than any label prints words before its number.
+# The first is as long as a candidate's literal may be (2,000 characters).
+ENDLESS = pytest.param("No " * 650 + "P10018", "catalogue_literal_not_whole", id="a-heading-650-times")
+MANY = "No. " * 40 + "P10018"
+
+
 @pytest.mark.parametrize(("other", "code"), [
     ("P10018/1", "catalogue_literal_not_whole"), ("P 10018/1", "catalogue_literal_not_whole"),
     ("P10018-a", "catalogue_literal_not_whole"), ("FMNH P10018/2", "catalogue_literal_not_whole"),
@@ -931,6 +938,12 @@ def test_a_bare_numbers_places_are_its_digits_wherever_they_stand():
     # What the review of 21bb1c5e found: a spacing the rule reads and a capped scan did not.
     ("Field No. P    10018", "catalogue_other_number"), ("Loan: P\t\t\t\t\t10018", "catalogue_other_number"),
     ("USNM 10018          P", "catalogue_literal_not_whole"),
+    # What the review of 5867ef09 found, and what its fix turned up: a heading repeated without
+    # end (it raised RecursionError), and a line whose second place for the number hid its first.
+    ENDLESS, pytest.param("No. " * 20000 + "P10018", "catalogue_literal_not_whole", id="a-heading-20000-times"),
+    pytest.param(MANY, "catalogue_literal_not_whole", id="a-heading-40-times"),
+    ("USNM P10018, No. P10018", "catalogue_literal_not_whole"),
+    ("No. P10018, USNM P10018", "catalogue_literal_not_whole"), ("Type P10018; P10018", "catalogue_literal_not_whole"),
 ])
 def test_a_number_another_label_writes_differently_does_not_settle(other, code):
     """Two readers write "P 10018" on one label and two write `other` on another. The answer's
@@ -943,7 +956,8 @@ def test_a_number_another_label_writes_differently_does_not_settle(other, code):
     assert refusal is not None and refusal[0] == code
 
 
-@pytest.mark.parametrize("other", ["P10018/1", "P10018a", "Field No. P10018", "Field No. P    10018"])
+@pytest.mark.parametrize("other", ["P10018/1", "P10018a", "Field No. P10018", "Field No. P    10018",
+    pytest.param(MANY, id="a-heading-40-times"), "USNM P10018, No. P10018"])
 def test_the_expert_refuses_a_number_another_label_writes_differently(other):
     script = Script(call("check_catalog_number", literal="P 10018"), answer("P 10018"),
         {"outcome": "several_possibilities", "options": ["P 10018", "P10018"], "explanation": "Labels differ."})
@@ -953,7 +967,8 @@ def test_the_expert_refuses_a_number_another_label_writes_differently(other):
 
 @pytest.mark.parametrize(("other", "refusal"), [("P10018a", "catalogue_literal_not_whole"),
     ("P10018/1", "catalogue_literal_not_whole"), ("Field No. P10018", "catalogue_other_number"),
-    ("Field No. P    10018", "catalogue_other_number")])
+    ("Field No. P    10018", "catalogue_other_number"), ENDLESS,
+    ("USNM P10018, No. P10018", "catalogue_literal_not_whole")])
 def test_the_step_refuses_a_number_another_label_writes_differently(other, refusal, tmp_path):
     """Through the step, as test_one_number_spaced_two_ways_on_two_labels_settles: label 2's
     readers agree with each other, and the scripted answer never met the expert's check."""
@@ -969,3 +984,88 @@ def test_the_step_refuses_a_number_another_label_writes_differently(other, refus
 
     texts = [item.literal_text for item in run.observations]
     assert checks.catalogue_refusal(FOSSILS.catalogue_number, "P 10018", texts, headings(FOSSILS))[0] == refusal
+
+
+def test_the_expert_is_never_asked_about_readings_too_long_for_it():
+    """A reading of thousands of characters never reaches the expert's check: its input is
+    refused whole before a model is called, and the field is left for the step to hold."""
+    script = Script(answer("P 10018"))
+    outcome = ask(script, FOSSILS, KEY, four("P 10018", "No. " * 1100 + "P10018"), offered("P 10018", "P10018"))
+    assert (outcome.answer, outcome.failure, len(script.seen)) == (None, "input_too_large", 0)
+
+
+@pytest.mark.parametrize("line", ["No. P10018 (P10018)", "Cat. No. P 10018; FMNH P10018", "P10018, P. 10018"])
+def test_a_line_that_writes_the_number_twice_as_its_own_settles(line):
+    from specimen_digitization.field_research import checks
+
+    assert checks.catalogue_refusal(FOSSILS.catalogue_number, "P 10018", ["P 10018", "P 10018", line, line], headings(FOSSILS)) is None
+
+
+def test_no_more_words_lead_up_to_a_number_than_a_label_prints():
+    """Sixteen whole phrases before a number are its own words and seventeen are not, however
+    many follow: the reading of a line is bounded, and what it cannot read is refused."""
+    from specimen_digitization.application.collection_profiles import _LEAD_WORDS
+
+    rule = FOSSILS.catalogue_number
+    assert _LEAD_WORDS == 16
+    assert rule.writes("No. " * 16 + "P10018", "P10018")
+    assert rule.writes("Field Museum of Natural History Cat. No. P10018", "P10018")
+    for count in (17, 18, 1100, 20000):
+        assert not rule.writes("No. " * count + "P10018", "P10018")
+
+
+def test_a_reader_stuck_on_one_line_is_read_in_a_moment():
+    """Thirty-six thousand characters on one line, as a reader that repeats itself until it
+    is cut off writes them. The check answers; before, it took minutes or never returned."""
+    import time
+
+    from specimen_digitization.field_research import checks
+
+    rule, heads = FOSSILS.catalogue_number, headings(FOSSILS)
+    began = time.perf_counter()
+    for unit, code in (("No. P10018, ", None), ("No. P10018 ", "catalogue_literal_not_whole"),
+            ("P10018/1 ", "catalogue_literal_not_whole"), ("No. ", "catalogue_literal_not_whole")):
+        line = (unit * 3000).strip() + (" P10018" if unit == "No. " else "")
+        refusal = checks.catalogue_refusal(rule, "P10018", [line, line, line], heads)
+        assert (refusal and refusal[0]) == code, unit
+    assert time.perf_counter() - began < 30
+
+
+def _plain_words_before(left):
+    """The words before a number as the unwindowed search reads them, one whole-text search a word."""
+    from specimen_digitization.application.collection_profiles import _ATTACHED, _LEAD_WORDS
+
+    found = []
+    while len(found) <= _LEAD_WORDS and (match := _ATTACHED.search(left)) is not None:
+        found.append(match[1].replace(".", "").casefold())
+        left = left[:match.start()]
+    return tuple(reversed(found))
+
+
+def test_the_words_before_a_number_are_read_alike_from_a_window_and_from_the_whole_line():
+    """_words_before starts each search at the run of characters a word and its attaching
+    marks can be made of. Whatever the line, that reads the words the whole-line search reads."""
+    import random
+
+    from specimen_digitization.application.collection_profiles import _words_before
+
+    pieces = ["No.", "Cat. No.", "Field Museum", "F.M.N.H.", "U.S.N.M.", "xF.M.", "a.b", "A.B.", "Type", ",", ";", "(", "#", ":",
+        ".", "..", "-", chr(0x2116), chr(0xb0), chr(0xba), chr(0xba) + ".", "x", "10018", "P.", "_", "=", "  ", "\t"]
+    chooser = random.Random(8)
+    for _ in range(4000):
+        line = "".join(chooser.choice(pieces) + chooser.choice(["", " ", "  ", ". ", ": "]) for _ in range(chooser.randint(0, 12)))
+        for end in {0, len(line) // 2, len(line)}:
+            assert _words_before(line, end) == _plain_words_before(line[:end]), (line, end)
+
+
+@pytest.mark.parametrize("profile", DECLARED.values(), ids=DECLARED)
+def test_a_line_full_of_numbers_lists_each_longest_number_once(profile):
+    """A longer number hides the shorter ones inside it wherever it stands on a long line:
+    `numbers` looks for it among a number's neighbours, and its neighbours are enough."""
+    rule = profile.catalogue_number
+    series = rule.prefixes[0] if rule.prefixes else ""
+    one = f"FMNH {series} {'1' * rule.min_digits}".replace("  ", " ")
+    assert rule.read(one)
+    for joint in (", ", " ; ", " x "):
+        line = joint.join([one] * 40)
+        assert [line[start:end] for start, end, _ in rule.numbers(line)] == [one] * 40

@@ -6,6 +6,7 @@ import json
 import re
 from collections.abc import Mapping, Sequence
 from hashlib import sha256
+from itertools import islice
 from pathlib import Path
 from typing import Literal
 
@@ -317,8 +318,10 @@ class CatalogueNumberRule(FrozenRecord):
             if len(kept) == len(spans):
                 break
             spans = kept
-        return [(start, end, value) for low, high, start, end, value in spans if not any(
-            a <= low and high <= b and (a, b) != (low, high) for a, b, *_ in spans)]
+        # A number that holds another starts at most two words before it, and each word starts
+        # at most three: it is one of the eight spans listed before it or the two after.
+        return [(start, end, value) for at, (low, high, start, end, value) in enumerate(spans) if not any(
+            a <= low and high <= b and (a, b) != (low, high) for a, b, *_ in spans[max(0, at - 8):at + 3])]
 
     def written(self, number: str, line: str) -> list[tuple[int, int, bool]]:
         """Every place one line writes `number` (a value `read` gives): where, and whether
@@ -339,11 +342,12 @@ class CatalogueNumberRule(FrozenRecord):
             # The series after the digits ends there: "1035 # pieces" does not write "1035 P".
             forms.append(rf"{re.escape(digits)}{between}{letters}(?![A-Za-z])")
         places = {(start, end): True for start, end, value in self.numbers(line) if value == number}
-        whole = list(places)
+        starts = {start for start, _ in places}
+        inside = {at for start, end in places for at in range(start, end)}
         for form in forms:
             for match in re.finditer(form, line, re.ASCII | re.IGNORECASE):
-                # A match that lies in a whole number, or holds one, is that number's place.
-                if not any(start <= match.start() < end or match.start() <= start < match.end() for start, end in whole):
+                # A match that starts in a whole number, or holds the start of one, is that number's place.
+                if match.start() not in inside and starts.isdisjoint(range(*match.span())):
                     places[match.span()] = False
         return [(start, end, held) for (start, end), held in sorted(places.items())]
 
@@ -351,40 +355,47 @@ class CatalogueNumberRule(FrozenRecord):
         """Whether a reading writes `literal` as a whole number of this rule's form: on one
         of its lines, exactly where `numbers` finds a number (after the museum's lead-in FMNH,
         if it stands there), so never digits from inside a longer run ("394548" in
-        "39454899"), a longer number or a longer identifier ("183446/1"). And nothing but
-        this number's own words stands attached before it on the line: the words that lead
-        up to it with only spaces, a full stop, a colon or a number sign between
-        (_words_before) are, read in order, whole phrases (_own_words): the field's printed
-        headings, the museum's names and plain words for a number (NUMBER_WORDS). A word
-        of a phrase is not the phrase: "Field" is not "Field Museum", so "Field Nr. 12345"
-        is refused. Any other word there may say the number is something else: another
-        series or institution ("PE 12345", "USNM No. 12345"), an accession or a loan
-        ("Accession No. 12345", "Loan: 12345"). A comma, a bracket or another mark ends
-        what is attached ("Illinois, 12345"). The museum's name may stand around the
-        number, as its tags print it ("Chicago Natural 12345 History Museum"). A number
-        written as digits alone is also not directly before two to five capital letters
-        that are no word of those phrases ("12345 UC"): they read as a series.
-
-        Only the number's own line is read, and after the number only that series."""
-        names = [_tokens(phrase) for phrase in MUSEUM_NAMES]
-        phrases = {*names, *(_tokens(phrase) for phrase in (*NUMBER_WORDS, *headings))} - {()}
-        allowed = {word for phrase in phrases for word in phrase}
-
+        "39454899"), a longer number or a longer identifier ("183446/1"). And it stands
+        there as this field's own number (own)."""
         for line in text.splitlines():
-            for start, end, value in self.numbers(line):
+            for start, end, _ in self.numbers(line):
                 written = line[start:end]
                 # The museum's own lead-in before the number ("FMNH P 10018") is not part of it.
                 if written != literal and not (written.endswith(literal) and re.fullmatch(
                         r"FMNH[ \t.#:-]*", written[:len(written) - len(literal)], re.ASCII | re.IGNORECASE)):
                     continue
-                if not _own_words(_words_before(line[:start]), _tokens(line[end:]), phrases, names):
-                    continue
-                after = re.match(r"[ \t.#:-]*([A-Za-z.]+)", line[end:])
-                if (value.isdigit() and after and re.fullmatch(r"(?:[A-Z]\.?){2,5}", after[1])
-                        and after[1].replace(".", "").casefold() not in allowed):
-                    continue
-                return True
+                if self.own(line, start, end, headings):
+                    return True
         return False
+
+    def own(self, line: str, start: int, end: int, headings: Sequence[str] = ()) -> bool:
+        """Whether the whole number at line[start:end] (a place `numbers` gives) stands
+        there as this field's own number. Nothing but the number's own words stands
+        attached before it on the line: the words that lead up to it with only spaces, a
+        full stop, a colon or a number sign between (_words_before) are, read in order,
+        whole phrases (_own_words): the field's printed headings, the museum's names and
+        plain words for a number (NUMBER_WORDS). A word of a phrase is not the phrase:
+        "Field" is not "Field Museum", so "Field Nr. 12345" is refused. Any other word
+        there may say the number is something else: another series or institution ("PE
+        12345", "USNM No. 12345"), an accession or a loan ("Accession No. 12345", "Loan:
+        12345"). A comma, a bracket or another mark ends what is attached ("Illinois,
+        12345"). The museum's name may stand around the number, as its tags print it
+        ("Chicago Natural 12345 History Museum"). A number written as digits alone is also
+        not directly before two to five capital letters that are no word of those phrases
+        ("12345 UC"): they read as a series.
+
+        Only this place is read, and after the number only that series. A line that
+        writes the number twice is asked twice: "USNM P 10018, No. P 10018" writes it once
+        as another collection's."""
+        names = [_tokens(phrase) for phrase in MUSEUM_NAMES]
+        phrases = {*names, *(_tokens(phrase) for phrase in (*NUMBER_WORDS, *headings))} - {()}
+        after = tuple(_token(word[0]) for word in islice(_WORD_AT.finditer(line, end), max(map(len, names))))
+        if not _own_words(_words_before(line, start), after, phrases, names):
+            return False
+        series = _SERIES_AFTER.match(line, end)
+        return not ((self.read(line[start:end]) or "").isdigit() and series
+            and re.fullmatch(r"(?:[A-Z]\.?){2,5}", series[1])
+            and _token(series[1]) not in {word for phrase in phrases for word in phrase})
 
     def alone(self, literal: str, headings: Sequence[str]) -> str | None:
         """The one catalogue number a literal writes when everything else in it is
@@ -434,10 +445,17 @@ NUMBER_WORDS = ("No.", "Nr.", "Number", "Cat. No.", "Catalog No.", "Catalogue No
 _JOINS = "/\\-\u2010\u2011\u2012\u2013\u2014\u2015\u2212"
 # The plain marks that may stand directly beside a number.
 _EDGE_MARKS = ".,;:()[]{}\"'"
+# The most words that may lead up to a number on its line. The longest a label prints is
+# the museum's name, a heading and a word for a number, well under this many.
+_LEAD_WORDS = 16
 # A word (an acronym with its full stops is one word) and what attaches it to what follows:
 # spaces, a full stop, a colon, a number sign.
 _WORD = r"(?:[^\W_]\.){2,}|[^\W_]+"
-_ATTACHED = re.compile(rf"({_WORD})\.?[ \t]*[#:.\u2116\u00b0\u00ba]*[ \t]*$")
+_WORD_AT = re.compile(_WORD)
+_ATTACHING = " \t#:.\u2116\u00b0\u00ba"
+_ATTACHED = re.compile(rf"({_WORD})\.?[ \t]*[{re.escape(_ATTACHING.strip())}]*[ \t]*$")
+# The letters that may read as a series directly after a number written as digits alone.
+_SERIES_AFTER = re.compile(r"[ \t.#:-]*([A-Za-z.]+)")
 
 
 def _stands_apart(line: str, low: int, high: int, starts: set[int], ends: set[int]) -> bool:
@@ -450,20 +468,36 @@ def _stands_apart(line: str, low: int, high: int, starts: set[int], ends: set[in
         and (after.isspace() or after in _EDGE_MARKS or (after in _JOINS and high + 1 in starts)))
 
 
+def _token(word: str) -> str:
+    """A word casefolded, an acronym without its full stops ("F.M.N.H." is "fmnh")."""
+    return word.replace(".", "").casefold()
+
+
 def _tokens(text: str) -> tuple[str, ...]:
-    """A text's words in order, casefolded, an acronym without its full stops ("F.M.N.H."
-    is "fmnh"), without its marks."""
-    return tuple(word.replace(".", "").casefold() for word in re.findall(_WORD, text))
+    """A text's words in order (_token), without its marks."""
+    return tuple(_token(word) for word in re.findall(_WORD, text))
 
 
-def _words_before(left: str) -> tuple[str, ...]:
-    """The words that lead up to the end of `left`, each attached to what follows it
-    (_ATTACHED), in reading order, as _tokens gives words. Another mark, or the line's
-    start, ends the run."""
+def _words_before(line: str, end: int) -> tuple[str, ...]:
+    """The words that lead up to line[:end], each attached to what follows it (_ATTACHED),
+    in reading order, as _tokens gives words. Another mark, or the line's start, ends the
+    run. Never more than one word past _LEAD_WORDS: _own_words refuses that many, so a
+    reader that repeats a heading without end costs no more to read."""
     found: list[str] = []
-    while (match := _ATTACHED.search(left)) is not None:
-        found.append(match[1].replace(".", "").casefold())
-        left = left[:match.start()]
+    while len(found) <= _LEAD_WORDS:
+        # A word and what attaches it are the word's letters, digits and full stops, then
+        # only attaching marks: no match starts before the run of those that ends here, so
+        # the search starts there and a long line is not read again for every word.
+        low = end
+        while low and line[low - 1] in _ATTACHING:
+            low -= 1
+        while low and (line[low - 1] == "." or line[low - 1].isalnum()):
+            low -= 1
+        match = _ATTACHED.search(line, low, end)
+        if match is None:
+            break
+        found.append(_token(match[1]))
+        end = match.start()
     return tuple(reversed(found))
 
 
@@ -471,17 +505,21 @@ def _own_words(before: tuple[str, ...], after: tuple[str, ...], phrases: set[tup
         names: Sequence[tuple[str, ...]]) -> bool:
     """Whether the words before a number are, in order, whole `phrases`, the last of them
     possibly the start of one of the museum's `names` that the words after the number
-    finish ("Chicago Natural" before, "History Museum" after). True for no word."""
-    def read(at: int) -> bool:
-        if at == len(before):
-            return True
-        if any(before[at:at + len(phrase)] == phrase and read(at + len(phrase)) for phrase in phrases):
-            return True
+    finish ("Chicago Natural" before, "History Museum" after). True for no word, False for
+    more than _LEAD_WORDS of them: no label leads up to its number with that many."""
+    if len(before) > _LEAD_WORDS:
+        return False
+    # Every place whole phrases can end at, read from the first word on, without recursion.
+    reached = {0}
+    for at in range(len(before) + 1):
+        if at not in reached:
+            continue
         rest = before[at:]
-        return any(len(rest) < len(name) and name[:len(rest)] == rest
-            and after[:len(name) - len(rest)] == name[len(rest):] for name in names)
-
-    return read(0)
+        if not rest or any(len(rest) < len(name) and name[:len(rest)] == rest
+                and after[:len(name) - len(rest)] == name[len(rest):] for name in names):
+            return True
+        reached.update(at + len(phrase) for phrase in phrases if rest[:len(phrase)] == phrase)
+    return False
 
 
 def _words(text: str) -> list[str]:
