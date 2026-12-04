@@ -395,11 +395,25 @@ def _decode_worker(request: dict) -> None:
                 orientation = frame0.getexif().get(274, 1)
                 if type(orientation) is not int or orientation not in range(1, 9):
                     raise ValueError("invalid_exif_orientation")
-                transform = orientation_transform(*frame0.size, orientation)
+                # Pillow reports a TIFF's size already oriented and applies its
+                # orientation while loading; JPEG and MPO keep the stored grid.
+                tiff = actual_format == "TIFF"
+                stored_size = (
+                    frame0.size[::-1]
+                    if tiff and orientation >= 5
+                    else frame0.size
+                )
+                transform = orientation_transform(*stored_size, orientation)
                 # Never seek: Pillow's initial MPO frame is the JPEG at offset zero.
                 frame0.load()
                 stored = frame0 if frame0.mode == "RGB" else frame0.convert("RGB")
-                if fit and stored.width * stored.height > policy.fit_max_pixels:
+                if tiff:
+                    # These pixels are already the view; the generic fit below
+                    # shrinks them.
+                    if stored.size != (transform.view_width, transform.view_height):
+                        raise ValueError("tiff_orientation_mismatch")
+                    orientation = 1
+                elif fit and stored.width * stored.height > policy.fit_max_pixels:
                     # Shrink the stored grid before orienting, so only one
                     # full-size raster is ever held (memory, not pixels).
                     prefit_view_size = transform.view_width, transform.view_height
@@ -570,6 +584,7 @@ def _decode_worker(request: dict) -> None:
             "dng_signature_missing",
             "heic_signature_missing",
             "mpo_signature_missing",
+            "tiff_orientation_mismatch",
             "invalid_exif_orientation",
             "unsupported_or_unapproved_format",
             "raw_geometry_not_supported",

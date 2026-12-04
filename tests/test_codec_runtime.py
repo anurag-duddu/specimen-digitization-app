@@ -213,7 +213,10 @@ def assert_heic_upload(app, data):
 
 def test_profile_approved_heic_upload_without_injected_policy(tmp_path, host_heic_decode):
     assert_heic_upload(published_codec_app(tmp_path, approved=True), heic())
-    assert host_heic_decode == [CodecPolicy(enable_heic=True)]
+    # Legacy completion holds a fitted original to registration's 40 MP ceiling.
+    from specimen_digitization.application.image_quality import ImageLimits
+
+    assert host_heic_decode == [CodecPolicy(enable_heic=True, fit_source_limits=ImageLimits())]
 
 
 @pytest.mark.skipif(sys.platform == "darwin", reason="macOS cannot enforce RLIMIT_AS")

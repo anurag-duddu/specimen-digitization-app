@@ -418,3 +418,119 @@ def test_heic_fit_retains_primary_grid_source_dimensions(tmp_path):
     assert result["pixel_basis"] == "scaled_decoded_heif_primary_pixel_edges"
     assert (result["processing_derivative"]["source_width"],
             result["processing_derivative"]["source_height"]) == original_size
+
+
+def marked(size=(400, 300), box=(300, 60, 331, 91)):
+    """Black, with a 32x32 red block at a known stored-grid position."""
+    image = Image.new("RGB", size, "black")
+    ImageDraw.Draw(image).rectangle(box, fill="red")
+    return image
+
+
+def red(pixel):
+    assert pixel[0] > 180 and pixel[1] < 70 and pixel[2] < 70, pixel
+
+
+def dark(pixel):
+    assert max(pixel) < 60, pixel
+
+
+def exif_matrix(orientation, w, h):
+    """EXIF orientation as an edge affine, written out here independently of the code."""
+    return {
+        1: (1, 0, 0, 0, 1, 0), 2: (-1, 0, w, 0, 1, 0), 3: (-1, 0, w, 0, -1, h),
+        4: (1, 0, 0, 0, -1, h), 5: (0, 1, 0, 1, 0, 0), 6: (0, -1, h, 1, 0, 0),
+        7: (0, -1, h, -1, 0, w), 8: (0, 1, 0, -1, 0, w),
+    }[orientation]
+
+
+def check_exact_grid(result, blobs, orientation, source=(400, 300), fitted=(200, 150)):
+    """Canonical, view and transform agree exactly; the block lands where the maths says."""
+    meta = result["processing_derivative"]
+    w, h = fitted
+    assert (result["width"], result["height"]) == fitted
+    assert (meta["source_width"], meta["source_height"]) == source
+    matrix = exif_matrix(orientation, w, h)
+    view_size = (h, w) if orientation >= 5 else (w, h)
+    for transform in (meta["transform"], result["view_derivative"]["transform"]):
+        assert tuple(transform["matrix"]) == matrix
+        assert (transform["original_width"], transform["original_height"]) == fitted
+        assert (transform["view_width"], transform["view_height"]) == view_size
+        assert transform["orientation"] == orientation
+
+    def to_view(x, y):
+        a, b, c, d, e, f = matrix
+        return a * x + b * y + c, d * x + e * y + f
+
+    # Stored-grid block centre (316, 76) scales by the exact fitted/source ratios.
+    cx, cy = 316 * w // source[0], 76 * h // source[1]
+    with Image.open(io.BytesIO(blobs.get(meta["blob_ref"]))) as canonical:
+        assert canonical.size == fitted
+        red(canonical.getpixel((cx, cy)))
+        dark(canonical.getpixel((20, h - 20)))
+    vx, vy = to_view(cx + 0.5, cy + 0.5)
+    with Image.open(io.BytesIO(blobs.get(result["view_derivative"]["blob_ref"]))) as view:
+        assert view.size == view_size
+        red(view.getpixel((int(vx), int(vy))))
+        corner = to_view(20.5, h - 19.5)
+        dark(view.getpixel((int(corner[0]), int(corner[1]))))
+
+
+@pytest.mark.parametrize("orientation", range(1, 9))
+def test_fitted_transform_and_pixels_are_exact_for_every_orientation(tmp_path, orientation):
+    exif = Image.Exif()
+    exif[274] = orientation
+    out = io.BytesIO()
+    marked().save(out, "PNG", exif=exif)
+    data = out.getvalue()
+    blobs = LocalBlobs(tmp_path)
+    result = verify(data, blobs, policy(fit_max_pixels=30_000), media="image/png", size=(400, 300))
+    check_exact_grid(result, blobs, orientation)
+
+
+@pytest.mark.parametrize("compression", [None, "tiff_deflate"])
+@pytest.mark.parametrize("orientation", [2, 3, 6, 8])
+def test_fitted_tiff_orientation_is_applied_once(tmp_path, orientation, compression):
+    # Pillow orients a TIFF while loading it; the fit must not orient it again.
+    out = io.BytesIO()
+    marked().save(out, "TIFF", tiffinfo={274: orientation}, compression=compression)
+    data = out.getvalue()
+    blobs = LocalBlobs(tmp_path)
+    result = verify(data, blobs, policy(fit_max_pixels=30_000), media="image/tiff", size=(400, 300))
+    check_exact_grid(result, blobs, orientation)
+
+
+def test_legacy_completion_keeps_its_40_mp_ceiling_without_declared_dimensions(tmp_path):
+    from fastapi.testclient import TestClient
+    from test_codec_runtime import codec_app, upload_codec
+
+    def flat(size):
+        out = io.BytesIO()
+        Image.new("RGB", size, "white").save(out, "JPEG", quality=50)
+        return out.getvalue()
+
+    with TestClient(codec_app(tmp_path)) as http:
+        over = upload_codec(http, flat((7500, 6000)), "image/jpeg")
+        assert over.status_code != 200, over.text
+        assert "resolution limit" in over.text
+        fitted = upload_codec(http, flat((5000, 4000)), "image/jpeg")
+        assert fitted.status_code == 200, fitted.text
+
+
+def test_source_import_fits_an_object_over_the_sam_limit(tmp_path, monkeypatch):
+    from specimen_digitization.application import source_import
+    from specimen_digitization.application.image_quality import ImageLimits
+
+    monkeypatch.setattr(source_import, "FIT_POLICY",
+                        policy(fit_max_pixels=30_000, fit_source_limits=ImageLimits()))
+    data = encoded(marked(), "PNG")
+    blobs = LocalBlobs(tmp_path)
+    media, dimensions, view, provenance, extras = source_import.verified_image(
+        data, ("image/png",), blobs)
+    assert media == "image/png" and dimensions == (200, 150)
+    assert extras["pixel_basis"] == "scaled_original_pixel_edges"
+    assert extras["processing_derivative"]["source_width"] == 400
+    # Without blobs (no asset to attach a derivative to) the object is read as before.
+    assert source_import.verified_image(data, ("image/png",))[4] == {}
+    small = encoded(marked((150, 100), (10, 10, 20, 20)), "PNG")
+    assert source_import.verified_image(small, ("image/png",), blobs)[4] == {}

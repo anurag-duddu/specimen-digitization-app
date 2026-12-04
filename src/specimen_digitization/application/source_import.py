@@ -28,6 +28,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .reading_units import UNITS
 from .domain import Asset, AuditEvent, Profile, Run, Specimen
+from .image_codecs import CodecPolicy
 from .image_quality import ImageLimits, orientation_view
 from .source_reader import SourceObjectChanged, valid_generation
 from .source_registry import SUPPORTED_MEDIA_TYPES, validate_object_name
@@ -61,8 +62,18 @@ class UnsupportedSourceMedia(ValueError):
     """The bytes are not media this source admits. Refused per object, not fatal."""
 
 
-def verified_image(data: bytes, permitted):
-    """The bytes name the format, exactly as upload completion lets them."""
+# A source object over SAM's 16 MP gets the fitted processing derivative upload intake
+# gives (application/intake_image.py), within this path's unchanged 40 MP ceiling.
+FIT_POLICY = CodecPolicy(fit_source_limits=ImageLimits())
+
+
+def verified_image(data: bytes, permitted, blobs=None):
+    """The bytes name the format, exactly as upload completion lets them.
+
+    Returns (media type, dimensions, view bytes, view provenance, asset extras);
+    the extras carry the fitted processing derivative of an object over 16 MP.
+    """
+    fitted = False
     try:
         with Image.open(io.BytesIO(data)) as image:
             image.verify()
@@ -76,16 +87,34 @@ def verified_image(data: bytes, permitted):
                 raise UnsupportedSourceMedia(
                     "Decoded image resolution limit exceeded"
                 )
-            image.load()
+            fitted = (
+                blobs is not None
+                and image.width * image.height > FIT_POLICY.fit_max_pixels
+            )
+            if not fitted:
+                image.load()
             dimensions = image.size
     except UnsupportedSourceMedia:
         raise
     except (OSError, SyntaxError, EOFError, Image.DecompressionBombError) as exc:
         raise UnsupportedSourceMedia("Invalid or truncated source image") from exc
+    if fitted:
+        from .intake_image import _canonical_decode
+
+        try:
+            derivative, provenance, processing, dimensions, _ = _canonical_decode(
+                data, "RASTER", FIT_POLICY, blobs
+            )
+        except ValueError as exc:
+            raise UnsupportedSourceMedia(str(exc)[:200]) from exc
+        extras = dict(
+            processing_derivative=processing, pixel_basis=provenance.coordinate_space
+        )
+        return actual, dimensions, derivative, provenance, extras
     derivative, provenance = orientation_view(
         data, ImageLimits(allowed_formats=("JPEG", "PNG", "TIFF"))
     )
-    return actual, dimensions, derivative, provenance
+    return actual, dimensions, derivative, provenance, {}
 
 
 def identifier(source_id: str, object_name: str, generation: str, kind: str) -> str:
@@ -264,7 +293,9 @@ def create_from_object(
             "Source object content does not match the inventory: "
             + source_object.object_name[:120]
         )
-    media_type, dimensions, derivative, provenance = verified_image(data, permitted)
+    media_type, dimensions, derivative, provenance, extras = verified_image(
+        data, permitted, blobs
+    )
     specimen = Specimen(
         id=identifier(
             source.source_id,
@@ -301,6 +332,7 @@ def create_from_object(
             height=dimensions[1],
             filename=source_object.object_name.rsplit("/", 1)[-1][:255],
             uploader=user,
+            **extras,
         ),
     )
     specimen.audit.append(

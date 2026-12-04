@@ -1278,8 +1278,10 @@ The workflow has three jobs.
    grid back to the stored original by the original-to-fitted dimension ratios.
    Photos of 16 MP or less keep their existing raster path unchanged.
    Originals are capped at 25,000,000 bytes; fitted originals at 50,000,000
-   pixels and 20,000 per axis. The legacy registration path keeps its unchanged
-   40,000,000-pixel ceiling. The decoder has a 1.5 GB address-space limit,
+   pixels and 20,000 per axis. Legacy upload completion and registered-source imports keep their
+   40,000,000-pixel ceiling, checked on the decoded image, and are fitted the same
+   way above 16 MP. Pillow applies a TIFF's orientation as it loads, so the fit
+   treats loaded TIFF pixels as the view. The decoder has a 1.5 GB address-space limit,
    10 CPU seconds and 15 wall seconds. It shrinks before it orients, so a 44.8 MP
    camera JPEG peaks near 0.5 GB and 3 CPU seconds (measured on macOS); the intake
    job has 2Gi for that. The API (1Gi, 8 requests at a time) still decodes source
