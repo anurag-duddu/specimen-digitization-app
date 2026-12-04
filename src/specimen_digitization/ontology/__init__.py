@@ -220,6 +220,9 @@ INSTRUCTED = {
 # The others are facts about insect slides (a slide code, a host marker, a sex no insect
 # field holds).
 GENERAL_NOTATIONS = ("uncertain",)
+# A rule whose instruction gives an insect slide's code as its example, as a profile that
+# declares its own fields receives it: the rule without the example (render_instructions).
+DECLARED_INSTRUCTIONS = {"code_is_no_date": "A code is never a date nor part of one."}
 
 
 class ProfileField(Protocol):
@@ -289,8 +292,10 @@ class Ontology:
         the `organiser` every rule's. "" when none concerns it.
 
         `keys` are the field keys of a profile that declares its own fields: its
-        expert's `field` is one of them, and its reader, first pass and organiser
-        receive only a rule that names no field or names one of them."""
+        expert's `field` is one of them, its reader, first pass and organiser
+        receive only a rule that names no field or names one of them, and a rule
+        worded with an insect slide's example is given without it
+        (DECLARED_INSTRUCTIONS)."""
         if model not in INSTRUCTED:
             raise OntologyError(f"no model {model!r}")
         if (model == "expert") != (field is not None):
@@ -307,7 +312,9 @@ class Ontology:
                 (model == "organiser" or rule.reading) and (not rule.fields or any(key in keys for key in rule.fields))))]
         if not rules:
             return ""
-        return "\n".join([INSTRUCTED[model], *(f"- {_sentence(rule.instruction)}" for rule in rules)]) + "\n"
+        worded = DECLARED_INSTRUCTIONS if keys is not None else {}
+        return "\n".join([INSTRUCTED[model],
+            *(f"- {_sentence(worded.get(rule.id, rule.instruction))}" for rule in rules)]) + "\n"
 
     def advice(self, text: str, kind: str | None = None) -> Advice:
         """The fields and readings the file gives a unit's text.

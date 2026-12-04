@@ -9,7 +9,6 @@ tables the range and unit rules read, so they cannot drift.
 from __future__ import annotations
 
 import hashlib
-import re
 from functools import cache
 from pathlib import Path
 
@@ -134,9 +133,12 @@ def _identifier_brief(spec: FieldSpec, rule: CatalogueNumberRule) -> str:
 
 
 def _text_brief(spec: FieldSpec) -> str:
-    headings = ", ".join(f'"{heading}"' for heading in spec.headings) or "no prescribed headings"
-    return (f"Field: {spec.label} ({spec.key}). This field holds {spec.meaning}.\n\n"
-        f"On these labels it is printed under the headings {headings} when it has a heading.\n"
+    printed = ", ".join(f'"{heading}"' for heading in spec.headings)
+    headings = (f"These labels print it under the headings {printed}; it may also stand under no heading."
+        if printed else "These labels print no heading for it.")
+    meaning = spec.meaning if spec.meaning.endswith((".", "?", "!")) else spec.meaning + "."
+    return (f"Field: {spec.label} ({spec.key}). {meaning}\n\n"
+        f"{headings}\n"
         "No source changes its text: this field settles from the readings alone.\n"
         "- Answer the label's own wording for it, copied exactly from one reading: never expand, "
         "translate, correct, normalise or complete it from what you know. Leave value and authority_id "
@@ -176,7 +178,4 @@ def instructions(key: str, profile: CollectionProfile | None = None) -> str:
         brief = _text_brief(spec)
     else:
         raise ValueError(f"no brief for field kind {spec.kind!r}")
-    text = common + "\n\n" + brief + "\n"
-    if re.search(r"\b(?:insects?|slides?|fmnh_ins_number|identified_by_irn|taxon)\b", text, re.IGNORECASE):
-        raise ValueError("declared expert instructions contain insect-only wording; review the profile ontology and brief")
-    return text
+    return common + "\n\n" + brief + "\n"

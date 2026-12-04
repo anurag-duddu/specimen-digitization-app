@@ -49,6 +49,7 @@ def declared_profile(**changes) -> CollectionProfile:
         "version": "0.1.0",
         "collection_id": "fossil-invertebrates",
         "state": "testing",
+        "schema_version": "fossil-invertebrates-labels-v1",
         "mandatory_fields": keys[:1],
         "optional_fields": keys[1:],
         "not_applicable_fields": [],

@@ -240,7 +240,8 @@ def test_text_fields_refuse_an_unwritten_literal_and_then_accept_the_written_tex
     assert "does not contain the literal" in retries(script.seen[1][0])[0]
     assert outcome.answer.outcome == "resolved" and outcome.answer.literal == "written"
     assert not script.seen[0][1].function_tools
-    assert f"This field holds {declared_profile().field_spec(key).meaning}" in script.seen[0][1].instructions
+    spec = declared_profile().field_spec(key)
+    assert f"Field: {spec.label} ({key}). {spec.meaning}." in script.seen[0][1].instructions
 
 
 def test_text_checks_do_not_inherit_host_genus_role_or_preparation_checks_and_never_rewrite_text():

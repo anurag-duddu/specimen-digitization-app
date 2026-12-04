@@ -180,6 +180,14 @@ def units_ontology() -> str:
     return render(brief=True) + "\n" + render_instructions("first_pass")
 
 
+def _swap(text: str, old: str, new: str) -> str:
+    """`text` with `old`, which it must hold exactly once, replaced: a default prompt whose
+    wording changed is refused here, never carried into a declared prompt half-edited."""
+    if text.count(old) != 1:
+        raise ValueError(f"the default prompt must hold {old!r} once")
+    return text.replace(old, new)
+
+
 def _declared_extraction(profile: CollectionProfile) -> str:
     """The organiser's general evidence rules, limited to the declared field schema."""
     keys = {field.key for field in profile.fields}
@@ -221,7 +229,11 @@ def _declared_extraction(profile: CollectionProfile) -> str:
 
 
 def declared_prompt(name: PromptName, profile: CollectionProfile) -> ResolvedPrompt:
-    """Build a prompt wholly from a profile's declared schema, without a managed variable."""
+    """A prompt of a profile that declares its own fields, built wholly from the profile and
+    this module's default wording, with no managed variable read: the pinned profile snapshot
+    decides its whole text. The reader's is the default transcription rules and the reading
+    rules that concern the profile's fields, as the insect reader's is; the organiser's and
+    the first pass's also carry the profile's field list (ontology.render_profile)."""
     from .ontology import render_instructions, render_profile
 
     if not profile.declares_fields:
@@ -233,26 +245,25 @@ def declared_prompt(name: PromptName, profile: CollectionProfile) -> ResolvedPro
         PromptName.FIRST_PASS_UNITS: "first_pass",
     }
     if name is PromptName.LITERAL_TRANSCRIPTION:
-        text = _LITERAL_TRANSCRIPTION_DEFAULT.replace(
+        text = _swap(_LITERAL_TRANSCRIPTION_DEFAULT,
             "dates, names, taxonomy, geography, elevations, or collection codes",
-            "dates, names, geography, or collection codes",
-        )
+            "dates, names, geography, numbers, or codes")
     elif name is PromptName.STRUCTURED_EXTRACTION:
         text = _declared_extraction(profile)
     elif name is PromptName.FIRST_PASS_UNITS:
-        text = _FIRST_PASS_UNITS_DEFAULT.replace(
+        text = _swap(_FIRST_PASS_UNITS_DEFAULT,
+            "The image is one label of a natural-history\n"
             "specimen from {{collection_name}}: locality, elevation, collecting date,\n"
             "collector, taxon name, catalogue and slide codes, handwritten or typed.",
-            "{{specimen_term}} from {{collection_name}}: "
-            + ", ".join(field.label for field in profile.fields) + ", handwritten or typed.",
-        )
+            "The image is one label of a {{specimen_term}} from {{collection_name}}. Its labels may\n"
+            "write: " + ", ".join(field.label for field in profile.fields) + "; handwritten or typed.")
         role = ""
         if set(keys) & {"date_visited_from", "date_visited_to"}:
             role = "- role: day, month or year, only when the unit is\n  that part of a value alone.\n"
-        text = text.replace(
+        text = _swap(text,
             "- role: genus, species, author, day, month or year, only when the unit is\n"
-            "  that part of a value alone.\n", role,
-        ).replace("{{ontology}}", "")
+            "  that part of a value alone.\n", role)
+        text = _swap(text, "{{ontology}}", "")
     else:
         raise ValueError(f"no declared prompt {name!r}")
     # Render before appending the field schema so printed headings remain literal.
@@ -266,7 +277,8 @@ def declared_prompt(name: PromptName, profile: CollectionProfile) -> ResolvedPro
     text = text.rstrip()
     if name is not PromptName.FIRST_PASS_UNITS:
         text += f"\n\nThe label belongs to one {profile.specimen_term}."
-    text += "\n\n" + render_profile(profile.fields)
+    if name is not PromptName.LITERAL_TRANSCRIPTION:
+        text += "\n\n" + render_profile(profile.fields).strip()
     rules = render_instructions(models[name], keys=keys).strip()
     if rules:
         text += "\n\n" + rules

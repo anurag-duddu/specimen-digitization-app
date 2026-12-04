@@ -257,12 +257,13 @@ def test_the_nine_collections_profiles_are_published_in_testing_and_serve_no_col
         assert profile.processing.program_allowance.ledger_collection == "insects"
         assert (profile.model_routes, profile.first_pass_route, profile.harness_route) == (
             base.model_routes, base.first_pass_route, base.harness_route)
-        assert profile.allowed_input_formats == ("JPEG", "PNG", "HEIC")
+        # "HEIC" waits for the segmentation fix (collections-program status/enable.md): until a HEIC upload
+        # reaches segmentation decoded, a profile that lists it would fail every such run there.
+        assert profile.allowed_input_formats == base.allowed_input_formats == ("JPEG", "PNG")
         assert profile.date_rules.two_digit_year_century is None
         text = ontology.render_profile(profile.fields)
         assert not [word for word in ("insect", "slide", "fmnh_ins_number", "identified_by_irn") if word in text.casefold()], (
                 profile.id)
-    assert base.allowed_input_formats == ("JPEG", "PNG")
     assert registry.resolve("insects").profile == base
 
 
@@ -302,3 +303,26 @@ def test_the_published_file_keeps_the_insect_entry_first_and_whole():
     content = json.loads(cp.PUBLISHED_PROFILES.read_text(encoding="utf-8"))
     assert content["profiles"][0]["id"] == "zoology_insects_slides"
     assert cp.CollectionProfile.model_validate(content["profiles"][0]).digest == INSECTS_DIGEST
+
+
+def test_no_published_experts_instructions_speak_of_insect_slides_or_an_insect_only_field():
+    """Every field's whole instructions, for every published profile that declares its fields. A heading a
+    label prints is quoted where it is listed ("Taxon:"); outside the quotes no insect wording and no
+    insect-only field's key stands."""
+    import re
+
+    from specimen_digitization.field_research.prompts import instructions
+
+    checked = 0
+    for profile in declared():
+        for entry in profile.fields:
+            text = instructions(entry.key, profile)
+            assert text == instructions(entry.key, profile)
+            assert f"ONE field of a {profile.specimen_term}'s labels" in text
+            assert f"Field: {entry.label} ({entry.key})" in text or entry.kind == "shared"
+            unquoted = re.sub(r'"[^"\n]*"', "", text.casefold())
+            found = [word for word in ("insect", "slide", "lewis") if word in unquoted]
+            found += [key for key in cp.INSECT_ONLY_FIELD_KEYS if re.search(rf"\b{key}\b", unquoted)]
+            assert not found, (profile.id, entry.key, found)
+            checked += 1
+    assert checked == sum(len(profile.fields) for profile in declared()) > 90

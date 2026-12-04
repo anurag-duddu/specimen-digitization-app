@@ -411,8 +411,7 @@
       "clearance_policy": "insects-clearance-v1",
       "allowed_input_formats": [
         "JPEG",
-        "PNG",
-        "HEIC"
+        "PNG"
       ],
       "classification_confirmation_required": true,
       "institutional_policy_approved": false,
@@ -798,8 +797,7 @@
       "clearance_policy": "insects-clearance-v1",
       "allowed_input_formats": [
         "JPEG",
-        "PNG",
-        "HEIC"
+        "PNG"
       ],
       "classification_confirmation_required": true,
       "institutional_policy_approved": false,
@@ -1159,8 +1157,7 @@
       "clearance_policy": "insects-clearance-v1",
       "allowed_input_formats": [
         "JPEG",
-        "PNG",
-        "HEIC"
+        "PNG"
       ],
       "classification_confirmation_required": true,
       "institutional_policy_approved": false,
@@ -1493,8 +1490,7 @@
       "clearance_policy": "insects-clearance-v1",
       "allowed_input_formats": [
         "JPEG",
-        "PNG",
-        "HEIC"
+        "PNG"
       ],
       "classification_confirmation_required": true,
       "institutional_policy_approved": false,
@@ -1867,8 +1863,7 @@
       "clearance_policy": "insects-clearance-v1",
       "allowed_input_formats": [
         "JPEG",
-        "PNG",
-        "HEIC"
+        "PNG"
       ],
       "classification_confirmation_required": true,
       "institutional_policy_approved": false,
@@ -2187,8 +2182,7 @@
       "clearance_policy": "insects-clearance-v1",
       "allowed_input_formats": [
         "JPEG",
-        "PNG",
-        "HEIC"
+        "PNG"
       ],
       "classification_confirmation_required": true,
       "institutional_policy_approved": false,
@@ -2510,8 +2504,7 @@
       "clearance_policy": "insects-clearance-v1",
       "allowed_input_formats": [
         "JPEG",
-        "PNG",
-        "HEIC"
+        "PNG"
       ],
       "classification_confirmation_required": true,
       "institutional_policy_approved": false,
@@ -2837,8 +2830,7 @@
       "clearance_policy": "insects-clearance-v1",
       "allowed_input_formats": [
         "JPEG",
-        "PNG",
-        "HEIC"
+        "PNG"
       ],
       "classification_confirmation_required": true,
       "institutional_policy_approved": false,
@@ -3185,8 +3177,7 @@
       "clearance_policy": "insects-clearance-v1",
       "allowed_input_formats": [
         "JPEG",
-        "PNG",
-        "HEIC"
+        "PNG"
       ],
       "classification_confirmation_required": true,
       "institutional_policy_approved": false,

@@ -667,10 +667,10 @@ class CollectionProfileRegistry(FrozenRecord):
             for p in self.profiles
             if p.processing and p.processing.program_allowance
         }
-        if len(allowances) > 1:
-            raise ValueError("every profile must carry the same program allowance")
         if any(a.ledger_collection not in nodes for a in allowances):
             raise ValueError("program allowance ledger names an unknown collection")
+        if len(allowances) > 1:
+            raise ValueError("every profile must carry the same program allowance")
         return self
 
     def bound_collections(self, node_id: str) -> list[str]:

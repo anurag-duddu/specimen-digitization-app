@@ -1,6 +1,7 @@
 """Declared prompts and model requests follow the run's pinned field schema."""
 
 import json
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -19,6 +20,7 @@ from specimen_digitization.application import (
     reading_units,
 )
 from specimen_digitization.application.collection_profiles import (
+    INSECT_ONLY_FIELD_KEYS,
     PUBLISHED_PROFILES,
     CollectionProfile,
 )
@@ -58,10 +60,13 @@ def test_declared_pins_are_complete_narrowed_deterministic_and_code_owned(name, 
     assert pin["served_label"] is None and pin["version"] is None
     assert "profile" in pin["resolution_reason"]
     text = pin["text"]
-    for value in (profile.collection_name, profile.specimen_term, profile.id, profile.schema_version,
-                  *(field.key for field in profile.fields)):
+    for value in (profile.collection_name, profile.specimen_term, profile.id, profile.schema_version):
         assert value in text
-    assert render_profile(profile.fields) in text
+    # The reader transcribes: like the insect reader's, its prompt carries the reading rules and no field
+    # list. The organiser's and the first pass's carry the profile's own fields.
+    listed = name is not prompts.PromptName.LITERAL_TRANSCRIPTION
+    assert (render_profile(profile.fields).strip() in text) == listed
+    assert all((f"- {field.key} (" in text) == listed for field in profile.fields)
     model = {prompts.PromptName.LITERAL_TRANSCRIPTION: "reader",
              prompts.PromptName.STRUCTURED_EXTRACTION: "organiser",
              prompts.PromptName.FIRST_PASS_UNITS: "first_pass"}[name]
@@ -88,12 +93,24 @@ def test_generated_declared_wording_has_no_absent_fields(name):
         assert value not in text.casefold()
 
 
-@pytest.mark.xfail(strict=True, reason="Base schema insects-v1 and narrowed Precise Location rule say forbidden words; needs owning lanes")
+def published_declared():
+    return [profile for profile in (CollectionProfile.model_validate(p)
+        for p in json.loads(PUBLISHED_PROFILES.read_text())["profiles"]) if profile.declares_fields]
+
+
 @pytest.mark.parametrize("name", list(prompts.PromptName))
-def test_complete_declared_prompt_contains_none_of_the_forbidden_words(name):
-    text = production.pinned_prompt(pinned_run(declared_profile()), name)["text"].casefold()
-    assert not any(word in text for word in (
-        "insect", "slide", "identified_by_irn", "fmnh_ins_number", "taxon", "elevation"))
+def test_no_whole_declared_prompt_speaks_of_insect_slides_or_names_an_insect_only_field(name):
+    """The whole text, the ontology's rules included, for the test profile and every published profile that
+    declares its fields. "Taxon" may be a heading a label prints and the locality rule speaks of an elevation
+    written on a locality line: what is refused is the insect wording and an insect-only field's key."""
+    profiles = [declared_profile(), *published_declared()]
+    assert len(profiles) == 10
+    for profile in profiles:
+        text = production.pinned_prompt(pinned_run(profile), name)["text"].casefold()
+        assert not [word for word in ("insect", "slide", "host", "lewis") if word in text], profile.id
+        # A printed heading is quoted where it is listed; outside the quotes no insect-only key stands.
+        unquoted = re.sub(r'"[^"\n]*"', "", text)
+        assert not [key for key in INSECT_ONLY_FIELD_KEYS if re.search(rf"\b{key}\b", unquoted)], profile.id
 
 
 @pytest.mark.parametrize("name", list(prompts.PromptName))
@@ -143,10 +160,13 @@ def test_unit_field_keys_follow_the_profile(key, declared_ok, insect_ok):
 
 
 def test_declared_parts_keep_only_the_profiles_date_roles():
-    field = {"key": "date_visited_from", "label": "Collecting date", "kind": "shared",
-             "group": "collection", "meaning": "The date the specimen was collected"}
-    profile = declared_profile(fields=[*FIELDS, field], optional_fields=[f["key"] for f in FIELDS[1:]] + [field["key"]])
-    assert reading_units.part_roles(profile) == {"date_visited_from": reading_units.DATE_ROLES}
+    dates = [{"key": key, "label": label, "kind": "shared", "group": "date", "meaning": meaning}
+        for key, label, meaning in (("date_visited_from", "Date Visited From", "The date the specimen was collected"),
+            ("date_visited_to", "Date Visited To", "The last day of a collecting range"))]
+    profile = declared_profile(fields=[*FIELDS, *dates],
+        optional_fields=[f["key"] for f in FIELDS[1:]] + [f["key"] for f in dates])
+    assert reading_units.part_roles(profile) == {
+        "date_visited_from": reading_units.DATE_ROLES, "date_visited_to": reading_units.DATE_ROLES}
     assert reading_units.part_roles(insects()) == reading_units.PART_ROLES
     text = production.pinned_prompt(pinned_run(profile), prompts.PromptName.FIRST_PASS_UNITS)["text"]
     assert "- role: day, month or year" in text
