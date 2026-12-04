@@ -933,9 +933,11 @@ handover runs field research instead of the six specialists:
      with an IMAGE or a SOURCE backing, else marked for a person
      (`text_only`); among rival backed candidates the best backed settles,
      marked (`conflict`; on a run whose profile declares its fields, a
-     candidate the image names and no source backs ranks as one readers
-     alone back where another backed candidate is written over the same
-     units by two readers or more and by more readers than it: the first
+     candidate the image names and no source backs ranks below the other
+     backed candidates where, at every place it is written, another backed
+     candidate is written over the same units by two readers or more and
+     by more readers than write it there, a reader counting for the text
+     it wrote and not for a shorter one inside it: the first
      pass's judgement of a unit is a choice between its readers' texts and
      does not outweigh two of them, `outvoted` in
      `agreement._settle_by_rule`, after the owner's words of 2026-12-04

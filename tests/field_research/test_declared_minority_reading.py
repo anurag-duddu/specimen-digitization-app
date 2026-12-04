@@ -109,6 +109,60 @@ def test_two_readers_text_at_another_place_does_not_outvote_what_the_image_names
         frozenset({"Fossil Star=Fish"}), agreement.CONTESTED, ("Ophioderma decheni Ag.",))
 
 
+def test_readers_counted_at_another_place_of_the_same_text_outvote_nothing():
+    """Each reader writes its own spelling on the first line and two write "Nininger" again
+    two units on: at the line the image names, one reader writes each text. The two readers
+    of the later place are no vote on the first, and what the image names settles."""
+    rows = [(1, "Nininge", "Nininger", "Niniger"), (1, "from", "from", "from"), (1, "Nininger", "Nininger", "")]
+    label = settled("acquisition", label_of(rows, ["a", "a", UNCERTAIN]), ["Nininge", "Nininger", "Niniger"], declared=True)
+    assert (label.settled, label.why) == (frozenset({"Nininge"}), agreement.CONTESTED)
+    assert label.basis == agreement.BY_IMAGE
+
+
+def test_a_text_every_reader_also_writes_where_no_reader_differs_is_not_outvoted():
+    """Every reader writes "Nininge" on the first line and the image names it there; on the
+    second, one writes it again and two write "Nininger". The text is outvoted at one of
+    its two places only, and settles as before."""
+    rows = [(1, "Nininge", "Nininge", "Nininge"), (1, "from", "from", "from"), (1, "Nininge", "Nininger", "Nininger")]
+    readings = label_of(rows, ["a", "a", "a"])
+    task = FieldTask("acquisition", False, FieldValue(), (*(Candidate(reading.name, "Nininge", "Nininge", f"e{reading.name}")
+        for reading in readings.values()), Candidate("1B", "Nininger", "Nininger", "x"),
+        Candidate("1C", "Nininger", "Nininger", "y")), (), declared=True)
+    label = agreement.labels(task, tuple(readings.values()), [])["L"]
+    assert (label.settled, label.why, label.others) == (frozenset({"Nininge"}), agreement.CONTESTED, ("Nininger",))
+
+
+def test_two_places_each_outvoted_leave_the_label_to_a_person():
+    """A field offered texts at two places, each written one way by two readers and another
+    by the third, with the image naming the third's text at the first: nothing ranks one
+    of the two readers' texts above the other, and the label does not settle."""
+    rows = [(1, "Nininger", "Nininger", "Nininge"), (1, "from", "from", "from"), (1, "Smith", "Smith", "Smyth")]
+    readings = label_of(rows, ["c", "a", UNCERTAIN])
+    task = FieldTask("acquisition", False, FieldValue(), tuple(Candidate(reading.name, text, text, f"e{reading.name}{n}")
+        for reading, pair in zip(readings.values(), [("Nininger", "Smith"), ("Nininger", "Smith"), ("Nininge", "Smyth")])
+        for n, text in enumerate(pair)), (), declared=True)
+    label = agreement.labels(task, tuple(readings.values()), [])["L"]
+    assert (label.settled, label.tied, set(label.options)) == (frozenset(), True, {"Nininger", "Smith"})
+
+
+@pytest.mark.parametrize(("row", "image", "texts", "tied", "first"), [
+    pytest.param((1, "(Gomphoceras-", "Gomphoceras-", "Gomphoceras"), "a", ["(Gomphoceras-", "Gomphoceras-", "Gomphoceras"],
+        True, None, id="three-readers-each-its-own-marks"),
+    pytest.param((1, "(Gomphoceras-", "(Gomphoceras-", "Gomphoceras"), "c", ["(Gomphoceras-", "(Gomphoceras-", "Gomphoceras"],
+        False, "(Gomphoceras-", id="two-readers-wrote-the-longer"),
+])
+def test_a_reader_votes_for_the_text_it_wrote_not_for_one_inside_it(row, image, texts, tied, first):
+    """fossil-inverts/uc21598-2 of the full run: three readers wrote a name with three sets of
+    marks around it, each text inside the next. No reader is counted for the shorter text
+    inside its own, so nothing is outvoted and the label ties, as on an insect run; and where
+    two readers wrote the longer text and the image names the third reader's shorter one,
+    the longer settles (an insect run settles the shorter, which the image names)."""
+    label = settled("name", label_of([row], [image]), texts, declared=True)
+    assert label.tied is tied and label.settled == (frozenset({first}) if first else frozenset())
+    insect = settled("name", label_of([row], [image]), texts, declared=False)
+    assert insect.tied is tied and insect.settled == (frozenset({"Gomphoceras"}) if first else frozenset())
+
+
 def test_a_text_inside_the_one_the_image_names_does_not_outvote_it():
     """economic-geology/img-2258 upright: every reader wrote "Bituminous Shale," and one wrote on
     past it, with the image naming that reader's text. The short text covers fewer units: it is
