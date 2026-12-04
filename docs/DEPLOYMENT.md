@@ -219,11 +219,12 @@ It is a dependency of the existing `Python tests` aggregate in both full and
 dormant focused scopes; it adds no required check context. Hosting still needs
 exactly `repository-checks`, `python`, `flutter` and `mobile`.
 
-The tier records the thirteen Python calls, 19 connector group IDs, 13 Storage
+The tier records the fourteen Python calls, 19 connector group IDs, 13 Storage
 assertion IDs and complete SQL/Storage lifecycle in
 `scripts/data/engine-contract-selection.json`. The three existing opt-in SQL
-calls remain separately accounted for in default shard discovery. Four added
-collection-access calls prove exact grants and transaction rollback. The other
+calls remain separately accounted for in default shard discovery. Five added
+collection-access calls prove exact grants and transaction rollback, one of them
+for the Geology department row, whose null parent must still hold at grant time. The other
 17 opt-in SQL calls are explicitly catalogued residual coverage. This tier
 does not establish comprehensive projection coverage or cloud parity.
 
@@ -1119,6 +1120,13 @@ script refuses to run outside GitHub Actions.
      release cannot read that secret (its identity holds only the worker-uid
      secret), so this rests on that construction: before a bindings version
      drops or remaps a listed collection, remove its key from `ACCESS_KEYS`.
+     `geology` is the one department key: Economic Geology and Meteorites has no
+     node of its own and sits on the Geology department row (the program
+     coordinator's working default, 2026-12-03). Its grant requires that row's
+     parent to be null at grant time; it reaches no child collection, because
+     parentage is navigation only. A profile mapped to `geology` is also the
+     fallback for any Geology collection without a mapping of its own, as the
+     API resolves it.
      It mirrors the original owner's live Insects admin/sensitive grant and
      the worker's operator/non-sensitive grant. An optional intake tester is
      included only in the same scope with active organization membership and
