@@ -1193,6 +1193,44 @@ def check_catalog_number(literal: str, *, reading_texts: Sequence[str], rule=Non
     return CatalogCheck(literal, result.outcome, number, tuple(result.warnings))
 
 
+# A reading that says the specimen has no catalogue number (step.catalogue_hold counts it).
+UNCATALOGUED = re.compile(r"\b(?:un|not[ \t]+)catalog(?:u)?ed\b", re.IGNORECASE)
+# A line that says its number is a field or locality number, a count or a date.
+OTHER_NUMBER = re.compile(r"\b(?:field|locality)\s*(?:no\.?|number|#)|\b(?:count|date)\s*[:#]|"
+    r"\bno\.?\s+of\s+specimens\b|\b\d+\s+(?:specimens|examples)\b", re.IGNORECASE)
+
+
+def catalogue_refusal(rule, literal: str, texts: Sequence[str], headings: Sequence[str] = ()) -> tuple[str, str] | None:
+    """Why a literal the profile's rule reads as a number may not settle a declared catalogue
+    number from these readings, as (code, what to tell the expert); None when it may. One
+    function for the expert's answer check and for the step, which repeats it on the answer
+    it is about to store, an answer the settlement rule made from options included:
+    - a reading says the specimen is uncatalogued;
+    - a line that writes the literal marks its number as a field or locality number, a
+      count or a date;
+    - the readings write two different numbers of the rule's form (CatalogueNumberRule.numbers);
+    - the literal is not the one whole number the readings write, or a reading that holds
+      its text does not write it whole (CatalogueNumberRule.writes: digits from inside a
+      longer run, or beside another series' letters)."""
+    number = rule.read(literal)
+    if any(UNCATALOGUED.search(text) for text in texts):
+        return ("catalogue_uncatalogued", "A reading says this specimen is uncatalogued "
+            "or not cataloged. No catalogue number can resolve from these readings.")
+    if any(literal in line and OTHER_NUMBER.search(line) for text in texts for line in text.splitlines()):
+        return ("catalogue_other_number", "This literal is written with a field "
+            "number, locality number, count or date marker. It cannot settle the catalogue number.")
+    found = {value for text in texts for line in text.splitlines() for _, _, value in rule.numbers(line)}
+    if len(found) > 1:
+        return ("catalogue_numbers_differ", "The readings write two different accepted "
+            "catalogue numbers. Answer several_possibilities with each number; never choose one.")
+    if (number is None or found != {number}
+            or any(literal in text and not rule.writes(text, literal, headings) for text in texts)):
+        return ("catalogue_literal_not_whole", "The literal must be a whole catalogue "
+            "number of this collection as the readings write it, including its series. "
+            "Never take bare digits from a prefixed number or a number from inside another token.")
+    return None
+
+
 def _hundredths(value: Decimal) -> str:
     text = format(value.quantize(HUNDREDTH, rounding=ROUND_HALF_EVEN), "f")
     return text.rstrip("0").rstrip(".") if "." in text else text

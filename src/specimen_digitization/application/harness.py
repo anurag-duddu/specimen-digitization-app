@@ -148,6 +148,8 @@ def apply_candidates(
             or not literal.strip()
             or quote not in reading.text
             or literal not in quote
+            # The cut never repairs a candidate: what the organiser handed over is in its quote too.
+            or candidate.literal not in quote
         ):
             continue
         # A value a written rule calls wrong (G41, G45, GEOREFERENCING.md:173) is not
@@ -194,7 +196,9 @@ def apply_candidates(
             if reading.region_id not in decided_labels
             else 2
         )
-        kept.append(_Kept(candidate, rank, evidence, label, reading, literal_start))
+        # The value is settled from the literal that was verified and located, the cut one.
+        verified = candidate if literal == candidate.literal else candidate.model_copy(update={"literal": literal})
+        kept.append(_Kept(verified, rank, evidence, label, reading, literal_start))
     by_field: dict[str, list[_Kept]] = {}
     for item in kept:
         by_field.setdefault(item.candidate.field_key, []).append(item)

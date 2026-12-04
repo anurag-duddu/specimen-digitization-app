@@ -307,6 +307,37 @@ class CatalogueNumberRule(FrozenRecord):
         return [(start, end, value) for low, high, start, end, value in spans if not any(
             a <= low and high <= b and (a, b) != (low, high) for a, b, *_ in spans)]
 
+    def writes(self, text: str, literal: str, headings: Sequence[str] = ()) -> bool:
+        """Whether a reading writes `literal` as a whole number of this rule's form: on one
+        of its lines, exactly where `numbers` finds a number (after the museum's lead-in FMNH,
+        if it stands there), so never digits from inside a longer run ("394548" in
+        "39454899") or from inside a longer number. And, for a number
+        written as digits alone, not directly beside letters that read as a series or another
+        institution's acronym: one to five capital letters before it ("PE 12345", "USNM
+        12345"), or two to five after it ("12345 UC"), that are no word of the field's printed
+        headings or of the museum's name. Such digits may be another collection's number."""
+        allowed = {word for phrase in (*MUSEUM_NAMES, *headings) for word in _words(phrase)}
+
+        def series(word: str, least: int) -> bool:
+            letters = word.replace(".", "")
+            return (re.fullmatch(rf"(?:[A-Z]\.?){{{least},5}}", word) is not None
+                and letters.casefold() not in allowed)
+
+        for line in text.splitlines():
+            for start, end, value in self.numbers(line):
+                written = line[start:end]
+                # The museum's own lead-in before the number ("FMNH P 10018") is not part of it.
+                if written != literal and not (written.endswith(literal) and re.fullmatch(
+                        r"FMNH[ \t.#:-]*", written[:len(written) - len(literal)], re.ASCII | re.IGNORECASE)):
+                    continue
+                if not value.isdigit():
+                    return True
+                before = re.search(r"([A-Za-z.]+)[ \t.#:-]*$", line[:start])
+                after = re.match(r"[ \t.#:-]*([A-Za-z.]+)", line[end:])
+                if not (before and series(before[1], 1)) and not (after and series(after[1], 2)):
+                    return True
+        return False
+
     def alone(self, literal: str, headings: Sequence[str]) -> str | None:
         """The one catalogue number a literal writes when everything else in it is
         the field's own printed heading or the museum's name: "No. 251836" under

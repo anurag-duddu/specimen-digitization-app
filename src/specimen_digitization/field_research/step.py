@@ -1647,6 +1647,17 @@ def _field_value(run, task, outcome, *, readings, by_name, evidence, asset_id, b
             decision["refusal"] = "catalogue_numbers_differ"
             return _unsettled(task, ValueState.AMBIGUOUS, cited=cited,
                 reason=NUMBERS_DIFFER + " Options: " + "; ".join(alternatives) + ".")
+        # The expert's own refusals, on the answer about to be stored: an answer the settlement
+        # rule made from the expert's options never passed the expert's check of a resolved one.
+        if answer.outcome == "resolved":
+            from .checks import catalogue_refusal
+
+            refusal = catalogue_refusal(profile.catalogue_number, answer.literal or "",
+                [reading.text for reading in readings], profile.field_spec(task.key).headings)
+            if refusal is not None:
+                decision["refusal"] = refusal[0]
+                return _unsettled(task, ValueState.UNRESOLVED, cited=cited,
+                    reason=f"{refusal[1]} {answer.explanation}")
     if (answer.outcome in ("resolved", "several_possibilities")
             and (parts := field_parts(task.key, readings))):
         # Spec section 4, "Parts on different labels" (plan WP 2.4): a field whose parts lie on
@@ -3301,6 +3312,12 @@ def _settlement(run, task, outcome: FieldOutcome, *, readings, by_name, sources,
         return
     tools = frozenset(task.tools) & SOURCE_IDS
     answers = [item for item in sources if item.source_id in tools]
+    profile = declared_profile_of(run)
+    if profile is not None and profile.field_spec(task.key).kind == "text":
+        # A source never settles a declared text field, so it never backs one either: its label
+        # is cleared on the image alone, by the same source-free task its answer was checked
+        # with (_field_value). Else a lookup that matched would turn text_only into cleared.
+        task, answers = replace(task, tools=()), []
     # The answer's literal is offered to every label, whatever readings it names (agreement.refusal),
     # and, for an answer the rule settled from an expert's several_possibilities (_by_rule), its
     # options (`offered`), as the rule was given them.
@@ -3559,8 +3576,6 @@ NUMBER_AND_UNIT = re.compile(
     r"(?:m|mts?|mtrs?|metros?|msm|pies|p\.?[^\S\n]*s\.?[^\S\n]*n\.?[^\S\n]*m)\.?(?![A-Za-z0-9])", re.I)
 
 
-# A label that says its specimen has no catalogue number ("uncatalogued", "not cataloged").
-UNCATALOGUED = re.compile(r"\b(?:un|not[ \t]+)catalog(?:u)?ed\b", re.IGNORECASE)
 # What the step says of a catalogue number two labels write differently (_field_value).
 NUMBERS_DIFFER = "The labels write different catalogue numbers."
 CATALOGUE_HOLDS = ("catalogue_numbers_differ", "catalogue_number_uncatalogued", "catalogue_number_without_series")
@@ -3573,7 +3588,7 @@ def catalogue_hold(run, key: str) -> str | None:
     from the texts alone, by the profile's own rule (CatalogueNumberRule.read):
     - the step found two different numbers of the collection's form among the field's candidates
       (NUMBERS_DIFFER), or the readers' texts kept for the field write two: catalogue_numbers_differ;
-    - else a reading says the specimen is uncatalogued (UNCATALOGUED): catalogue_number_uncatalogued;
+    - else a reading says the specimen is uncatalogued (checks.UNCATALOGUED): catalogue_number_uncatalogued;
     - else the rule takes no bare number, no text kept for the field is a number of its form, and
       digits of the rule's length stand with no series, as a text kept for the field or at the
       start of a reading's line after one of the field's printed headings that names no series
@@ -3588,6 +3603,8 @@ def catalogue_hold(run, key: str) -> str | None:
     numbers = {rule.read(text) for text in written} - {None}
     if len(numbers) > 1 or (value.state == ValueState.AMBIGUOUS and (value.reason or "").startswith(NUMBERS_DIFFER)):
         return f"catalogue_numbers_differ:{key}"
+    from .checks import UNCATALOGUED  # the one pattern the expert's check, the step's and this code read
+
     texts = [reading.text for reading in run_readings(run)]
     if any(UNCATALOGUED.search(text) for text in texts):
         return f"catalogue_number_uncatalogued:{key}"

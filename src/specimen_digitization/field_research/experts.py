@@ -730,29 +730,10 @@ class _Expert:
         if (answer.value or answer.literal) != number or answer.authority_id:
             raise Refused("catalogue_check_value", "Resolve with value set to the catalog_number "
                 "the check returned, and leave authority_id empty.")
-        if any(re.search(r"\b(?:uncatalogued|not cataloged)\b", text, re.IGNORECASE) for text in self.texts):
-            raise Refused("catalogue_uncatalogued", "A reading says this specimen is uncatalogued "
-                "or not cataloged. No catalogue number can resolve from these readings.")
-        for reading in self.readings:
-            for line in reading.text.splitlines():
-                if answer.literal not in line:
-                    continue
-                if re.search(r"\b(?:field|locality)\s*(?:no\.?|number|#)|"
-                        r"\b(?:count|date)\s*[:#]|\bno\.?\s+of\s+specimens\b|"
-                        r"\b\d+\s+(?:specimens|examples)\b", line, re.IGNORECASE):
-                    raise Refused("catalogue_other_number", "This literal is written with a field "
-                        "number, locality number, count or date marker. It cannot settle the catalogue number.")
-        found: set[str] = set()
-        for text in self.texts:
-            for line in text.splitlines():
-                found.update(value for _, _, value in rule.numbers(line))
-        if len(found) > 1:
-            raise Refused("catalogue_numbers_differ", "The readings write two different accepted "
-                "catalogue numbers. Answer several_possibilities with each number; never choose one.")
-        if found != {number}:
-            raise Refused("catalogue_literal_not_whole", "The literal must be a whole catalogue "
-                "number of this collection as the readings write it, including its series. "
-                "Never take bare digits from a prefixed number or a number from inside another token.")
+        # The same refusals the step repeats on the answer it stores (checks.catalogue_refusal).
+        refusal = checks.catalogue_refusal(rule, answer.literal, self.texts, self.spec.headings if self.spec else ())
+        if refusal is not None:
+            raise Refused(*refusal)
 
     @staticmethod
     def _validate_taxon(answer: FieldAnswer, cited: Sequence[SourceAnswer], whole: str) -> None:

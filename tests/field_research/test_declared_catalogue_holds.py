@@ -463,3 +463,149 @@ def test_an_insect_slide_without_its_code_is_still_held_by_its_labels_doubt(tmp_
     doubt = f"unresolved_transcription:{region}"
     assert field_step.read_alike(run, region, [doubt]) == frozenset()
     assert run.disposition == Disposition.REVIEW and doubt in run.reasons
+
+
+# What the review of 980e1c42 found --------------------------------------------------------
+
+
+@pytest.mark.parametrize(("line", "literal", "whole"), [
+    ("394548", "394548", True),
+    ("FMNH 394548", "394548", True),  # the museum's lead-in is not part of the number
+    ("FIELD MUSEUM 394548 NATURAL HISTORY", "394548", True),
+    ("No. 394548", "394548", True),
+    ("NO. 394548", "394548", True),  # a printed heading of the field, in capitals
+    ("394548 M", "394548", True),  # one letter after it: a sex, not a series
+    ("39454899", "394548", False),  # digits from inside a longer run
+    ("3945480", "394548", False),
+    ("PE 394548", "394548", False),  # another series' letters
+    ("P. 394548", "394548", False),
+    ("USNM 394548", "394548", False),  # another institution's number
+    ("USNM No. 394548", "394548", True),  # the heading stands between: not beside the acronym
+    ("394548 UC", "394548", False),
+    ("Chicago 394548", "394548", True),  # a word, not capitals: no series
+])
+def test_a_reading_writes_a_bare_number_whole_only_away_from_other_series(line, literal, whole):
+    rule, heads = BIRDS.catalogue_number, headings(BIRDS)
+    assert rule.writes(line, literal, heads) is whole
+    assert rule.writes(f"Aegolius acadicus\n{line}\nIllinois", literal, heads) is whole
+
+
+def test_a_prefixed_number_is_whole_with_or_without_the_museums_lead_in():
+    rule, heads = FOSSILS.catalogue_number, headings(FOSSILS)
+    assert rule.writes("FMNH P 10018", "P 10018", heads) and rule.writes("No. P 10018", "P 10018", heads)
+    assert not rule.writes("P 100189", "P 10018", heads) and not rule.writes("XP 10018", "P 10018", heads)
+
+
+@pytest.mark.parametrize(("first", "second", "quote", "code"), [
+    # One reader wrote a longer run of digits; the organiser offers the same six from both.
+    ("394548", "39454899", None, "catalogue_literal_not_whole"),
+    ("394548", "3945480", None, "catalogue_numbers_differ"),  # seven digits are a number too
+    # Both readers wrote another series before the digits.
+    ("PE 394548", "PE 394548", None, "catalogue_literal_not_whole"),
+    ("USNM 394548", "USNM 394548", None, "catalogue_literal_not_whole"),
+    # The line says what kind of number it is.
+    ("Field No. 394548", "Field No. 394548", None, "catalogue_other_number"),
+    ("394548 uncataloged", "394548 uncataloged", None, "catalogue_uncatalogued"),
+])
+def test_the_step_refuses_a_number_the_expert_would_refuse(first, second, quote, code, tmp_path):
+    """The scripted answer never met the expert's check, as an answer the settlement rule makes
+    from the expert's options never does: the step refuses it by the same function."""
+    candidates = [(KEY, "1A", "394548", first), (KEY, "1B", "394548", second),
+        *[("name", reading, OWL, OWL) for reading in ("1A", "1B")]]
+    rig = build_rig(tmp_path, f"{first}\n{OWL}", f"{second}\n{OWL}", candidates=candidates, profile=BIRDS)
+    assert len([row for row in rig.specimen.run.evidence if row.kind == "literal"]) == 4
+    run = finished(rig, BIRDS, {KEY: resolved("394548"), "name": resolved(OWL)}, {"name": OWL})
+    number = run.fields[KEY]
+    assert number.state != ValueState.SUPPORTED and not number.parsed
+    assert run.disposition == Disposition.REVIEW and f"mandatory_unresolved:{KEY}" in run.reasons
+    from specimen_digitization.field_research import checks
+
+    refusal = checks.catalogue_refusal(BIRDS.catalogue_number, "394548", [f"{first}\n{OWL}", f"{second}\n{OWL}"],
+        headings(BIRDS))
+    assert refusal is not None and refusal[0] == code
+
+
+def test_the_expert_refuses_digits_one_reader_wrote_inside_a_longer_run():
+    script = Script(call("check_catalog_number", literal="394548"), answer("394548"),
+        {"outcome": "several_possibilities", "options": ["394548", "39454899"], "explanation": "Readers differ."})
+    readings = with_units((Reading("1A", "region-1", "obs-1A", "raw_reading", "394548"),
+        Reading("1B", "region-1", "obs-1B", "raw_reading", "39454899")))
+    ask(script, BIRDS, KEY, readings, (("1A", "394548"), ("1B", "394548")))
+    assert "whole catalogue number" in retries(script.seen[2][0])[0]
+
+
+def test_a_field_number_the_rule_made_from_options_does_not_settle(tmp_path):
+    """Both readers write "Field No. PE12345" and the organiser offers "PE12345". An expert may
+    answer several_possibilities, which its resolved-answer check never sees; the settlement rule
+    then resolves it. The step refuses what the expert would have."""
+    line = "Field No. PE12345"
+    rig = build_rig(tmp_path, f"{line}\nname: Trilobita",
+        candidates=[(KEY, name, "PE12345", line) for name in ("1A", "1B")], profile=FOSSILS)
+    options = FieldAnswer(outcome="several_possibilities", options=["PE12345", "12345"],
+        explanation="The label writes PE12345; the digits alone are 12345.")
+    for given in (options, resolved("PE12345")):
+        settle(rig, script_for(rig, **{KEY: given}))
+        run = rig.specimen.run
+        assert run.fields[KEY].state != ValueState.SUPPORTED and not run.fields[KEY].parsed
+        assert run.disposition == Disposition.REVIEW and f"mandatory_unresolved:{KEY}" in run.reasons
+
+
+def test_the_cut_stores_the_number_it_verified_and_repairs_no_candidate(tmp_path):
+    # The value the organiser's step settles is the cut literal, the text the row locates.
+    rig = build_rig(tmp_path, f"{OWL_LINE}\n{OWL}", candidates=filed(**{KEY: OWL_LINE, "name": OWL}), profile=BIRDS)
+    number = rig.specimen.run.fields[KEY]
+    assert (number.state, number.literal) == (ValueState.SUPPORTED, "394548")
+    # A literal that is not in its quote is not a candidate, whatever the cut would leave of it.
+    rig = build_rig(tmp_path / "second", f"394548\n{OWL}",
+        candidates=[(KEY, name, "No. 394548", "394548") for name in ("1A", "1B")], profile=BIRDS)
+    run = rig.specimen.run
+    assert [row for row in run.evidence if row.kind == "literal"] == []
+    assert run.fields[KEY].state != ValueState.SUPPORTED and not run.fields[KEY].literal
+
+
+def test_a_lookup_that_matches_a_name_does_not_stand_in_for_the_image(tmp_path):
+    """A zoology name two readers agree on where the first pass's image judgement is uncertain is
+    backed by the readers alone. GBIF matching it changes nothing: a source never settles a
+    declared text field, so it never clears one, and the label's doubt still reaches it. The
+    name is written as GBIF's parser reads one (a capital genus), so the answer is about it."""
+    from test_declared_sources import found_answer
+
+    from specimen_digitization.application.reading_units import UNCERTAIN
+    from specimen_digitization.field_research.contracts import FieldOutcome
+
+    owl = "Aegolius acadicus"
+    text = f"394548\n{owl}\nIllinois"
+    rig = build_rig(tmp_path, text, text.replace("Illinois", "Ilinois"),
+        candidates=filed(**{KEY: "394548", "name": owl}), profile=BIRDS)
+    run = rig.specimen.run
+    (region,) = (item.id for item in run.regions)
+    for label in run.reading_units:
+        for unit in label.units:
+            if owl.split()[0] in "".join(span.text for span in unit.readers.values()) or owl.split()[1] in "".join(
+                    span.text for span in unit.readers.values()):
+                unit.image = UNCERTAIN
+    found = found_answer(rig.blobs, source="gbif", query=owl, name=owl, authority="gbif:2497878")
+
+    class Replay:
+        sources = ("gbif",)
+
+        async def lookup(self, source_id, query, *, field_key):
+            return found
+
+    async def matched(task, readings, tools):
+        received = await tools.lookup("gbif", owl, field_key="name")
+        return FieldOutcome("name", resolved(owl, cited=[received.evidence.id]), evidence=[received.evidence])
+
+    scripted = script_for(rig, **{KEY: resolved("394548")})
+    scripted.scripts["name"] = matched
+    settle(rig, scripted, tools=Replay())
+    from specimen_digitization.field_research import agreement
+
+    assert agreement.identities([found], owl, "name") == {"gbif:2497878"}  # the lookup did match
+    codes = [item.reason_code for item in run.findings]
+    assert field_step.marked_code("name", region, "text_only") in codes
+    assert field_step.cleared_code("name", region) not in codes
+    assert field_step.cleared_code(KEY, region) in codes
+    doubt = f"unresolved_transcription:{region}"
+    assert field_step.read_alike(run, region, [doubt, *field_step.marked_reasons(run)]) == {KEY}
+    assert run.disposition == Disposition.REVIEW and field_step.marked_code("name", region, "text_only") in run.reasons
