@@ -73,6 +73,7 @@ _KIND_CHECKED_MODULES = frozenset({
     "test_first_pass_given_up",
     "test_rate_limit_refusal",
     "test_reader_failures_recoverable",
+    "test_reader_request_rejected",
     "test_reconcile_unknown_outcome",
     "test_lane_drain",
     "test_lane_routes",

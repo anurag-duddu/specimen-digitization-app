@@ -211,7 +211,7 @@ def _finalize_unchanged(workflow, principal, specimen_id, revision):
 def run_step(workflow, principal, specimen, revision):
     """The step, once (module docstring). Returns the saved record."""
     from ..field_research import second_opinion
-    from .region_pixels import region_png
+    from .region_pixels import crop_bound_of, region_png
     from .source_pixels import source_image
     from .worker_deadline import current_deadline
 
@@ -283,7 +283,8 @@ def run_step(workflow, principal, specimen, revision):
 
     def crops():
         with source_image(specimen.asset, workflow.blobs) as image:
-            return {region.id: region_png(image, region) for region in run.regions}
+            bound = crop_bound_of(run)
+            return {region.id: region_png(image, region, bound) for region in run.regions}
 
     started = workflow.monotonic()
     try:

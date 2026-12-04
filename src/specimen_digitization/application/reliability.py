@@ -19,6 +19,15 @@ class AdapterFailure(RuntimeError):
     after its retry. The failed call is then recorded at what those tokens cost
     (``lane_costs.record_step``). Every other failure has no usage and stays
     reserved in full.
+
+    ``http_status`` is the status of the provider's HTTP error, when the failure
+    is one. ``detail`` is what the provider said about a reader's request it
+    refused as invalid (``provider_privacy.provider_message``: bounded, with
+    anything shaped like a credential, an address or encoded data removed), so
+    that a misconfigured route can be told from an input the provider will not
+    take. Only a reader's call keeps it (``run_agent_bounded(keep_detail=True)``),
+    and only for its first request, which holds a fixed prompt and the crop and
+    no label text.
     """
 
     def __init__(
@@ -30,6 +39,8 @@ class AdapterFailure(RuntimeError):
         outcome_unknown=False,
         refused=False,
         usage: dict | None = None,
+        http_status: int | None = None,
+        detail: str | None = None,
     ):
         super().__init__(code)
         self.code = code
@@ -38,6 +49,74 @@ class AdapterFailure(RuntimeError):
         self.outcome_unknown = outcome_unknown
         self.refused = refused
         self.usage = usage
+        self.http_status = checked_http_status(http_status)
+        self.detail = provider_message(detail)
+
+
+# A reader's request its provider refused as invalid (HTTP 400, 404, 413 or
+# 422): the code of the failure, and the finding that names the reader.
+REQUEST_REJECTED = "model_request_rejected"
+READING_REJECTED = "reading_request_rejected"
+READING_REJECTED_RULES = "reading-request-rejected-v1"
+
+
+def checked_http_status(value) -> int | None:
+    """An HTTP error status, or None for anything else."""
+    return value if type(value) is int and 400 <= value <= 599 else None
+
+
+def provider_message(value) -> str | None:
+    """``provider_privacy.provider_message``: what a provider said about a
+    request it refused, cleaned and cut short; None when there is nothing."""
+    from ..provider_privacy import provider_message as cleaned
+
+    return cleaned(value)
+
+
+def reading_request_rejected(run, step: str, failure) -> bool:
+    """Whether this failure is a reader's request its provider refused as
+    invalid. Asking again repeats it, so it is not retried; it ends that one
+    reading with no observation, as a reader given up on does, and the run goes
+    on to its queue decision (the owner's question of 2026-12-04 on the 23
+    collection photos one oversized crop blocked). Only a reading: a first pass,
+    the organiser and every other step still block on it and name the cause."""
+    return (
+        reader_failure_is_recoverable(run, step)
+        and failure.code == REQUEST_REJECTED
+        and failure.status == LookupStatus.POLICY
+    )
+
+
+def note_rejected_reading(run, region_id: str, route: str, failure) -> None:
+    """Record the reading its provider refused: one warning finding per label
+    and reader, naming both and the HTTP status. The finding routes nothing by
+    itself; ``standing_holds.derived_holds`` reads it."""
+    from .domain import RunFinding
+
+    status = f"http_{failure.http_status}" if failure.http_status else "http_unknown"
+    code = f"{READING_REJECTED}:{region_id}:{route}:{status}"
+    prefix = f"{READING_REJECTED}:{region_id}:{route}:"
+    run.findings = [
+        f for f in run.findings
+        if not (f.rule_id == READING_REJECTED and f.reason_code.startswith(prefix))
+    ] + [
+        RunFinding(
+            rule_id=READING_REJECTED,
+            rule_version=READING_REJECTED_RULES,
+            severity="warning",
+            reason_code=code,
+        )
+    ]
+
+
+def rejected_readings(run) -> dict[str, set[str]]:
+    """Per label, the readers whose request for it was refused (the findings)."""
+    found: dict[str, set[str]] = {}
+    for finding in run.findings:
+        if getattr(finding, "rule_id", None) == READING_REJECTED:
+            _, region_id, route, _ = finding.reason_code.split(":", 3)
+            found.setdefault(region_id, set()).add(route)
+    return found
 
 
 class ReadingStopped(RuntimeError):
@@ -288,7 +367,9 @@ def has_active_lease(run, current: datetime | None = None) -> bool:
     )
 
 
-def run_agent_bounded(agent, prompt, *, timeout_seconds: float, usage_limits):
+def run_agent_bounded(
+    agent, prompt, *, timeout_seconds: float, usage_limits, keep_detail: bool = False
+):
     import asyncio
     from httpx import TimeoutException
     from pydantic_ai.exceptions import (
@@ -360,9 +441,24 @@ def run_agent_bounded(agent, prompt, *, timeout_seconds: float, usage_limits):
     except ModelHTTPError as exc:
         if exc.status_code in REJECTED_HTTP_STATUSES:
             # The provider refused the request itself, and refuses it the same
-            # way every time: a known block that names its cause, never retried
-            # and never given up on in silence. 402 is not here: it is transient.
-            raise AdapterFailure("model_request_rejected", LookupStatus.POLICY) from exc
+            # way every time: a known failure that names its cause and is never
+            # retried. The workflow ends a reading on it (reading_request_rejected)
+            # and blocks on it at any other step. 402 is not here: it is transient.
+            # What the provider said is kept only for a caller that asks, and
+            # only when it refused the call's first request: a reader's first
+            # request holds its fixed prompt and the crop, while its second (the
+            # output retry) also holds the model's earlier answer, label text.
+            first = not any(m.kind == "response" for m in messages)
+            raise AdapterFailure(
+                REQUEST_REJECTED,
+                LookupStatus.POLICY,
+                http_status=exc.status_code,
+                detail=(
+                    getattr(exc, "provider_detail", None)
+                    if keep_detail and first
+                    else None
+                ),
+            ) from exc
         status = {
             401: LookupStatus.AUTHENTICATION,
             403: LookupStatus.AUTHORIZATION,
@@ -386,6 +482,7 @@ def run_agent_bounded(agent, prompt, *, timeout_seconds: float, usage_limits):
             status,
             outcome_unknown=exc.status_code >= 500,
             refused=refused,
+            http_status=exc.status_code,
         ) from exc
     except UsageLimitExceeded as exc:
         exc.run_messages, exc.run_usage = messages, usage
