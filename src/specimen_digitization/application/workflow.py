@@ -784,9 +784,13 @@ class Workflow:
         ordinary_first_pass = step.startswith("first_pass:") and first_pass_failure_is_recoverable(
             run, step
         )
+        # Where the run's first-pass pin pointed before this step touches it: an
+        # attempt whose worker stopped was sent there (_settle_lost_reading).
+        pinned_at = None
         if ordinary_first_pass:
-            from .first_pass import repin_first_pass_route
+            from .first_pass import repin_first_pass_route, stored_pin_provider
 
+            pinned_at = stored_pin_provider(run)
             # A pin whose provider the registry moved, same model and price: the
             # move is saved with the step's next save (HARNESS.md 3, Failures).
             repin_first_pass_route(run, self.clock())
@@ -820,7 +824,9 @@ class Workflow:
             ) and run.attempts.get(step, 0) >= 1:
                 # A reading or an ordinary first pass is the exception: asking
                 # again is safe (G6; reliability.first_pass_failure_is_recoverable).
-                return self._settle_lost_reading(principal, specimen, revision, step)
+                return self._settle_lost_reading(
+                    principal, specimen, revision, step, pinned_at
+                )
             run.stage = "processing_blocked"
             return self.repository.save(
                 principal,
@@ -1100,6 +1106,15 @@ class Workflow:
         # call's (reliability.reported_usage), or parse's extraction. Recorded at
         # what they cost (lane_costs.record_step); None stays reserved in full.
         call_usage = None
+        # The provider a first pass's attempt is sent to, for its cost row and
+        # its audit event (a run that pinned a second provider only): read
+        # before the call, because a failed attempt may move the pin
+        # (first_pass.turn_provider).
+        sent_to = None
+        if step.startswith("first_pass:"):
+            from .first_pass import sent_to_provider
+
+            sent_to = sent_to_provider(run)
         observed = len(run.observations)
         # The run's fields, evidence and usage before parse touches them; put
         # back when parse does not end (below).
@@ -1255,7 +1270,7 @@ class Workflow:
             elif step.startswith("first_pass:"):
                 region = next(r for r in run.regions if r.id == step.split(":", 1)[1])
                 readings = [o for o in run.observations if o.region_id == region.id]
-                from .first_pass import give_up, is_material
+                from .first_pass import give_up, is_material, turn_provider
                 from .reading_units import declared_profile_for_run
                 from .reading_units import problems as unit_problems
 
@@ -1274,6 +1289,12 @@ class Workflow:
                     # alignment_units at adjudicate, and the record goes to
                     # review (HARNESS.md section 3, Failures).
                     give_up(run, region.id, failure.code)
+                    # The run's later labels start at the other provider.
+                    turn_provider(
+                        run,
+                        self.clock(),
+                        rate_limited=failure.status == LookupStatus.RATE_LIMITED,
+                    )
                     reading_failure = failure.code
                     refusal = failure.code if failure.refused else None
                     call_usage = failure.usage
@@ -1286,6 +1307,7 @@ class Workflow:
                         error=failure,
                         status=failure.status.value,
                         code=log_code(failure.code),
+                        **({"provider": log_code(sent_to)} if sent_to else {}),
                     )
                     decision = None
                 if decision is not None:
@@ -1675,12 +1697,34 @@ class Workflow:
             run.blocker = "external_outcome_unknown" if outcome_unknown else exc.code
             run.stage = "processing_blocked"
             run.disposition = None
+            turned = None
+            if ordinary_first_pass:
+                from .first_pass import turn_provider, waiting_blocker
+
+                if not outcome_unknown:
+                    run.blocker = waiting_blocker(exc.code)
+
+                # A run that pinned a second provider for its first pass: a rate
+                # limit sends the next attempt to it, and a failure there sends
+                # the next one back (HARNESS.md section 3, Failures). No attempt
+                # is added: the retry below is the step's next, within
+                # max_attempts.
+                turned = turn_provider(
+                    run,
+                    self.clock(),
+                    rate_limited=exc.status == LookupStatus.RATE_LIMITED,
+                )
             if not outcome_unknown and failure_is_retryable(run, step, exc.status):
+                # An attempt that now goes to the fallback is not asking the
+                # provider that refused: it waits the ordinary backoff, not the
+                # rate limit's floor.
+                elsewhere = turned == "fallback"
                 self.schedule_retry(
                     run,
                     step,
-                    exc.retry_after_seconds,
-                    rate_limited=exc.status == LookupStatus.RATE_LIMITED,
+                    None if elsewhere else exc.retry_after_seconds,
+                    rate_limited=exc.status == LookupStatus.RATE_LIMITED
+                    and not elsewhere,
                 )
             # The SAM 3 service answers a repeat of a run's request from the
             # response it stored (sam3_server.RunSegmenter). These repeatable
@@ -1700,6 +1744,8 @@ class Workflow:
                 blocker=log_code(run.blocker),
                 stage=run.stage,
                 outcome_unknown=outcome_unknown,
+                # A first pass with two pinned providers: the one that failed.
+                **({"provider": log_code(sent_to)} if sent_to else {}),
             )
         except OperationalBlock as exc:
             circuit_failure = (
@@ -1832,6 +1878,7 @@ class Workflow:
                 failure=reading_failure,
                 refusal=refusal,
                 usage=call_usage,
+                served_by=sent_to,
             )
         if billable and not run.profile.synthetic:
             if self.settle_retained_cost is not None:
@@ -1846,7 +1893,10 @@ class Workflow:
                 actor=principal.user_id,
                 action="workflow_step",
                 reason=step,
-                after={"stage": run.stage, "blocker": run.blocker},
+                # A first pass of a run with two pinned providers names the one
+                # this attempt was sent to.
+                after={"stage": run.stage, "blocker": run.blocker}
+                | ({"provider": sent_to} if sent_to else {}),
             )
         )
         from .active_graph import save_recoverably
@@ -1880,7 +1930,7 @@ class Workflow:
                 circuit.record_failure(permit, failure, circuit_retry_after)
         return saved
 
-    def _settle_lost_reading(self, principal, specimen, revision, step):
+    def _settle_lost_reading(self, principal, specimen, revision, step, pinned_at=None):
         """End a reading whose worker stopped before saving it, as a failed reading.
 
         The reading's intent was saved (``external_outcome_unknown`` and a lease)
@@ -1911,6 +1961,32 @@ class Workflow:
             call.get("step") == step and call.get("attempt") == attempt
             for call in run.paid_calls
         )
+        # The provider the lost first pass was sent to, for its cost row, its
+        # audit event and the log (a run that pinned a second provider only).
+        # An attempt nobody recorded was sent where the run's pin pointed when
+        # this step began (`pinned_at`, read before a stale pin is repaired):
+        # its worker stopped before saving any move of the pin. It is a failed
+        # attempt, so a pin at the second provider moves back
+        # (first_pass.turn_provider), for the retry and for the run's later
+        # labels. An attempt a step already recorded names its provider on its
+        # row, and that step made any move there was to make.
+        sent_to = None
+        if first_pass:
+            from .first_pass import turn_provider
+
+            if recorded:
+                sent_to = next(
+                    (
+                        call.get("served_by")
+                        for call in reversed(run.paid_calls)
+                        if call.get("step") == step and call.get("attempt") == attempt
+                    ),
+                    None,
+                )
+            else:
+                sent_to = pinned_at
+                turn_provider(run, self.clock(), rate_limited=False)
+        served = {"provider": sent_to} if sent_to else {}
         run.lease_until = None
         run.disposition = None
         # The call may have run to its effect timeout: that time is spent, not
@@ -1948,6 +2024,7 @@ class Workflow:
             code=code,
             blocker=run.blocker,  # The code, or None once given up
             stage=run.stage,
+            **{key: log_code(value) for key, value in served.items()},
         )
         if not run.profile.synthetic and not recorded:
             from .lane_costs import record_settled, record_step, settle_step
@@ -1966,6 +2043,7 @@ class Workflow:
                     reserved,
                     self.clock,
                     failure=code,
+                    served_by=sent_to,
                 )
             else:
                 # The stopped worker had settled the ledger before saving: the
@@ -1979,6 +2057,7 @@ class Workflow:
                     route_id=run.profile.first_pass_route
                     if first_pass
                     else step.split(":")[-1],
+                    **({"served_by": sent_to} if sent_to else {}),
                 )
                 settle_step(
                     self.repository, principal, specimen, step, reserved, self.clock
@@ -1990,7 +2069,7 @@ class Workflow:
                 actor=principal.user_id,
                 action="workflow_step",
                 reason=step,
-                after={"stage": run.stage, "blocker": run.blocker},
+                after={"stage": run.stage, "blocker": run.blocker} | served,
             )
         )
         from .active_graph import save_recoverably

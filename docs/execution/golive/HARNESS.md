@@ -147,6 +147,32 @@ and the organiser to keep every unknown outcome as a block. Paths are under
   refusal that costs nothing (DATA_CONTRACT.md). The attempt that uses up
   `max_attempts` is given up on (`first_pass_has_no_attempt_left`,
   workflow.py:2314-2346; `extraction_has_no_attempt_left`, workflow.py:2348-2367).
+- A first pass whose route names a second provider (`fallback_provider`,
+  section 5) can be sent there (added 2026-12-04; `first_pass.turn_provider`,
+  `tests/test_first_pass_fallback.py`). The run pins the second provider beside
+  the route (`dependencies.first_pass_fallback`). When the route's provider
+  answers an attempt with a rate limit, the run's route pin moves to the second
+  provider and the step's next attempt goes there, after the ordinary backoff
+  and not the rate limit's wait. When an attempt at the second provider fails
+  and is retried or given up on, the pin moves back; so it does when that
+  attempt's worker stopped before saving its result
+  (`Workflow._settle_lost_reading`). A refusal that blocks a run at the route's
+  own provider (a request refused as invalid, HTTP 401, HTTP 403) is such a
+  failure at the second one, never a block; it and an HTTP 402 there carry the
+  status in the failure's code (`first_pass_fallback_http_<status>`), which the
+  worker's `Specimen step failed` line shows beside `provider=`. While such an
+  attempt waits for its retry the run's blocker is `model_provider_error`, a
+  retry cause the app knows. A result the worker could not accept is held
+  for a person as before, and leaves the pin where it is. No attempt is added: every attempt counts
+  against the same `max_attempts`, reserves the same amount (the price list is
+  keyed by route) and counts one step. The pin stays where it is for the run's
+  later labels, and the provider circuit is the pinned provider's own. Each
+  move is kept in `dependencies.route_repins` (rule
+  `first-pass-rate-limit-fallback-v1`). Each attempt's cost row names the
+  provider it went to (`served_by`), as does the step's audit event
+  (`after.provider`), an attempt settled as lost included; the decision's call names the provider that answered. A
+  run pinned before the key existed, a first pass that is not an ordinary one
+  (the evidence pilot's) and a route that names no second provider never move.
 - An answer still invalid after Pydantic AI's one output retry is
   `model_malformed_response` (reliability.py:397-404) and is given up on at once,
   never retried (workflow.py:2339, 2364).
@@ -1057,6 +1083,30 @@ Tests: `tests/test_first_pass_reasoning_bound.py`. The harness's gateway counts
 a route's options as part of the settings each request must carry
 (`research_harness/gateway.py`, `tests/test_harness_route_options.py`), so an
 option on `harness-deepseek` would not block its requests; it has none.
+
+**The first pass's second provider (2026-12-04).** Baseten refused first passes
+with HTTP 429 in bursts on 2026-12-04 (the run of 223 collection photos, and 2
+of 3 probe calls the same day). `first-pass-glm` therefore names a second
+provider of the same model, `together`, at the same list price that day (USD
+0.15 and 0.50 per million tokens), so the route's one price row holds for both.
+Hugging Face never chooses between them: section 3, Failures, says when a run
+sends an attempt to the second one. It is sent the route's request options and
+the first pass's own (`reasoning_effort`, `temperature`). Probed on 2026-12-04
+by the collections program's coordinator session with a local development
+token, not the runtime's: `zai-org/GLM-5.3-Flash:together` on the router, with
+an image, a forced tool call, `reasoning_effort: "low"` and `temperature: 0`,
+answered HTTP 200 with a valid tool answer 3 times of 3, and 152 first passes
+in that session's measurement runs the same day met no 402 and no rate limit.
+Every answer carried `x-inference-provider: openrouter`. Not established: that
+Together answers the production runtime's token, which no agent reads (on
+2026-10-18 it was answered HTTP 402 there, above), and how Together's answers
+score against the reference readings. How the first is learned: the first
+production first pass a rate limit sends there writes a cost row with
+`served_by: together`; if the token may not use it, the worker's log shows
+`code=first_pass_fallback_http_402 provider=together` for that attempt, and
+the label's next attempt goes back to the route's provider. So an unusable
+second provider costs a rate-limited label one of its attempts and never
+blocks a run. The NVIDIA option's first-pass route names no second provider.
 
 **Runs started before a route changes.** A request option is not part of a
 run's pin (`dependencies.routes` keeps model id and provider), so a run started

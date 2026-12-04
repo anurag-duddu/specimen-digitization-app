@@ -206,7 +206,9 @@ def invoke_model(
         "dependencies": {
             k: run.dependencies[k]
             # The crop bound too: the child cuts the crop it sends (region_pixels).
-            for k in ("routes", "prompts", CROP_BOUND_KEY)
+            # The first-pass route's second provider: the child serves a pin at
+            # it only when the run pinned it (first_pass.serving_route).
+            for k in ("routes", "prompts", CROP_BOUND_KEY, "first_pass_fallback")
             if k in run.dependencies
         },
     }
