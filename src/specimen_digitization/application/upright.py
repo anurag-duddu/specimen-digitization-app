@@ -8,18 +8,33 @@ upright, against 3 as shot. Every crop already follows its region's own turn
 the app; until this module only a person set it, in the app's region editor.
 
 WHAT IS ASKED. One label, cut from the photo's canonical pixels and fitted inside PANEL_SIDE
-pixels, is shown to one of the profile's own readers four times in one request: Panel 1 as the
-photo holds it, Panels 2 to 4 turned one, two and three quarter turns clockwise. Each panel is
-made by `region_png` itself, so a panel shows exactly what a reader would be sent under that
-turn. The reader names the panel whose writing stands upright (or 0: none, cannot tell), says
-whether it is certain, and copies a few words it read there.
+pixels, is shown to one of the profile's own readers four times in one request, each panel a
+different quarter turn clockwise. Each panel is made by `region_png` itself, so a panel shows
+exactly what a reader would be sent under that turn. The reader names the panel whose writing
+stands upright (or 0: none, cannot tell), says whether it is certain, and copies a few words
+it read there. The first call shows the turns in order (FIRST_ORDER: as the photo holds it,
+then one, two and three quarter turns). When its answer names a turn, a second, confirming
+call shows two panels only (`confirm_order`, CONFIRM_INSTRUCTIONS): the label at the turn it
+named, then the label as the photo holds it.
 
-WHAT COUNTS (`decide`). The answer is confident, and its turn is stored on the region, only
-when the reader names a panel, says it is certain, and the words it copied are at least
-MIN_WORDS words of two letters or digits each. Anything else leaves the turn at 0, which is
-how every run read its labels before: no answer, a failed call, "cannot tell", an uncertain
-answer or one without readable words. As the photo holds it is Panel 1, so a reader that
-favours the first panel leaves a label as it is.
+WHAT COUNTS (`decide`). An answer is confident only when the reader names a panel, says it is
+certain, and the words it copied are at least MIN_WORDS words of two letters or digits each.
+A turn is stored on the region only when both calls confidently name it. Anything else leaves
+the turn at 0, which is how every run read its labels before: no answer, a failed call,
+"cannot tell", an uncertain answer, one without readable words, or a confirming call that
+names anything else.
+
+WHY TWO CALLS. Measured on the program's 302 labels of 223 photos, each disputed label settled
+by eye (2026-12-04; collections-program runs upright-measure-1 and upright-orders-1). One
+call in the fixed order found the panel of a label that needs a turn 97 times in 99, and
+would have turned away 36 of the 203 labels that were upright as shot: the reader misses the
+panel in the first position about one time in five, whichever turn is shown there, and as
+shot is first. With the confirming call 1 upright label of the 203 is turned away, 82 of
+the 99 turns are stored, none is stored wrong, and 17 labels that need a turn are left as
+shot, as every label was before. Of the confirming calls tried, four panels in another order
+kept more turns (91) and turned 4 upright labels away; a wrong turn is new harm and a missed
+one is not, so the two-panel call is the one made. In it the label as the photo holds it is
+the last panel, never the first.
 
 WHY A READER AND NOT A LOCAL DETECTOR. The worker image is python:3.12-slim with the locked
 Python packages only (containers/worker/Dockerfile): no Tesseract, no system package, and the
@@ -27,10 +42,11 @@ image's inputs are immutable. Pillow alone can tell the axis of printed lines, n
 up they are, and the labels include handwriting and cards in several directions. The call is
 one of the profile's pinned reader routes at its pinned price: no new provider, no new model.
 
-WHAT IT COSTS. Four panels of at most PANEL_SIDE pixels a side, the instructions and an answer
-capped at OUTPUT_CAP tokens: about 3,000 input tokens for a route that counts a token per
-32-pixel square, under USD 0.001 at the pilot price list. `call_bound_micros` is the call's
-worst case, which the step reserves before it asks (upright_step.py).
+WHAT IT COSTS. A call is its panels of at most PANEL_SIDE pixels a side, the instructions and
+an answer capped at OUTPUT_CAP tokens: measured USD 0.00037 for the first call and less for
+the confirming one at the pilot price list. A label costs one call when the first answer
+names it as the photo holds it and two when it names a turn. `call_bound_micros` is one
+call's worst case; the step reserves both calls for a label before it asks (upright_step.py).
 
 The instructions are fixed here and named by METHOD in every record: they are no managed
 prompt, so a change to them is a reviewed change with a new METHOD.
@@ -48,7 +64,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from .domain import Evidence, Region
 
 VERSION = "upright-turn-v1"
-METHOD = "reader-four-panels-v1"
+METHOD = "reader-panels-confirmed-v1"
 STEP = "upright"
 SOURCE = "upright"
 # Not "derived": field research reads derived rows for values (catalogue_code, step).
@@ -64,6 +80,10 @@ REQUESTS = 2
 # The call's own token limit (run_agent_bounded): both requests' input and output.
 TOKEN_LIMIT = 12_000
 MIN_WORDS = 2
+# The turns the first call shows, in order: Panel k is turn FIRST_ORDER[k - 1].
+FIRST_ORDER = (0, 1, 2, 3)
+# The calls one label may take: the first, and the confirming one.
+CALLS = 2
 
 INSTRUCTIONS = (
     "You are shown one photograph of a museum specimen label four times, as Panel 1, "
@@ -83,8 +103,24 @@ INSTRUCTIONS = (
 )
 
 
+# The confirming call's instructions, as measured (upright-orders-1, its two-panel arm).
+CONFIRM_INSTRUCTIONS = (
+    "You are shown one photograph of a museum specimen label two times, as Panel 1 and "
+    "Panel 2. Both panels are the same picture, turned differently. Find the panel in which "
+    "the label's writing is upright: its lines run from left to right and its letters stand "
+    "the right way up, as you would hold the label to read it.\n"
+    "Answer with:\n"
+    "- panel: 1 or 2; or 0 when the writing is upright in neither panel, or you cannot tell.\n"
+    "- certain: true only when you can read words in that panel and are sure it is the "
+    "upright one.\n"
+    "- words: up to eight consecutive words you read in that panel, copied exactly as "
+    "written; an empty string when panel is 0.\n"
+    "Do not describe the label and do not answer anything else."
+)
+
+
 class PanelAnswer(BaseModel):
-    """The reader's answer (INSTRUCTIONS)."""
+    """The reader's answer (INSTRUCTIONS, CONFIRM_INSTRUCTIONS)."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -138,25 +174,53 @@ def readable_words(words: str) -> int:
     return sum(1 for word in words.split() if sum(c.isalnum() for c in word) >= 2)
 
 
-def decide(region_id: str, reply: Reply) -> Decision:
-    """The module's rule: a turn is applied only on a confident answer."""
-    answer = reply.answer
+def confirm_order(turn: int) -> tuple[int, int]:
+    """The confirming call's two panels for a first answer that named `turn` (1 to 3): the
+    label at that turn, then the label as the photo holds it. The reader misses the first
+    position most, so its mistake here leaves a label as it is."""
+    return (turn, 0)
+
+
+def valid_order(order) -> bool:
+    """The orders a call may show: the first call's, or a confirming call's."""
+    return all(type(turn) is int for turn in order) and (
+        order == FIRST_ORDER or order in {confirm_order(turn) for turn in (1, 2, 3)})
+
+
+def named_turn(reply: Reply | None, order: tuple[int, ...] = FIRST_ORDER) -> int | None:
+    """The turn a reply confidently names when its panels were shown in `order`, or None."""
+    answer = reply.answer if reply is not None else None
+    if (answer is None or not 1 <= answer.panel <= len(order) or not answer.certain
+            or readable_words(answer.words) < MIN_WORDS):
+        return None
+    return order[answer.panel - 1]
+
+
+def decide(region_id: str, first: Reply, confirm: Reply | None = None) -> Decision:
+    """The module's rule: a turn is applied only when the first call names it confidently
+    and the confirming call (its panels `confirm_order` of that turn) names it too. A first
+    answer that confidently names the label as the photo holds it needs no second call."""
+    answer = first.answer
     if answer is None:
-        return Decision(region_id, None, "none", False, reply.code or "no_answer")
-    if answer.panel == 0:
+        return Decision(region_id, None, "none", False, first.code or "no_answer")
+    if not 1 <= answer.panel <= len(FIRST_ORDER):
         return Decision(region_id, None, "none", False, "cannot_tell")
-    turns = answer.panel - 1
+    turns = FIRST_ORDER[answer.panel - 1]
     if not answer.certain:
         return Decision(region_id, turns, "low", False, "not_certain")
     if readable_words(answer.words) < MIN_WORDS:
         return Decision(region_id, turns, "low", False, "no_words_read")
+    if turns == 0:
+        return Decision(region_id, 0, "high", True)
+    if named_turn(confirm, confirm_order(turns)) != turns:
+        return Decision(region_id, turns, "low", False, "not_confirmed")
     return Decision(region_id, turns, "high", True)
 
 
 def panels(image, region, side: int = PANEL_SIDE) -> list[bytes]:
     """The region's crop fitted inside `side` pixels, as four PNGs: as the photo holds it,
     then one, two and three quarter turns clockwise. Each is `region_png`'s own output for
-    that turn, so Panel k is what a reader is sent when the region's turn is k - 1."""
+    that turn, so the picture at index k is what a reader is sent when the region's turn is k."""
     from PIL import Image
 
     from .region_pixels import region_png
@@ -179,26 +243,28 @@ def request_parts(images: list[bytes]) -> list:
 
 
 def prompt_tokens() -> int:
-    """The instructions, the panels' names and the answer's schema, counted in bytes, with
-    the chat template around them (lane_reservations.PROMPT_FRAMING_TOKENS)."""
+    """The longer of the two instructions, the panels' names and the answer's schema, counted
+    in bytes, with the chat template around them (lane_reservations.PROMPT_FRAMING_TOKENS)."""
     from .lane_reservations import PROMPT_FRAMING_TOKENS
 
     schema = json.dumps(PanelAnswer.model_json_schema())
-    return len(INSTRUCTIONS.encode()) + len(schema.encode()) + 64 + PROMPT_FRAMING_TOKENS
+    longest = max(len(INSTRUCTIONS.encode()), len(CONFIRM_INSTRUCTIONS.encode()))
+    return longest + len(schema.encode()) + 64 + PROMPT_FRAMING_TOKENS
 
 
-def call_bound_micros(price: dict | None, side: int = PANEL_SIDE) -> int | None:
+def call_bound_micros(price: dict | None, side: int = PANEL_SIDE, shown: int = PANELS) -> int | None:
     """One call's worst case at `price` (a route's row of the run's price list): REQUESTS
-    requests, each four panels of `side` pixels a side under the route's documented
+    requests, each `shown` panels of `side` pixels a side under the route's documented
     image-token rule, the prompt, and an answer of OUTPUT_CAP tokens
-    (lane_reservations.call_micros). None when the route has no such rule or no context
-    length: the call cannot be sized, and is not made."""
+    (lane_reservations.call_micros). The price row's `max_input_tokens` is not applied: the
+    request is sent whole whatever it names, so it bounds nothing here. None when the route
+    has no such rule or no context length: the call cannot be sized, and is not made."""
     from .lane_reservations import call_micros, image_tokens
 
     if not price or not price.get("context_tokens") or not price.get("image_tokens"):
         return None
-    tokens = PANELS * image_tokens(price["image_tokens"], side, side) + prompt_tokens()
-    return call_micros({**price, "max_output_tokens": OUTPUT_CAP}, tokens)
+    tokens = shown * image_tokens(price["image_tokens"], side, side) + prompt_tokens()
+    return call_micros({**price, "max_output_tokens": OUTPUT_CAP, "max_input_tokens": None}, tokens)
 
 
 def route_price(run) -> dict | None:
@@ -211,7 +277,8 @@ def route_price(run) -> dict | None:
 
 
 def ask_panels(images: list[bytes], route: str, seconds: float):
-    """One request to `route` with the four panels: (the validated answer, the run's result).
+    """One request to `route` with the panels (four: the first call; two: the confirming
+    call, under its own instructions): (the validated answer, the run's result).
     The product's call (ask_direct) and the program's measurement script both make it here,
     so what is measured is what runs. Raises what run_agent_bounded raises."""
     from pydantic_ai import Agent
@@ -227,7 +294,7 @@ def ask_panels(images: list[bytes], route: str, seconds: float):
         PrivateProviderModel(ClientTimeouts(gateway.model_for(route))),
         name="upright_turn_" + route.replace("-", "_"),
         output_type=PanelAnswer,
-        instructions=INSTRUCTIONS,
+        instructions=INSTRUCTIONS if len(images) == PANELS else CONFIRM_INSTRUCTIONS,
         model_settings={"max_tokens": OUTPUT_CAP},
     )
     # Messages and output follow the configured capture mode; the image bytes are never recorded.
@@ -237,10 +304,12 @@ def ask_panels(images: list[bytes], route: str, seconds: float):
     return result.output, result
 
 
-def ask_direct(blobs, specimen, region, route: str, seconds: float) -> dict:
+def ask_direct(blobs, specimen, region, route: str, seconds: float, order=None) -> dict:
     """The call itself, in the model child (model_runtime): the reader's answer with its
-    tokens and what was stored of it. Raises what a reading raises (OperationalBlock before
-    anything is sent; reliability.AdapterFailure, ReadingStopped), which the child maps."""
+    tokens and what was stored of it. `order` is the turn each panel shows (FIRST_ORDER when
+    None; `confirm_order` for the confirming call). Raises what a reading raises
+    (OperationalBlock before anything is sent; reliability.AdapterFailure, ReadingStopped),
+    which the child maps."""
     import os
     import time
 
@@ -248,7 +317,7 @@ def ask_direct(blobs, specimen, region, route: str, seconds: float) -> dict:
     from pydantic_ai.messages import ModelMessagesTypeAdapter
 
     from ..model_gateway import READER_HUGGINGFACE_ROUTES
-    from .reliability import ReadingStopped, stopped_usage
+    from .reliability import ReadingStopped, reported_usage, stopped_usage
     from .source_pixels import source_image
     from .workflow import OperationalBlock
 
@@ -261,8 +330,12 @@ def ask_direct(blobs, specimen, region, route: str, seconds: float) -> dict:
     if (selected is None or not selected.serves_with_images("handwriting_transcriber") or not pinned
             or pinned != {"model_id": selected.model_id, "provider": selected.provider}):
         raise OperationalBlock("pinned_model_route_unavailable")
+    order = FIRST_ORDER if order is None else tuple(order)
+    if not valid_order(order):
+        raise OperationalBlock("upright_order_invalid")
     with source_image(specimen.asset, blobs) as image:
-        images = panels(image, region)
+        shown = panels(image, region)
+    images = [shown[turn] for turn in order]
     started = time.monotonic()
     try:
         answer, result = ask_panels(images, route, seconds)
@@ -272,7 +345,9 @@ def ask_direct(blobs, specimen, region, route: str, seconds: float) -> dict:
     raw = ModelMessagesTypeAdapter.dump_json(responses)
     return {
         "answer": answer.model_dump(mode="json"),
-        "usage": {"input_tokens": result.usage.input_tokens, "output_tokens": result.usage.output_tokens},
+        # Every request's reported tokens, or None: an answer that came after a first reply
+        # whose tokens the provider did not report has an unknown cost (reliability.reported_usage).
+        "usage": reported_usage(result.all_messages(), result.usage, completed=True),
         "requests": result.usage.requests,
         "record": {
             "model_id": selected.model_id,
@@ -280,6 +355,7 @@ def ask_direct(blobs, specimen, region, route: str, seconds: float) -> dict:
             "provider_model_id": getattr(responses[-1], "model_name", None) if responses else None,
             "raw_ref": blobs.put(raw),
             "raw_sha256": hashlib.sha256(raw).hexdigest(),
+            "order": list(order),
             "panel_sha256": [hashlib.sha256(data).hexdigest() for data in images],
             "panel_side": PANEL_SIDE,
             "latency_seconds": round(time.monotonic() - started, 3),
@@ -294,14 +370,21 @@ def is_turn_row(row) -> bool:
     return row.kind == KIND and row.source == SOURCE and row.locator == LOCATOR
 
 
-def evidence_row(decision: Decision, reply: Reply, *, asset_id: str, route: str, blobs) -> Evidence:
+def evidence_row(decision: Decision, first: Reply, confirm: Reply | None = None, *, asset_id: str, route: str,
+        blobs) -> Evidence:
     """One asked region's decision as the run's evidence row. Its excerpt names the turn, the
-    method and the confidence and never a word of the label; its stored record holds the
-    reader's whole answer (the words it copied among it) and what the child stored of the call."""
+    method and the confidence and never a word of the label; its stored record holds each
+    call's whole answer (the words it copied among it) and what the child stored of the call.
+    `confirm` is None when no confirming call was asked."""
+
+    def call(reply):
+        return None if reply is None else {
+            "answer": reply.answer.model_dump(mode="json") if reply.answer else None,
+            "code": reply.code, "usage": reply.usage, "requests": reply.requests, "call": reply.record}
+
     record = json.dumps({
         "version": VERSION, "method": METHOD, "route": route, "decision": decision.summary(),
-        "answer": reply.answer.model_dump(mode="json") if reply.answer else None,
-        "code": reply.code, "usage": reply.usage, "requests": reply.requests, "call": reply.record,
+        "first": call(first), "confirm": call(confirm),
     }, sort_keys=True).encode()
     turn = "not decided" if decision.turns is None else (
         "none needed" if decision.turns == 0 else f"{decision.turns} quarter turn(s) clockwise")

@@ -110,7 +110,7 @@ def _model_child(payload):
                 "units": units.model_dump(mode="json"),
             }
         elif payload["operation"] == "upright":
-            # The upright turn's one call (upright.py): the reader's answer and its tokens.
+            # One call of the upright turn (upright.py): the reader's answer and its tokens.
             from .upright import ask_direct
 
             value = ask_direct(
@@ -119,6 +119,7 @@ def _model_child(payload):
                 Region.model_validate(payload["region"]),
                 payload["route"],
                 payload["seconds"],
+                payload.get("order"),
             )
         elif payload["operation"] == "extract":
             run.transcripts = [
@@ -337,9 +338,10 @@ def invoke_model(
     return usage if usage and sum(usage.values()) == tokens else None
 
 
-def invoke_upright(adapter, specimen, region, route, seconds):
-    """The upright turn's call for one label, in the model child (upright.ask_direct), as
-    an `upright.Reply`. It never raises: the step it serves is optional (upright_step.py),
+def invoke_upright(adapter, specimen, region, route, seconds, order=None):
+    """One call of the upright turn for one label, in the model child (upright.ask_direct),
+    as an `upright.Reply`. `order` is the turn each panel shows (None: the first call's
+    order). It never raises: the step it serves is optional (upright_step.py),
     so every failure is a reply that names its code and says what is known of its cost.
 
     A block before the call (the child's ``blocked``: no approval, an unpinned route) and
@@ -363,6 +365,7 @@ def invoke_upright(adapter, specimen, region, route, seconds):
             "region": region.model_dump(mode="json"),
             "route": route,
             "seconds": seconds,
+            **({} if order is None else {"order": [int(turn) for turn in order]}),
         }
     except Exception:  # noqa: BLE001 - nothing was sent: the call was never made up
         return Reply(code="call_not_started", sent=False)

@@ -1494,11 +1494,12 @@ class ProductionAdapters:
 
         return invoke_model(self, specimen, "transcribe", region=region, route=route)
 
-    def upright_turn(self, specimen, region, route, seconds):
-        """The upright turn's one call for a label, in the model child; an upright.Reply."""
+    def upright_turn(self, specimen, region, route, seconds, order=None):
+        """One call of the upright turn for a label, in the model child; an upright.Reply.
+        `order` is the turn each panel shows (None: the first call's order)."""
         from .model_runtime import invoke_upright
 
-        return invoke_upright(self, specimen, region, route, seconds)
+        return invoke_upright(self, specimen, region, route, seconds, order)
 
     def first_pass_units(self, specimen, region, readings):
         """The first pass in the model child; returns (decision, units)."""
