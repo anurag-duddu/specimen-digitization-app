@@ -186,9 +186,16 @@ def test_the_variant_replaces_the_profile_and_its_mapping_names_the_variant():
     # Every published profile becomes its variant; the insect profile is the mapped one.
     assert registry.profiles[0].version == VARIANT
     assert {profile.version.partition("+")[2] for profile in registry.profiles} == {VARIANT.partition("+")[2]}
-    assert [mapping.model_dump() for mapping in registry.mappings] == [
-        {"collection_id": "insects", "profile_id": "zoology_insects_slides", "profile_version": VARIANT}
-    ]
+    assert registry.mappings[0].model_dump() == {
+        "collection_id": "insects", "profile_id": "zoology_insects_slides", "profile_version": VARIANT}
+    # Every mapping names its profile's variant, the nine collection profiles' too, and each still selects it.
+    assert [(mapping.collection_id, mapping.profile_id) for mapping in registry.mappings] == [
+        (mapping.collection_id, mapping.profile_id) for mapping in base.mappings]
+    versions = {(profile.id, profile.version) for profile in registry.profiles}
+    for mapping in registry.mappings:
+        assert (mapping.profile_id, mapping.profile_version) in versions
+        assert mapping.profile_version.partition("+")[2] == VARIANT.partition("+")[2]
+        assert registry.resolve(mapping.collection_id).profile.version == mapping.profile_version
     assert registry.resolve("private-collection-id").profile.version == VARIANT
     assert (registry.version, registry.nodes) == (base.version, base.nodes)
 
