@@ -116,6 +116,16 @@ class CoverageRule(FrozenRecord):
     nested_duplicate: NestedDuplicateRule | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
+    # What the check does when the label finder answers with no region at all
+    # (collections program, 2026-12-03: label photos in which the label fills the
+    # frame, so there is nothing to separate it from). "whole_frame_held": the
+    # whole photo becomes the one region, so the readers read it, and the
+    # coverage stays unconfirmed, so the record is held for a person. A rule
+    # without it leaves such a photo unread, as before. Only a profile that
+    # declares its fields may carry it (CollectionProfile.declared_whole).
+    no_region: Literal["whole_frame_held"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     @model_validator(mode="after")
     def ordered_range(self):
@@ -565,7 +575,10 @@ class CollectionProfile(FrozenRecord):
         """A profile declares its own fields whole or not at all."""
         declared = (self.collection_name, self.specimen_term, self.catalogue_number)
         if not self.fields:
-            if any(value is not None for value in declared) or self.not_on_label_fields or self.gbif_scope:
+            settings = self.segmentation_settings
+            whole_frame = settings is not None and settings.coverage is not None and settings.coverage.no_region
+            if (any(value is not None for value in declared) or self.not_on_label_fields or self.gbif_scope
+                    or whole_frame):
                 raise ValueError("only a profile that declares its fields carries their rules")
             return
         if any(value is None for value in declared):

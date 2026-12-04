@@ -4914,6 +4914,13 @@ def scientific_reasons(run, latest_work: Mapping[str, str], *, mandatory: Iterab
     # 198-199
     if not run.coverage_confirmed or not run.regions:
         reasons.append("label_coverage_unconfirmed")
+        # A declared profile's photo in which the label finder separated no label, read
+        # whole (label_coverage.whole_frame_region): one more code, so a count can tell
+        # this hold from any other unconfirmed coverage. Never on an insect run.
+        from specimen_digitization.application.label_coverage import WHOLE_FRAME_REASON, whole_frame_read
+
+        if whole_frame_read(run):
+            reasons.append(WHOLE_FRAME_REASON)
     # 200-202
     for label in run.label_language_handling.get("labels", []):
         if label.get("review_required") and not run.human_approved:

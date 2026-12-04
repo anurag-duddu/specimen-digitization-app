@@ -389,7 +389,8 @@
           "nested_duplicate": {
             "min_containment": 0.95,
             "min_iou": 0.6
-          }
+          },
+          "no_region": "whole_frame_held"
         }
       },
       "tools": [
@@ -784,7 +785,8 @@
           "nested_duplicate": {
             "min_containment": 0.95,
             "min_iou": 0.6
-          }
+          },
+          "no_region": "whole_frame_held"
         }
       },
       "tools": [
@@ -1153,7 +1155,8 @@
           "nested_duplicate": {
             "min_containment": 0.95,
             "min_iou": 0.6
-          }
+          },
+          "no_region": "whole_frame_held"
         }
       },
       "tools": [
@@ -1495,7 +1498,8 @@
           "nested_duplicate": {
             "min_containment": 0.95,
             "min_iou": 0.6
-          }
+          },
+          "no_region": "whole_frame_held"
         }
       },
       "tools": [
@@ -1869,7 +1873,8 @@
           "nested_duplicate": {
             "min_containment": 0.95,
             "min_iou": 0.6
-          }
+          },
+          "no_region": "whole_frame_held"
         }
       },
       "tools": [
@@ -2195,7 +2200,8 @@
           "nested_duplicate": {
             "min_containment": 0.95,
             "min_iou": 0.6
-          }
+          },
+          "no_region": "whole_frame_held"
         }
       },
       "tools": [
@@ -2524,7 +2530,8 @@
           "nested_duplicate": {
             "min_containment": 0.95,
             "min_iou": 0.6
-          }
+          },
+          "no_region": "whole_frame_held"
         }
       },
       "tools": [
@@ -2857,7 +2864,8 @@
           "nested_duplicate": {
             "min_containment": 0.95,
             "min_iou": 0.6
-          }
+          },
+          "no_region": "whole_frame_held"
         }
       },
       "tools": [
@@ -3212,7 +3220,8 @@
           "nested_duplicate": {
             "min_containment": 0.95,
             "min_iou": 0.6
-          }
+          },
+          "no_region": "whole_frame_held"
         }
       },
       "tools": [
