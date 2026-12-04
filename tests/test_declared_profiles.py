@@ -374,3 +374,33 @@ def test_no_published_experts_instructions_speak_of_insect_slides_or_an_insect_o
             assert not found, (profile.id, entry.key, found)
             checked += 1
     assert checked == sum(len(profile.fields) for profile in declared()) > 90
+
+
+def test_an_insects_record_takes_another_collection_s_profile_only_when_a_person_selects_it():
+    """Nine more nodes now resolve for the review screen's classification correction (the API's
+    `/classification`; tests/test_collection_runtime.py shows what it does): a reviewer's own
+    act, with a reason, on a record that stays in its collection. Nothing else chooses another
+    collection's profile for a record: its run is queued with its own collection as the
+    selection (lane.queue), and a classifier's answer selects nothing without a person."""
+    from specimen_digitization.application.classification import (
+        Candidate, ClassificationResult, ManualSelection, SelectionPolicy, select_profile)
+
+    registry = published()
+    policy = SelectionPolicy(version="explicit-selection-v1")  # collection_runtime.classify_and_select
+    sha = "0" * 64
+    blocked = ClassificationResult(status="blocked", input_sha256=sha, reason="approved_classifier_route_missing",
+        adapter_version="classifier-contract-v1")
+    sure = ClassificationResult(status="completed", input_sha256=sha, reason="a model's answer",
+        adapter_version="a", route_id="r", model_version="m", prompt_version="p", raw_response_ref="ref",
+        calibration_version="c", candidates=(Candidate(collection_id="birds", score=1, reasons=("a bird",)),))
+    for result in (blocked, sure):
+        resolved = select_profile(result, registry, policy)
+        assert (resolved.status, resolved.profile) == ("review", None)
+
+    def chosen(collection_id):
+        return select_profile(blocked, registry, policy,
+            ManualSelection(collection_id=collection_id, actor_id="reviewer", reason="Intake collection"))
+
+    assert chosen("insects").profile.id == "zoology_insects_slides"
+    assert chosen("birds").profile.id == "zoology_birds_labels"
+    assert (chosen("seed-plants").status, chosen("seed-plants").reason) == ("review", "missing_mapping")
