@@ -435,7 +435,8 @@ mixin _ApiRepositoryScopes on _ApiRepositoryBase {
         return <String, dynamic>{
           ...f,
           'field_key': e.key,
-          'display_name': vocabularyLabel(e.key),
+          // Its name, and what its profile declares about it.
+          ...profileFieldEntries(run['profile_snapshot'], e.key),
           'required':
               run['profile_snapshot'] is Map &&
                   run['profile_snapshot']['mandatory_fields'] is List

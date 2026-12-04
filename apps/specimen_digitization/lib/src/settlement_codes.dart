@@ -7,6 +7,7 @@
 library;
 
 import 'models.dart';
+import 'profile_fields.dart';
 
 const String clearedCode = 'cleared';
 const String markedCode = 'marked';
@@ -68,12 +69,12 @@ String? markedReasonWords(String suffix) {
 }
 
 /// A `cleared:` or `marked:` code in words, for a list of the record's
-/// reasons: the field's contract name ("A field" when it has none), the
-/// label's name when [specimen] holds that label, and why. Null for any other
-/// code. Kept short: the decision sheet's chip reads "Use this reason: " and
-/// this phrase, at most 100 characters for every contract field up to
-/// Label 1000 (`check_regions` in `application/image_quality.py` refuses
-/// more than 1,000 regions).
+/// reasons: the field's contract name, or the name its profile declares for
+/// it ("A field" when it has neither), the label's name when [specimen]
+/// holds that label, and why. Null for any other code. Kept short: the
+/// decision sheet's chip reads "Use this reason: " and this phrase, at most
+/// 100 characters for every contract field up to Label 1000 (`check_regions`
+/// in `application/image_quality.py` refuses more than 1,000 regions).
 String? settlementPhrase(Specimen specimen, String code) {
   final int separator = code.indexOf(':');
   if (separator < 0) return null;
@@ -81,7 +82,8 @@ String? settlementPhrase(Specimen specimen, String code) {
   if (base != clearedCode && base != markedCode) return null;
   final String suffix = code.substring(separator + 1);
   final String field = settlementField(suffix);
-  final String? name = contractFieldNames[field];
+  final String? name =
+      contractFieldNames[field] ?? profileFieldName(specimen, field);
   final String? region = settlementLabel(specimen, suffix);
   final String where = region == null
       ? ''
