@@ -219,10 +219,11 @@ It is a dependency of the existing `Python tests` aggregate in both full and
 dormant focused scopes; it adds no required check context. Hosting still needs
 exactly `repository-checks`, `python`, `flutter` and `mobile`.
 
-The tier records the nine Python calls, 19 connector group IDs, 13 Storage
+The tier records the thirteen Python calls, 19 connector group IDs, 13 Storage
 assertion IDs and complete SQL/Storage lifecycle in
 `scripts/data/engine-contract-selection.json`. The three existing opt-in SQL
-calls remain separately accounted for in default shard discovery; the other
+calls remain separately accounted for in default shard discovery. Four added
+collection-access calls prove exact grants and transaction rollback. The other
 17 opt-in SQL calls are explicitly catalogued residual coverage. This tier
 does not establish comprehensive projection coverage or cloud parity.
 
@@ -1095,6 +1096,40 @@ script refuses to run outside GitHub Actions.
    retained. The write checks its prerequisites transactionally and verifies
    the resulting rows. This is the owner's bounded two-identity correction,
    not a general membership-inheritance or account-linking mechanism.
+
+   - The final bounded collection-access step uses `collection_access.ACCESS_KEYS`.
+     A key waits for a selected published profile with processing, a harness
+     route or approved institutional policy. Its program allowance must name Insects.
+     It also waits until the API serves that profile. This data release runs
+     before the runtime release of the same commit, so the step reads the
+     public `/version` (curl, 30 s for the whole answer, no redirects), fetches
+     that commit's `published.json` from the public repository, resolves it as
+     the API does, and grants only keys for which it selects the identical
+     profile. A new collection is therefore granted by the first data release
+     after its runtime release. If `/version` or the fetch fails, the step warns
+     and writes nothing. Rolling the API back past a granted
+     profile brings back the session blocker until the profile is redeployed.
+     The API resolves each private collection id through
+     `specimen-collection-bindings` (pinned in `runtime_settings.py`). Version 1
+     was built from the same private hierarchy request as the bootstrap
+     artifact, one binding per collection id to its tree key for all 18
+     collections, with Insects bound once; version 2 only appends the intake
+     test collection, and `scripts/ops/intake_config.py` refuses any other
+     change. So every artifact id this step grants resolves to its key. The data
+     release cannot read that secret (its identity holds only the worker-uid
+     secret), so this rests on that construction: before a bindings version
+     drops or remaps a listed collection, remove its key from `ACCESS_KEYS`.
+     It mirrors the original owner's live Insects admin/sensitive grant and
+     the worker's operator/non-sensitive grant. An optional intake tester is
+     included only in the same scope with active organization membership and
+     an exact Insects admin/sensitive row. All identities must be distinct.
+     The validated bootstrap artifact supplies the hierarchy and original owner;
+     the existing pinned secret supplies the worker. Conflicts or failed
+     prerequisites warn and skip the whole ready set. Missing rows alone are
+     inserted in one transaction with redacted checks. Exact readback is required;
+     a mismatch fails the release. A lost acknowledgement is reconciled on the
+     next run. Remove a key through a reviewed PR to stop future grants.
+     Inactive rows stay inactive. Deleted rows are recreated while listed.
 9. **Done.** The last line is `data release complete for <sha>`.
 
 The workflow then publishes the pinned georeferencing datasets and runs
@@ -1216,6 +1251,15 @@ prints the completion line and succeeds.
   remove only this optional configuration and verify its absence. Keeping
   the one-time intent indefinitely could recreate a later-deleted membership.
   Retain it until readback succeeds so an incomplete release can be retried.
+- The bounded collection-access step needs no new secret. It runs after the
+  existing bootstrap steps only when the bootstrap artifact is present and
+  allow-listed profiles are ready and already served by the API. It revalidates the artifact against the tree,
+  derives the original owner there and the optional second sign-in from the
+  intake artifact, and checks their active organization and exact Insects
+  memberships alongside the existing worker. Conflicts warn without changing
+  rows. Inserts are checked transactionally and read back exactly. Remove a key
+  in a reviewed PR to stop grants; inactive rows are respected, but deleted rows
+  are recreated while their key remains listed.
 - The Secret Manager secret `specimen-worker-actor-uid`, version 1: the
   worker's user ID, read during the bootstrap step when a provisioning or
   owner-access input needs it.
@@ -1253,6 +1297,23 @@ The workflow has three jobs.
    [Image registry cleanup](#image-registry-cleanup)), the registry itself no
    longer refuses a moved tag. The job passes the image on by digest,
    `.../specimen-runtime/api@sha256:<digest>`, never by tag.
+
+   The API image installs the locked `heic` extra (pillow-heif 1.7.0). The
+   image check in `scripts/ci/build_runtime_image.sh` decodes one synthetic
+   HEIC inside the built image, as its own user, read-only, at 1 GiB. Every
+   intake path (preflight, upload completion, bulk intake staging and source
+   preview) enables HEIC decoding per collection through its published
+   profile's `allowed_input_formats`; collections without HEIC in that list,
+   Insects among them, keep the disabled-codec refusal. The intake job runs the
+   API image, so it decodes the same way; the worker image does not decode
+   uploads and carries no codec. SAM is sent the canonical PNG derivative of a
+   decoded original, never the HEIC itself; every other original is sent as
+   uploaded. The pinned evidence-pilot transport binds original sources, so it
+   refuses a decoded HEIC before any call. The pillow-heif wheel bundles GPL and LGPL
+   libraries; it runs only inside the private Cloud Run image, which is not
+   distributed. Removing `--extra heic` from `containers/api/Dockerfile` takes
+   it out again.
+
 3. **`release`** needs both jobs and runs in the `runtime-production`
    environment, as `specimen-runtime-release`.
    - `scripts/release/deploy_api.py` deploys that digest to the Cloud Run

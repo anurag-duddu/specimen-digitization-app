@@ -8,7 +8,7 @@ COPY pyproject.toml uv.lock README.md ./
 COPY src ./src
 ARG SOURCE_SHA
 RUN python -c 'import json,os,re; from pathlib import Path; sha=os.environ["SOURCE_SHA"]; assert re.fullmatch("[a-f0-9]{40}",sha); Path("src/specimen_digitization/application/_build.json").write_text(json.dumps({"source_sha":sha}))'
-RUN uv sync --frozen --no-dev --no-editable
+RUN uv sync --frozen --no-dev --no-editable --extra heic
 
 FROM python:3.12.11-slim-bookworm@sha256:519591d6871b7bc437060736b9f7456b8731f1499a57e22e6c285135ae657bf7
 ARG SOURCE_SHA

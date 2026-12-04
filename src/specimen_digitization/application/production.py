@@ -1721,14 +1721,17 @@ class Sam3Service:
         override = cross_check_override(lab=self.lab_token is not None)
         if override:
             parameters["cross_check_concept"] = override
+        derivative = specimen.asset.processing_derivative
         request = {
             "run_id": specimen.run.id,
             "specimen_id": specimen.id,
             "organization_id": specimen.scope.organization_id,
             "collection_id": specimen.scope.collection_id,
             "asset_id": specimen.asset.id,
-            "blob_ref": specimen.asset.blob_ref,
-            "sha256": specimen.asset.sha256,
+            # SAM opens the canonical pixels: a codec-decoded original (HEIC) is sent as
+            # its retained derivative, every other original exactly as uploaded.
+            "blob_ref": derivative["blob_ref"] if derivative else specimen.asset.blob_ref,
+            "sha256": derivative["derivative_sha256"] if derivative else specimen.asset.sha256,
             "width": specimen.asset.width,
             "height": specimen.asset.height,
             "model_id": settings.model_id,
@@ -1827,14 +1830,17 @@ class Sam3Service:
         revision = settings.model_revision
         if revision != SAM3_MODEL.revision:
             raise OperationalBlock("segmentation_model_revision_unsupported")
+        derivative = specimen.asset.processing_derivative
         request = {
             "run_id": specimen.run.id,
             "specimen_id": specimen.id,
             "organization_id": specimen.scope.organization_id,
             "collection_id": specimen.scope.collection_id,
             "asset_id": specimen.asset.id,
-            "blob_ref": specimen.asset.blob_ref,
-            "sha256": specimen.asset.sha256,
+            # SAM opens the canonical pixels: a codec-decoded original (HEIC) is sent as
+            # its retained derivative, every other original exactly as uploaded.
+            "blob_ref": derivative["blob_ref"] if derivative else specimen.asset.blob_ref,
+            "sha256": derivative["derivative_sha256"] if derivative else specimen.asset.sha256,
             "width": specimen.asset.width,
             "height": specimen.asset.height,
             "model_id": settings.model_id,
