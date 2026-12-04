@@ -1,6 +1,5 @@
 """Sanitize provider exceptions before agent instrumentation can record bodies."""
 
-import re
 from contextvars import ContextVar
 
 from pydantic_ai.exceptions import ModelHTTPError
@@ -13,7 +12,7 @@ DETAIL_LIMIT = 200
 # What stands for every part of a provider's message that is not kept.
 REMOVED = "_"
 # The words a provider's message may keep: the terms a refusal is written in.
-# No name, place, identifier or key is among them, so none can be kept.
+# No name, place, identifier, number or key is among them, so none can be kept.
 _WORDS = frozenset(
     """
     a an the this that it its is are was were be been being has have had do does did
@@ -46,29 +45,23 @@ _WORDS = frozenset(
     response_format invalid_request_error bad_request not_found
     """.split()
 )
-# A whole number, alone or with a second one written onto it (4096x3072, 40:1),
-# or a size: a number, whole or with up to three decimals, and its unit.
-_NUMBER = re.compile(
-    r"\d{1,12}(?:[x:]\d{1,12})?"
-    r"|\d{1,12}(?:\.\d{1,3})?(?:kb|mb|gb|kib|mib|gib|px|mp|k|m|b|%)"
-)
 _EDGES = ".,;:!?()[]{}<>'\"`*=#"
 
 
 def _kept(part: str) -> str:
     core = part.strip(_EDGES).lower()
-    return core if core in _WORDS or _NUMBER.fullmatch(core) else REMOVED
+    return core if core in _WORDS else REMOVED
 
 
 def provider_message(value) -> str | None:
     """What a provider said about a request it refused, safe to keep.
 
-    The message of its error body, word by word: a word of the fixed list above,
-    a whole number and a size (``_NUMBER``) are kept, in lower case; every other
-    part is replaced by ``REMOVED``, whatever it is. So nothing a provider echoes
-    that is not such a word or number (a key, an address, a name, a place, a
-    coordinate, encoded data) is kept. Cut to ``DETAIL_LIMIT`` characters; None
-    when no word or number is kept.
+    The message of its error body, word by word: a word of the fixed list above
+    is kept, in lower case; every other part is replaced by ``REMOVED``,
+    whatever it is. So what is kept is a sequence of listed words and
+    ``REMOVED`` marks and nothing else: no value the provider wrote or echoed (a
+    key, a number, an address, a name, a place, encoded data) can be in it. Cut
+    to ``DETAIL_LIMIT`` characters; None when no word is kept.
     """
     if isinstance(value, dict):
         for key in ("error", "message", "detail", "msg"):

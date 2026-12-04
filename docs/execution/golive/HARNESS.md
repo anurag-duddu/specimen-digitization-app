@@ -244,9 +244,9 @@ it:
   `provider_message`: what the provider said, kept only for a reader's first
   request (its fixed prompt and the crop; a later request holds the model's
   earlier answer, which is label text), and of it only the words of a fixed
-  list of refusal terms, whole numbers and sizes, in lower case: every other
-  part is replaced by `_`, whatever it is (a key, an address, a name, encoded
-  data), and the result is cut to 200 characters
+  list of refusal terms, in lower case: every other part is replaced by `_`,
+  whatever it is (a key, a number, an address, a name, encoded data), and the
+  result is cut to 200 characters
   (`provider_privacy.provider_message`). Instrumentation still sees only
   `provider_request_failed`.
 
