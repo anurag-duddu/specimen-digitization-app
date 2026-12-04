@@ -365,7 +365,8 @@ def invoke_upright(adapter, specimen, region, route, seconds, order=None):
             "region": region.model_dump(mode="json"),
             "route": route,
             "seconds": seconds,
-            **({} if order is None else {"order": [int(turn) for turn in order]}),
+            # Sent as given: the child refuses any order that is not one a call may show.
+            **({} if order is None else {"order": list(order)}),
         }
     except Exception:  # noqa: BLE001 - nothing was sent: the call was never made up
         return Reply(code="call_not_started", sent=False)

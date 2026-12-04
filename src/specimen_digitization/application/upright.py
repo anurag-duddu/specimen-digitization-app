@@ -14,8 +14,8 @@ exactly what a reader would be sent under that turn. The reader names the panel 
 stands upright (or 0: none, cannot tell), says whether it is certain, and copies a few words
 it read there. The first call shows the turns in order (FIRST_ORDER: as the photo holds it,
 then one, two and three quarter turns). When its answer names a turn, a second, confirming
-call shows two panels only (`confirm_order`, CONFIRM_INSTRUCTIONS): the label at the turn it
-named, then the label as the photo holds it.
+call shows the same four panels in another order (`confirm_order`): the two other turns,
+then the turn it named, then the label as the photo holds it, last.
 
 WHAT COUNTS (`decide`). An answer is confident only when the reader names a panel, says it is
 certain, and the words it copied are at least MIN_WORDS words of two letters or digits each.
@@ -29,12 +29,17 @@ by eye (2026-12-04; collections-program runs upright-measure-1 and upright-order
 call in the fixed order found the panel of a label that needs a turn 97 times in 99, and
 would have turned away 36 of the 203 labels that were upright as shot: the reader misses the
 panel in the first position about one time in five, whichever turn is shown there, and as
-shot is first. With the confirming call 1 upright label of the 203 is turned away, 82 of
-the 99 turns are stored, none is stored wrong, and 17 labels that need a turn are left as
-shot, as every label was before. Of the confirming calls tried, four panels in another order
-kept more turns (91) and turned 4 upright labels away; a wrong turn is new harm and a missed
-one is not, so the two-panel call is the one made. In it the label as the photo holds it is
-the last panel, never the first.
+shot is first. With the confirming call, in which as shot is the last panel, 4 upright
+labels of the 203 are turned away, 91 of the 99 turns are stored, none is stored wrong, and
+8 labels that need a turn are left as shot, as every label was before. All 54 of the
+Economic Geology labels that need a turn are stored and none of its upright ones is turned.
+
+WHY THIS CONFIRMING CALL. A confirming call of two panels (the named turn, then as shot) was
+measured beside it: 1 upright label turned away, 82 turns stored, 2 of the Economic Geology
+turns lost. The program's coordinator ruled between the two (2026-12-04): a label turned
+away is read sideways and held for a person, who can correct the turn in the region editor,
+and a missed turn is how labels were read before; both fail safe, so the rule that reads more
+labels upright is the one built.
 
 WHY A READER AND NOT A LOCAL DETECTOR. The worker image is python:3.12-slim with the locked
 Python packages only (containers/worker/Dockerfile): no Tesseract, no system package, and the
@@ -42,9 +47,9 @@ image's inputs are immutable. Pillow alone can tell the axis of printed lines, n
 up they are, and the labels include handwriting and cards in several directions. The call is
 one of the profile's pinned reader routes at its pinned price: no new provider, no new model.
 
-WHAT IT COSTS. A call is its panels of at most PANEL_SIDE pixels a side, the instructions and
-an answer capped at OUTPUT_CAP tokens: measured USD 0.00037 for the first call and less for
-the confirming one at the pilot price list. A label costs one call when the first answer
+WHAT IT COSTS. A call is four panels of at most PANEL_SIDE pixels a side, the instructions and
+an answer capped at OUTPUT_CAP tokens: measured about USD 0.0004 a call at the pilot price
+list. A label costs one call when the first answer
 names it as the photo holds it and two when it names a turn. `call_bound_micros` is one
 call's worst case; the step reserves both calls for a label before it asks (upright_step.py).
 
@@ -64,7 +69,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from .domain import Evidence, Region
 
 VERSION = "upright-turn-v1"
-METHOD = "reader-panels-confirmed-v1"
+METHOD = "reader-four-panels-confirmed-v1"
 STEP = "upright"
 SOURCE = "upright"
 # Not "derived": field research reads derived rows for values (catalogue_code, step).
@@ -103,24 +108,8 @@ INSTRUCTIONS = (
 )
 
 
-# The confirming call's instructions, as measured (upright-orders-1, its two-panel arm).
-CONFIRM_INSTRUCTIONS = (
-    "You are shown one photograph of a museum specimen label two times, as Panel 1 and "
-    "Panel 2. Both panels are the same picture, turned differently. Find the panel in which "
-    "the label's writing is upright: its lines run from left to right and its letters stand "
-    "the right way up, as you would hold the label to read it.\n"
-    "Answer with:\n"
-    "- panel: 1 or 2; or 0 when the writing is upright in neither panel, or you cannot tell.\n"
-    "- certain: true only when you can read words in that panel and are sure it is the "
-    "upright one.\n"
-    "- words: up to eight consecutive words you read in that panel, copied exactly as "
-    "written; an empty string when panel is 0.\n"
-    "Do not describe the label and do not answer anything else."
-)
-
-
 class PanelAnswer(BaseModel):
-    """The reader's answer (INSTRUCTIONS, CONFIRM_INSTRUCTIONS)."""
+    """The reader's answer (INSTRUCTIONS)."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -174,11 +163,12 @@ def readable_words(words: str) -> int:
     return sum(1 for word in words.split() if sum(c.isalnum() for c in word) >= 2)
 
 
-def confirm_order(turn: int) -> tuple[int, int]:
-    """The confirming call's two panels for a first answer that named `turn` (1 to 3): the
-    label at that turn, then the label as the photo holds it. The reader misses the first
-    position most, so its mistake here leaves a label as it is."""
-    return (turn, 0)
+def confirm_order(turn: int) -> tuple[int, int, int, int]:
+    """The confirming call's panels for a first answer that named `turn` (1 to 3): the two
+    other turns, then that turn, then the label as the photo holds it. As measured
+    (upright-orders-1, its "confirm" arm): the reader misses the first position most, and
+    neither the named turn nor as shot stands there."""
+    return (*(other for other in (1, 2, 3) if other != turn), turn, 0)
 
 
 def valid_order(order) -> bool:
@@ -243,18 +233,17 @@ def request_parts(images: list[bytes]) -> list:
 
 
 def prompt_tokens() -> int:
-    """The longer of the two instructions, the panels' names and the answer's schema, counted
-    in bytes, with the chat template around them (lane_reservations.PROMPT_FRAMING_TOKENS)."""
+    """The instructions, the panels' names and the answer's schema, counted in bytes, with
+    the chat template around them (lane_reservations.PROMPT_FRAMING_TOKENS)."""
     from .lane_reservations import PROMPT_FRAMING_TOKENS
 
     schema = json.dumps(PanelAnswer.model_json_schema())
-    longest = max(len(INSTRUCTIONS.encode()), len(CONFIRM_INSTRUCTIONS.encode()))
-    return longest + len(schema.encode()) + 64 + PROMPT_FRAMING_TOKENS
+    return len(INSTRUCTIONS.encode()) + len(schema.encode()) + 64 + PROMPT_FRAMING_TOKENS
 
 
-def call_bound_micros(price: dict | None, side: int = PANEL_SIDE, shown: int = PANELS) -> int | None:
+def call_bound_micros(price: dict | None, side: int = PANEL_SIDE) -> int | None:
     """One call's worst case at `price` (a route's row of the run's price list): REQUESTS
-    requests, each `shown` panels of `side` pixels a side under the route's documented
+    requests, each four panels of `side` pixels a side under the route's documented
     image-token rule, the prompt, and an answer of OUTPUT_CAP tokens
     (lane_reservations.call_micros). The price row's `max_input_tokens` is not applied: the
     request is sent whole whatever it names, so it bounds nothing here. None when the route
@@ -263,7 +252,7 @@ def call_bound_micros(price: dict | None, side: int = PANEL_SIDE, shown: int = P
 
     if not price or not price.get("context_tokens") or not price.get("image_tokens"):
         return None
-    tokens = shown * image_tokens(price["image_tokens"], side, side) + prompt_tokens()
+    tokens = PANELS * image_tokens(price["image_tokens"], side, side) + prompt_tokens()
     return call_micros({**price, "max_output_tokens": OUTPUT_CAP, "max_input_tokens": None}, tokens)
 
 
@@ -277,8 +266,8 @@ def route_price(run) -> dict | None:
 
 
 def ask_panels(images: list[bytes], route: str, seconds: float):
-    """One request to `route` with the panels (four: the first call; two: the confirming
-    call, under its own instructions): (the validated answer, the run's result).
+    """One request to `route` with the four panels, in the order given: (the validated
+    answer, the run's result).
     The product's call (ask_direct) and the program's measurement script both make it here,
     so what is measured is what runs. Raises what run_agent_bounded raises."""
     from pydantic_ai import Agent
@@ -286,7 +275,7 @@ def ask_panels(images: list[bytes], route: str, seconds: float):
 
     from ..field_research.experts import ClientTimeouts
     from ..model_gateway import HuggingFaceModelGateway
-    from ..provider_privacy import PrivateProviderModel, agent_instrumentation
+    from ..provider_privacy import PrivateProviderModel, private_instrumentation
     from .reliability import run_agent_bounded
 
     gateway = HuggingFaceModelGateway(timeout_seconds=seconds / 2)
@@ -294,11 +283,13 @@ def ask_panels(images: list[bytes], route: str, seconds: float):
         PrivateProviderModel(ClientTimeouts(gateway.model_for(route))),
         name="upright_turn_" + route.replace("-", "_"),
         output_type=PanelAnswer,
-        instructions=INSTRUCTIONS if len(images) == PANELS else CONFIRM_INSTRUCTIONS,
+        instructions=INSTRUCTIONS,
         model_settings={"max_tokens": OUTPUT_CAP},
     )
-    # Messages and output follow the configured capture mode; the image bytes are never recorded.
-    agent.instrument = agent_instrumentation()
+    # The answer copies words of the label, and nothing of this step puts label text in
+    # telemetry: the spans record no message, no output and no image under any capture mode,
+    # approved-content included. The whole answer is kept in the run's evidence (evidence_row).
+    agent.instrument = private_instrumentation()
     result = run_agent_bounded(agent, request_parts(images), timeout_seconds=seconds,
         usage_limits=UsageLimits(request_limit=REQUESTS, total_tokens_limit=TOKEN_LIMIT))
     return result.output, result

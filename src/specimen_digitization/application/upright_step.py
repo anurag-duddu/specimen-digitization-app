@@ -392,10 +392,9 @@ def run_step(workflow, principal, specimen, revision):
     ask = getattr(workflow.adapters, "upright_turn", None)
     timeout = policy.effect_timeout_for_step(STEP)
     price = upright.route_price(run)
-    # A label's reservation: its first call's worst case and its confirming call's.
+    # One call's worst case; a label's reservation is both of the calls it may take.
     bound = 0 if run.profile.synthetic else upright.call_bound_micros(price)
-    bound_confirm = 0 if run.profile.synthetic else upright.call_bound_micros(price, shown=2)
-    cost = ((bound or 0) + (bound_confirm or 0)) * len(regions)
+    cost = upright.CALLS * (bound or 0) * len(regions)
     release = None
     if read:
         code = "already_read"
@@ -459,7 +458,7 @@ def run_step(workflow, principal, specimen, revision):
     for region in regions:
         first = call(region)
         turn = upright.named_turn(first)
-        # A first answer that names a turn counts only once a two-panel call names it too.
+        # A first answer that names a turn counts only once a call in another order names it too.
         replies.append((first, call(region, upright.confirm_order(turn)) if turn else None))
     run.usage.active_seconds += max(0, workflow.monotonic() - started)
     run.usage.reserved_active_seconds = max(0, run.usage.reserved_active_seconds - timeout)
@@ -478,9 +477,8 @@ def run_step(workflow, principal, specimen, revision):
             LOGGER.warning("upright turn: evidence not stored", exc_info=True)
     # Each call made, or not made for want of time: its cost and what it keeps of the run's
     # limits. A confirming call that was not needed is no call.
-    bounds = (bound, bound_confirm)
-    for reply, held in ((reply, held) for pair in replies for reply, held in zip(pair, bounds, strict=True)
-            if reply is not None):
+    held = bound
+    for reply in (reply for pair in replies for reply in pair if reply is not None):
         usage = checked_usage(reply.usage)
         requests = reply.requests if type(reply.requests) is int and 1 <= reply.requests <= upright.REQUESTS else None
         # What the call keeps of the run's token and call limits: what the provider reported

@@ -49,12 +49,6 @@ USAGE = {"input_tokens": 2400, "output_tokens": 40}
 NOON = datetime(2026, 12, 4, 12, tzinfo=timezone.utc)
 
 
-def label_bound(prices) -> int:
-    """What one label reserves: its first call's worst case and its confirming call's."""
-    price = prices["models"][ROUTE]
-    return upright.call_bound_micros(price) + upright.call_bound_micros(price, shown=2)
-
-
 def reply(panel, *, certain=True, words=WORDS, usage=USAGE, requests=1):
     return upright.Reply(answer=upright.PanelAnswer(panel=panel, certain=certain, words=words),
         usage=dict(usage) if usage else None, requests=requests, record={"model_id": "test"})
@@ -100,26 +94,26 @@ def same_picture(png: bytes, image) -> bool:
 @pytest.mark.parametrize(("first", "confirm", "expected"), [
     # As the photo holds it, named confidently: no second call is needed.
     (reply(1), None, (0, "high", True, None)),
-    # A turn counts when the confirming call names it too. Its two panels are the named
-    # turn, then as shot: the named turn is its Panel 1.
-    (reply(2), reply(1), (1, "high", True, None)),
-    (reply(3), reply(1), (2, "high", True, None)),
-    (reply(4), reply(1), (3, "high", True, None)),
-    # Not confirmed: no second call, as shot named, a panel that is not there, an unsure
-    # answer, no words, neither panel, a call that failed or was not made.
+    # A turn counts when the confirming call names it too. Its panels are the two other
+    # turns, the named turn, as shot: the named turn is its Panel 3.
+    (reply(2), reply(3), (1, "high", True, None)),
+    (reply(3), reply(3), (2, "high", True, None)),
+    (reply(4), reply(3), (3, "high", True, None)),
+    # Not confirmed: no second call, as shot named, another turn named, an unsure answer,
+    # no words, a call that failed.
     (reply(4), None, (3, "low", False, "not_confirmed")),
-    (reply(4), reply(2), (3, "low", False, "not_confirmed")),
-    (reply(4), reply(3), (3, "low", False, "not_confirmed")),
     (reply(4), reply(4), (3, "low", False, "not_confirmed")),
-    (reply(4), reply(1, certain=False), (3, "low", False, "not_confirmed")),
-    (reply(4), reply(1, words=""), (3, "low", False, "not_confirmed")),
+    (reply(4), reply(1), (3, "low", False, "not_confirmed")),
+    (reply(4), reply(2), (3, "low", False, "not_confirmed")),
+    (reply(4), reply(3, certain=False), (3, "low", False, "not_confirmed")),
+    (reply(4), reply(3, words=""), (3, "low", False, "not_confirmed")),
     (reply(4), reply(0, words=""), (3, "low", False, "not_confirmed")),
     (reply(4), upright.Reply(code="provider_deadline_outcome_unknown"), (3, "low", False, "not_confirmed")),
     (reply(4), upright.Reply(code="no_time_left", sent=False), (3, "low", False, "not_confirmed")),
     # A first answer that is not confident names nothing, whatever follows.
     (reply(0, words=""), None, (None, "none", False, "cannot_tell")),
-    (reply(2, certain=False), reply(1), (1, "low", False, "not_certain")),
-    (reply(4, words=""), reply(1), (3, "low", False, "no_words_read")),
+    (reply(2, certain=False), reply(3), (1, "low", False, "not_certain")),
+    (reply(4, words=""), reply(3), (3, "low", False, "no_words_read")),
     (reply(4, words="a . -"), None, (3, "low", False, "no_words_read")),
     (reply(4, words="Geology"), None, (3, "low", False, "no_words_read")),
     (upright.Reply(code="provider_deadline_outcome_unknown"), None, (None, "none", False, "provider_deadline_outcome_unknown")),
@@ -134,20 +128,22 @@ def test_a_turn_is_applied_only_when_two_confident_answers_name_it(first, confir
 
 
 @pytest.mark.parametrize("turn", (1, 2, 3))
-def test_the_confirming_call_shows_the_named_turn_then_the_label_as_shot(turn):
+def test_the_confirming_call_shows_the_named_turn_third_and_as_shot_last(turn):
     order = upright.confirm_order(turn)
-    assert order == (turn, 0) and upright.valid_order(order) and upright.valid_order(upright.FIRST_ORDER)
-    # The turn an answer names is read through the order its panels were shown in.
-    assert upright.named_turn(reply(1), order) == turn and upright.named_turn(reply(2), order) == 0
-    assert upright.named_turn(reply(turn + 1)) == turn
-    for unsure in (reply(1, certain=False), reply(1, words="Geology"), reply(0, words=""), reply(3), reply(4),
-            upright.Reply(code="x"), None):
-        assert upright.named_turn(unsure, order) is None
-    # No other order is one a call may show.
-    for wrong in ((0, turn), (turn, turn), (0, 0), (turn,), (turn, 0, 0), (3, 2, 1, 0), (turn, False), (float(turn), 0)):
+    assert sorted(order) == [0, 1, 2, 3] and order[2:] == (turn, 0) and order != upright.FIRST_ORDER
+    # The measured order (upright-orders-1, its "confirm" arm): the two other turns first.
+    assert order == {1: (2, 3, 1, 0), 2: (1, 3, 2, 0), 3: (1, 2, 3, 0)}[turn]
+    assert upright.valid_order(order) and upright.valid_order(upright.FIRST_ORDER)
+    # No other order is one a call may show, whatever its numbers are made of.
+    for wrong in ((3, 2, 1, 0), (0, turn), (turn, 0), order[:3], (*order, 0), tuple(float(n) for n in order),
+            tuple(bool(n) if n < 2 else n for n in upright.FIRST_ORDER)):
         assert not upright.valid_order(wrong)
-    # The two instructions say how many panels they show.
-    assert "four times" in upright.INSTRUCTIONS and "two times" in upright.CONFIRM_INSTRUCTIONS
+    # The turn an answer names is read through the order its panels were shown in.
+    assert upright.named_turn(reply(3), order) == turn and upright.named_turn(reply(4), order) == 0
+    assert upright.named_turn(reply(1), order) not in (turn, 0)
+    assert upright.named_turn(reply(turn + 1)) == turn
+    for unsure in (reply(3, certain=False), reply(3, words="Geology"), reply(0, words=""), upright.Reply(code="x"), None):
+        assert upright.named_turn(unsure, order) is None
 
 
 def test_the_answer_names_a_panel_or_none_and_nothing_else():
@@ -259,11 +255,6 @@ def test_one_call_is_sized_at_its_worst_case_under_the_routes_own_price():
     assert 0 < worst <= bound < 10_000
     # The request is sent whole whatever input cap the price row names: it lowers nothing.
     assert upright.call_bound_micros({**price, "max_input_tokens": 1}) == bound
-    # The confirming call shows two panels: its worst case is its own, and smaller.
-    pair = 2 * (upright.PANEL_SIDE // price["image_tokens"]["pixels_per_token"]) ** 2 + upright.prompt_tokens()
-    confirm = upright.call_bound_micros(price, shown=2)
-    assert 0 < model_cost(prices, ROUTE, upright.REQUESTS * pair, upright.REQUESTS * upright.OUTPUT_CAP) <= confirm < bound
-    assert label_bound(prices) == bound + confirm
     # A route with no documented image-token rule, or no context length, cannot be sized.
     assert upright.call_bound_micros({k: v for k, v in price.items() if k != "image_tokens"}) is None
     assert upright.call_bound_micros({k: v for k, v in price.items() if k != "context_tokens"}) is None
@@ -276,7 +267,7 @@ def test_one_call_is_sized_at_its_worst_case_under_the_routes_own_price():
 class Asked(rig_module.SeeingFirstPass):
     """The rig's adapters with a label finder that returns `boxes`, the upright turn's first
     calls answered from `replies` in order, its confirming calls from `confirms` (when None
-    each confirms: Panel 1 is the named turn, upright.confirm_order), and readers that keep
+    each confirms: Panel 3 is the named turn, upright.confirm_order), and readers that keep
     the crop each was sent (workflow.crop_bytes, as production's reader cuts it)."""
 
     def __init__(self, blobs, boxes, replies, confirms=None):
@@ -299,7 +290,7 @@ class Asked(rig_module.SeeingFirstPass):
             answer = self.replies.pop(0)
         else:
             self.confirmed.append((region.id, tuple(order)))
-            answer = reply(1) if self.confirms is None else self.confirms.pop(0)
+            answer = reply(3) if self.confirms is None else self.confirms.pop(0)
         if isinstance(answer, Exception):
             raise answer
         return answer
@@ -388,10 +379,10 @@ def test_a_sideways_label_reaches_every_reader_upright(tmp_path, turns_needed):
     decided = step()
     run = decided.run
     # One first call, to the profile's reader, for the label as the photo holds it; and one
-    # confirming call: the label at the turn named, then as the photo holds it.
+    # confirming call, its panels in the order that turn asks for.
     [(asked_region, route, seconds, turn_when_asked)] = adapters.asked
     assert (asked_region, route, turn_when_asked) == (region.id, ROUTE, 0) and 0 < seconds <= upright_step.CALL_SECONDS
-    assert adapters.confirmed == [(region.id, (turns_needed, 0))]
+    assert adapters.confirmed == [(region.id, upright.confirm_order(turns_needed))]
     assert (run.stage, run.blocker, run.lease_until) == (segmented.run.stage, None, None)
     [stored] = run.regions
     assert stored.rotation_quarter_turns == turns_needed and stored.id == region.id
@@ -405,12 +396,12 @@ def test_a_sideways_label_reaches_every_reader_upright(tmp_path, turns_needed):
     [row] = turn_rows(run)
     assert (row.kind, row.source, row.locator, row.region_id) == ("orientation", "upright", "check:upright_turn", region.id)
     assert row.excerpt == (f"upright turn: {turns_needed} quarter turn(s) clockwise; applied "
-        f"(method reader-panels-confirmed-v1 on {ROUTE}, confidence high)")
+        f"(method reader-four-panels-confirmed-v1 on {ROUTE}, confidence high)")
     assert not [word for word in WORDS.split() if len(word) > 3 and word in row.excerpt]
     record = json.loads(blobs.get(row.raw_ref))
     assert hashlib.sha256(blobs.get(row.raw_ref)).hexdigest() == row.digest
     assert record["first"]["answer"] == {"panel": turns_needed + 1, "certain": True, "words": WORDS}
-    assert record["confirm"]["answer"] == {"panel": 1, "certain": True, "words": WORDS}
+    assert record["confirm"]["answer"] == {"panel": 3, "certain": True, "words": WORDS}
     assert (record["method"], record["route"]) == (upright.METHOD, ROUTE)
     assert record["first"]["usage"] == record["confirm"]["usage"] == USAGE
     verify_evidence(decided, blobs)
@@ -423,12 +414,10 @@ def test_a_sideways_label_reaches_every_reader_upright(tmp_path, turns_needed):
     assert len(calls) == 2
     for call in calls:
         assert (call["kind"], call["route_id"], call["attempt"], call["outcome"]) == ("model", ROUTE, 1, "completed")
-        assert (call["cost_basis"], call["cost_micros"]) == ("computed", cost)
-        assert call["usage"] == {"model_calls": 1, **USAGE} and 0 < cost < call["reserved_micros"]
-    # Each call's own worst case was reserved: four panels, then two.
-    assert [call["reserved_micros"] for call in calls] == [bound, label_bound(prices) - bound]
+        assert (call["cost_basis"], call["cost_micros"], call["reserved_micros"]) == ("computed", cost, bound)
+        assert call["usage"] == {"model_calls": 1, **USAGE} and 0 < cost < bound
     assert run.dependencies["ordinary_cost_settlements"]["upright:1"] == {
-        "reserved_micros": label_bound(prices), "settled_micros": 2 * cost}
+        "reserved_micros": 2 * bound, "settled_micros": 2 * cost}
     assert run.usage.reserved_cost_micros == segmented.run.usage.reserved_cost_micros + 2 * cost
     # Of the run's token and call limits it keeps what the calls used.
     assert run.usage.reserved_tokens == segmented.run.usage.reserved_tokens + 2 * sum(USAGE.values())
@@ -458,7 +447,7 @@ def test_an_upright_label_is_confirmed_and_left_as_it_is(tmp_path):
     prices = run.profile.execution.price_list
     cost = model_cost(prices, ROUTE, USAGE["input_tokens"], USAGE["output_tokens"])
     assert run.dependencies["ordinary_cost_settlements"]["upright:1"] == {
-        "reserved_micros": label_bound(prices), "settled_micros": cost}
+        "reserved_micros": 2 * upright.call_bound_micros(prices["models"][ROUTE]), "settled_micros": cost}
     assert run.usage.reserved_cost_micros == segmented.usage.reserved_cost_micros + cost
     assert run.usage.reserved_tokens == segmented.usage.reserved_tokens + sum(USAGE.values())
     assert run.usage.external_calls == segmented.usage.external_calls + 1
@@ -503,19 +492,19 @@ def test_without_a_confident_answer_the_turn_stays_zero_and_the_run_goes_on(tmp_
     if basis == "computed":
         usage = answer.usage
         cost = model_cost(prices, ROUTE, usage["input_tokens"], usage["output_tokens"])
-        assert call["cost_micros"] == cost and settled == {"reserved_micros": label_bound(prices), "settled_micros": cost}
+        assert call["cost_micros"] == cost and settled == {"reserved_micros": 2 * bound, "settled_micros": cost}
         assert run.usage.reserved_tokens == before.reserved_tokens + sum(usage.values())
         assert run.usage.external_calls == before.external_calls + answer.requests
     elif basis == "refused":
         # Nothing left the worker: a known zero, and nothing kept of the run's limits.
-        assert call["cost_micros"] == 0 and settled == {"reserved_micros": label_bound(prices), "settled_micros": 0}
+        assert call["cost_micros"] == 0 and settled == {"reserved_micros": 2 * bound, "settled_micros": 0}
         assert run.usage.reserved_cost_micros == before.reserved_cost_micros
         assert (run.usage.reserved_tokens, run.usage.external_calls) == (before.reserved_tokens, before.external_calls)
     else:
         # A cost nobody knows is held at the call's worst case, the step's whole reservation
         # stays held, and so does the call's share of the run's room.
         assert call["cost_micros"] == bound and call["outcome"] == "unknown" and settled is None
-        assert run.usage.reserved_cost_micros == before.reserved_cost_micros + label_bound(prices)
+        assert run.usage.reserved_cost_micros == before.reserved_cost_micros + 2 * bound
         assert run.usage.actual_cost_micros is None
         assert run.usage.reserved_tokens == before.reserved_tokens + upright.TOKEN_LIMIT
         assert run.usage.external_calls == before.external_calls + upright.REQUESTS
@@ -528,10 +517,9 @@ def test_without_a_confident_answer_the_turn_stays_zero_and_the_run_goes_on(tmp_
 
 
 @pytest.mark.parametrize(("confirm", "basis"), [
-    (reply(2), "computed"),  # The confirming call names the label as the photo holds it.
-    (reply(0, words=""), "computed"),  # It names neither panel.
-    (reply(3), "computed"),  # It names a panel that is not there.
-    (reply(1, certain=False), "computed"),
+    (reply(4), "computed"),  # The confirming call names the label as the photo holds it.
+    (reply(1), "computed"),  # It names another turn.
+    (reply(3, certain=False), "computed"),
     (upright.Reply(code="model_malformed_response", usage=USAGE, requests=2), "computed"),
     (upright.Reply(code="provider_deadline_outcome_unknown"), "reserved"),
     (upright.Reply(code="no_time_left", sent=False), "refused"),
@@ -546,7 +534,7 @@ def test_a_turn_the_confirming_call_does_not_name_is_not_stored(tmp_path, confir
     run = decided.run
     [region] = run.regions
     assert region.rotation_quarter_turns == 0
-    assert adapters.confirmed == [(region.id, (3, 0))]
+    assert adapters.confirmed == [(region.id, (1, 2, 3, 0))]
     assert run.upright["regions"] == [
         {"region_id": region.id, "turns": 3, "confidence": "low", "applied": False, "code": "not_confirmed"}]
     [row] = turn_rows(run)
@@ -556,16 +544,14 @@ def test_a_turn_the_confirming_call_does_not_name_is_not_stored(tmp_path, confir
     verify_evidence(decided, blobs)
     first, second = upright_calls(run)
     assert (first["cost_basis"], second["cost_basis"]) == ("computed", basis)
-    held = label_bound(run.profile.execution.price_list)
-    assert first["reserved_micros"] + second["reserved_micros"] == held
+    bound = upright.call_bound_micros(run.profile.execution.price_list["models"][ROUTE])
     if basis == "reserved":
-        assert second["cost_micros"] == second["reserved_micros"]
-        assert run.usage.reserved_cost_micros == segmented.usage.reserved_cost_micros + held
+        assert run.usage.reserved_cost_micros == segmented.usage.reserved_cost_micros + 2 * bound
         assert run.usage.actual_cost_micros is None
     else:
         spent = first["cost_micros"] + second["cost_micros"]
         assert run.dependencies["ordinary_cost_settlements"]["upright:1"] == {
-            "reserved_micros": held, "settled_micros": spent}
+            "reserved_micros": 2 * bound, "settled_micros": spent}
         assert run.usage.reserved_cost_micros == segmented.usage.reserved_cost_micros + spent
     # Every reader reads the label as the photo holds it, which is upright.
     step()
@@ -614,7 +600,7 @@ def test_each_label_gets_its_own_turn_and_labels_past_the_limit_are_not_asked(tm
         (regions[0].id, None), (regions[1].id, "not_certain"), (regions[2].id, "not_asked")]
     # Two calls for the first label (its turn confirmed), one for the second, a row a label.
     assert len(upright_calls(run)) == 3 and len(turn_rows(run)) == 2
-    assert adapters.confirmed == [(regions[0].id, (1, 0))]
+    assert adapters.confirmed == [(regions[0].id, upright.confirm_order(1))]
 
 
 def test_the_whole_frame_fallback_region_gets_its_turn_too(tmp_path):
@@ -775,8 +761,7 @@ def test_an_answer_whose_cost_is_not_known_still_turns_the_label_and_is_held_in_
     assert (confirming["cost_basis"], confirming["outcome"]) == ("computed", "completed")
     # One unknown cost keeps the step's whole reservation.
     assert run.dependencies.get("ordinary_cost_settlements", {}).get("upright:1") is None
-    assert run.usage.reserved_cost_micros == segmented.run.usage.reserved_cost_micros + label_bound(
-        run.profile.execution.price_list)
+    assert run.usage.reserved_cost_micros == segmented.run.usage.reserved_cost_micros + 2 * bound
     assert run.usage.actual_cost_micros is None
     verify_evidence(decided, blobs)
 
@@ -844,7 +829,8 @@ def test_a_save_the_size_limit_refuses_never_leaves_the_step_due(tmp_path, refus
         assert run.upright is None
     else:
         assert {name: run.upright.get(name) for name in ("status", "reason")} == {"reason": None, **marker}
-    held = label_bound(run.profile.execution.price_list) if refused[0] == "upright:" else 0
+    bound = upright.call_bound_micros(run.profile.execution.price_list["models"][ROUTE])
+    held = 2 * bound if refused[0] == "upright:" else 0
     # An intent that was stored keeps its reservation in the run's budget; a held amount is no measured actual.
     assert run.usage.reserved_cost_micros == segmented.run.usage.reserved_cost_micros + held
     assert run.usage.reserved_active_seconds == 0
@@ -885,7 +871,7 @@ def test_a_lost_outcome_is_held_in_full_and_the_run_goes_on(tmp_path):
     run = intent.run
     prices = run.profile.execution.price_list
     # The label's reservation: both of the calls it may take.
-    bound = label_bound(prices)
+    bound = 2 * upright.call_bound_micros(prices["models"][ROUTE])
     assert run.upright["status"] == "asking" and run.upright["reserved_micros"] == bound
     assert (run.blocker, run.attempts["upright"]) == (None, 1)
     assert run.lease_until == (NOON + timedelta(seconds=run.profile.execution.lease_seconds)).isoformat()
@@ -982,11 +968,8 @@ def upright_child(payload):
             def respond(messages, info):
                 sent = [item for part in messages[0].parts if isinstance(part.content, list)
                     for item in part.content if isinstance(item, BinaryContent)]
-                # Four pictures, or the confirming call's two under its own instructions; each
-                # a PNG, and an answer capped at the module's cap.
-                assert len(sent) in (2, 4) and all(item.data[:8] == b"\x89PNG\r\n\x1a\n" for item in sent)
-                assert ("two times" in info.instructions) is (len(sent) == 2)
-                assert ("four times" in info.instructions) is (len(sent) == 4)
+                # Four pictures, each a PNG, and an answer capped at the module's cap.
+                assert len(sent) == 4 and all(item.data[:8] == b"\x89PNG\r\n\x1a\n" for item in sent)
                 assert info.model_settings["max_tokens"] <= 512
                 if answer.startswith("unreported-then:"):
                     # A first reply that is malformed and reports no input tokens, then a valid one.
@@ -1046,18 +1029,18 @@ def test_the_call_crosses_the_model_child_and_back(tmp_path, monkeypatch):
     assert record["order"] == [0, 1, 2, 3] and upright.named_turn(got) == 1
 
 
-def test_the_confirming_call_sends_its_two_panels_under_its_own_instructions(tmp_path, monkeypatch):
-    answer = {"panel": 1, "certain": True, "words": WORDS}
+def test_the_confirming_call_sends_the_panels_in_its_own_order(tmp_path, monkeypatch):
+    answer = {"panel": 3, "certain": True, "words": WORDS}
     order = upright.confirm_order(1)
     got, _, canvas, region, _ = asked_through_the_child(tmp_path / "a", monkeypatch, answer, order=order)
     shown = upright.panels(canvas, region)
-    # Two pictures: the label at the named turn, then as the photo holds it.
-    assert got.record["order"] == [1, 0]
-    assert got.record["panel_sha256"] == [hashlib.sha256(shown[1]).hexdigest(), hashlib.sha256(shown[0]).hexdigest()]
+    assert got.record["order"] == list(order)
+    assert got.record["panel_sha256"] == [hashlib.sha256(shown[turn]).hexdigest() for turn in order]
     assert upright.named_turn(got, order) == 1
-    # Any other order is sent nowhere.
-    for wrong in ((0, 1), (1, 1), (4, 0), (1, 0, 0), (3, 2, 1, 0)):
-        refused, *_ = asked_through_the_child(tmp_path / str(len(wrong)) / str(sum(wrong)), monkeypatch, answer, order=wrong)
+    # Anything but the first call's order or a confirming call's is sent nowhere.
+    for wrong in ((0, 1, 2), (0, 1, 2, 2), (1, 2, 3, 4), (0, 1, 2, 3, 0), (3, 2, 1, 0), (1, 0),
+            (2.0, 3.0, 1.0, 0.0), (2, 3, True, 0)):
+        refused, *_ = asked_through_the_child(tmp_path / "-".join(map(str, wrong)), monkeypatch, answer, order=wrong)
         assert (refused.answer, refused.sent, refused.code) == (None, False, "upright_order_invalid")
 
 
@@ -1127,6 +1110,53 @@ def test_a_child_that_ends_without_an_answer_has_an_unknown_cost(tmp_path, monke
     monkeypatch.setattr(model_runtime, "run_isolated", broke)
     got = model_runtime.invoke_upright(adapter, specimen, region, ROUTE, 30.0)
     assert (got.sent, got.usage, got.code) == (True, None, "call_failed")
+
+
+@pytest.mark.parametrize("private", (True, False))
+def test_the_words_the_reader_copies_never_reach_telemetry(capfire, monkeypatch, private):
+    """Under approved-content, the capture mode production runs in, the call's spans hold no
+    word of the label. With the instrumentation every reading uses in its place (the
+    control), the same words are on the spans: the check can fail."""
+    import logfire
+    from pydantic_ai.messages import ModelResponse, ToolCallPart
+    from pydantic_ai.models.function import FunctionModel
+
+    from specimen_digitization import model_gateway, observability, provider_privacy
+
+    # A plain token: Logfire's own scrubbing would hide a word like "secret" for another reason.
+    canary = "LABELCANARY-m2q8 Department of Geology"
+    monkeypatch.delenv("SPECIMEN_TRACE_EXPORT_MODE", raising=False)
+    monkeypatch.delenv("APP_ENV", raising=False)
+    monkeypatch.setenv("LOGFIRE_CAPTURE_MODE", "approved-content")
+    monkeypatch.setattr(observability, "_configured_settings", None)
+    monkeypatch.setattr(logfire, "configure", lambda **options: None)
+    assert observability.configure_observability(send_to_logfire=False).include_content is True
+    assert provider_privacy.approved_content_configured()
+    if not private:
+        monkeypatch.setattr(provider_privacy, "private_instrumentation", provider_privacy.agent_instrumentation)
+
+    class Gateway:
+        def __init__(self, timeout_seconds=None):
+            pass
+
+        def model_for(self, route_id):
+            def respond(messages, info):
+                arguments = json.dumps({"panel": 2, "certain": True, "words": canary})
+                return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, arguments)], finish_reason="stop")
+
+            return FunctionModel(respond, model_name="fake-reader")
+
+    monkeypatch.setattr(model_gateway, "HuggingFaceModelGateway", Gateway)
+    canvas, (x, y, width, height) = photo(1)
+    region = Region(asset_id="asset-1", x=x, y=y, width=width, height=height, order=0, method="sam3", version="1")
+    answer, _ = upright.ask_panels(upright.panels(canvas, region), ROUTE, 30.0)
+    assert answer.words == canary
+    spans = capfire.exporter.exported_spans_as_dict()
+    assert "invoke_agent upright_turn_handwriting_qwen" in [span["name"] for span in spans]
+    trace = json.dumps({"spans": spans, "logs": capfire.log_exporter.exported_logs_as_dicts()}, default=str)
+    assert ("LABELCANARY" in trace) is (not private)
+    # The pictures are on no span either way.
+    assert "data:image/" not in trace and "iVBORw0KGgo" not in trace
 
 
 def test_the_model_child_knows_the_operation_and_no_other_new_one():
