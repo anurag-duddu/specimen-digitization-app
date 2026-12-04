@@ -10,8 +10,11 @@ from uuid import UUID
 import intake_e2e_bootstrap as intake
 
 # Owner ruling, 2026-12-03: "We already have support on UI with dropdowns etc. you can enable it for my account as I am the only one testing and using it"
+# `geology` (the Geology department node itself) holds Economic Geology and Meteorites, which has no node of its
+# own: the program coordinator's working default of 2026-12-03, which the owner may change. Parentage is navigation
+# only (dataconnect/connector/collection_hierarchy.gql), so access to `geology` reaches no child collection.
 ACCESS_KEYS = ("fossil-invertebrates", "paleobotany", "fossil-vertebrates", "birds", "fishes",
-               "amphibians-and-reptiles", "invertebrate-zoology", "mammals")
+               "amphibians-and-reptiles", "invertebrate-zoology", "mammals", "geology")
 ADMIN = {'active': True, 'role': 'admin', 'canViewSensitive': True}
 OPERATOR = {'active': True, 'role': 'operator', 'canViewSensitive': False}
 SECOND_OMITTED = 'bootstrap: collection access second sign-in not eligible, left out'
@@ -29,7 +32,7 @@ class Target:
     key: str
     id: str
     name: str
-    parent: str
+    parent: str | None  # None only for a department node (no parent row): its live row must have a null parentId.
 
 
 @dataclass(frozen=True)
@@ -112,7 +115,8 @@ def variables(owner_payload, intake_encoded, worker, prepared, keys):
         access = Access(org=str(UUID(values['organizationId'])), insects=str(UUID(values['collectionId'])),
                         owner=intake.uid(values['uid']), worker=intake.uid(worker), targets=tuple(
                             Target(key, str(UUID(nodes[key]['id'])), nodes[key]['name'],
-                                   str(UUID(nodes[nodes[key]['parent']]['id']))) for key in keys))
+                                   None if nodes[key]['parent'] is None
+                                   else str(UUID(nodes[nodes[key]['parent']]['id']))) for key in keys))
     except (ValueError, TypeError, KeyError, AttributeError, OSError):
         raise Problem('artifact or identity validation failed', keys) from None
     second = None
@@ -171,7 +175,8 @@ def _fields(access, *, checked=False, missing=()):
                              f'organizationId: $org, collectionId: $insects, uid: ${who}',
                              'active role canViewSensitive', check if checked else None))
     for i, target in enumerate(access.targets):
-        check = f'this.name == {json.dumps(target.name)} && this.parentId == vars.p{i} && this.kind == null'
+        parent = 'null' if target.parent is None else f'vars.p{i}'
+        check = f'this.name == {json.dumps(target.name)} && this.parentId == {parent} && this.kind == null'
         fields.append(_field(f'c{i}', 'collection', f'organizationId: $org, id: $c{i}',
                              'id name parentId kind', check if checked else None))
         for who in access.identities:
@@ -204,7 +209,8 @@ def missing_request(access, live):
         try:
             row = live[f'c{i}']
             if (str(UUID(row['id'])) != target.id or row['name'] != target.name
-                    or str(UUID(row['parentId'])) != target.parent or row['kind'] is not None):
+                    or (row['parentId'] is not None if target.parent is None
+                        else str(UUID(row['parentId'])) != target.parent) or row['kind'] is not None):
                 raise ValueError
         except (ValueError, TypeError, KeyError, AttributeError):
             collections.append(target.key)
@@ -228,8 +234,9 @@ def missing_request(access, live):
         fields.append(f'  insert{i}_{who}: collectionMember_insert(data: {{organizationId: $org, '
                       f'collectionId: $c{i}, uid: ${who}, active: true, role: "{expected["role"]}", '
                       f'canViewSensitive: {str(expected["canViewSensitive"]).lower()}}})')
+    parents = {f'p{i}': target.parent for i, target in enumerate(access.targets) if target.parent is not None}
     return {'query': 'mutation GrantCollectionAccess(' + _declarations(access)
-            + ''.join(f', $p{i}: UUID!' for i in range(len(access.targets))) + ') @transaction {\n'
+            + ''.join(f', ${name}: UUID!' for name in parents) + ') @transaction {\n'
             + '  query @redact {\n' + _fields(access, checked=True, missing=missing)
             + '\n  }\n' + '\n'.join(fields) + '\n}',
-            'variables': {**access.values, **{f'p{i}': target.parent for i, target in enumerate(access.targets)}}}
+            'variables': {**access.values, **parents}}

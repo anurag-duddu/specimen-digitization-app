@@ -16,14 +16,14 @@ pytestmark = pytest.mark.skipif(os.getenv('SPECIMEN_TEST_SQL_EMULATOR') != 'true
 
 
 @pytest.fixture
-def lab():
+def lab(request):
     from dataclasses import replace
     host = sql_emulator_host()  # Rejects every cloud target and non-loopback host.
     session = requests.Session()
     session.trust_env = False
     session.headers['Authorization'] = 'Bearer owner'
     base = f'http://{host}/v1/projects/demo-specimen-data/locations/us-east4/services/specimen-digitization-service'
-    scope = replace(access(), org=str(uuid4()))
+    scope = replace(access(getattr(request, 'param', A.ACCESS_KEYS[:2])), org=str(uuid4()))
 
     def raw(query, variables, *, read=False):
         response = session.post(base + (':executeGraphqlRead' if read else ':executeGraphql'),
@@ -33,14 +33,17 @@ def lab():
         return body
 
     values = {**scope.values, 'parent': scope.targets[0].parent}
-    # Both synthetic targets have the same committed Geology parent.
-    assert all(target.parent == values['parent'] for target in scope.targets)
+    # Every synthetic target has the committed Geology parent, or is the Geology department row itself.
+    assert all(target.parent == values['parent'] or (target.parent is None and target.id == values['parent'])
+               for target in scope.targets)
     fields = [
         'organization_insert(data: {id: $org, name: "Synthetic access museum"})',
         'parent: collection_insert(data: {organizationId: $org, id: $parent, name: "Geology"})',
         'insects: collection_insert(data: {organizationId: $org, id: $insects, name: "Insects"})',
     ]
     for i, target in enumerate(scope.targets):
+        if target.parent is None:
+            continue  # The Geology row seeded above.
         fields.append(f'c{i}: collection_insert(data: {{organizationId: $org, id: $c{i}, '
                       f'parentId: $parent, name: "{target.name}"}})')
     for who in scope.identities:
@@ -50,6 +53,7 @@ def lab():
             f'{who}Insects: collectionMember_insert(data: {{organizationId: $org, collectionId: $insects, '
             f'uid: ${who}, active: true, role: "{role}", canViewSensitive: {sensitive}}})',
         ])
+    values = {key: value for key, value in values.items() if '$' + key in ''.join(fields)}
     declarations = ', '.join(f'${key}: {"String" if key in scope.identities else "UUID"}!' for key in values)
     try:
         assert not raw('mutation SeedAccess(' + declarations + ') @transaction {\n' + '\n'.join(fields) + '\n}', values).get('errors')
@@ -148,3 +152,34 @@ def test_real_revocation_of_a_matching_row_aborts_every_grant(lab):
     assert result.get('errors'), result
     assert read() == before
     assert all(before[f'm{i}_{who}'] is None for i in range(2) for who in scope.identities if (i, who) != (0, 'owner'))
+
+
+@pytest.mark.parametrize('lab', [('fossil-invertebrates', 'geology')], indirect=True)
+def test_real_geology_department_root_is_granted_and_must_stay_a_root(lab):
+    """Economic Geology and Meteorites sits on the Geology department row, whose parentId is null."""
+    scope, raw, read = lab
+    assert [target.parent is None for target in scope.targets] == [False, True]
+    planned = read()
+    assert planned['c1']['parentId'] is None
+    request = A.missing_request(scope, planned)
+    assert 'this.parentId == null' in request['query'] and '$p1' not in request['query']
+    # A parent given to the Geology row after planning must abort the whole grant in the engine itself.
+    move = '''mutation Move($org: UUID!, $c1: UUID!, $insects: UUID!) {
+      collection_update(key: {organizationId: $org, id: $c1}, data: {parentId: $insects})
+    }'''
+    pick = lambda text: {key: value for key, value in scope.values.items() if key in set(re.findall(r'\$(\w+)', text))}
+    assert not raw(move, pick(move)).get('errors')
+    moved = deepcopy(read())
+    assert raw(**request).get('errors')
+    assert read() == moved
+    with pytest.raises(A.Problem, match='collection prerequisites differ: geology'):
+        A.missing_request(scope, moved)
+    back = move.replace('Move(', 'Back(').replace(', $insects: UUID!', '').replace('parentId: $insects', 'parentId: null')
+    assert not raw(back, pick(back)).get('errors')
+    assert read() == planned
+    assert not raw(**request).get('errors')
+    after = read()
+    for i in range(2):
+        for who in scope.identities:
+            assert after[f'm{i}_{who}'] == A.wanted(who)
+    assert A.missing_request(scope, after) is None
