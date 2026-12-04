@@ -315,7 +315,14 @@ desktop), the coordinator asked the owner, in one message, "Raise the production
 - "Ok go head"
 
 His words name no figure. The coordinator's reading, not the owner's words: yes
-to USD 50. The second question was not answered. The words and the reading are
+to USD 50. The second question was not answered.
+
+Later on 2026-12-04, in the same session, the coordinator asked the owner
+"Is the new production allowance USD 50? (Yes, USD 50 / a different amount)". The owner answered, exactly:
+
+- "Yes, USD 50"
+
+The words and the reading are
 as the coordinator recorded them in the collections program's record and
 relayed them to the session that wrote this change, which did not see the
 exchange; the coordinator merges this change in the session where the owner

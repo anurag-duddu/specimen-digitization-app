@@ -86,7 +86,9 @@ of the collections program asked, in one message,
 "Raise the production allowance from USD 40 to USD 50 before you submit? It would go in as a reviewed pull request. (Yes, USD 50 / a different amount / No)" and
 "For the four photos over 25 MB: will you export smaller copies, or skip them?"; the owner
 answered, exactly: "Ok go head". His words name no figure; yes to USD 50 is the
-coordinator's reading, and the second question was not answered. USD 40 since 2026-11-20, the owner's
+coordinator's reading, and the second question was not answered. Asked again that day,
+"Is the new production allowance USD 50? (Yes, USD 50 / a different amount)", he typed, exactly: "Yes, USD 50".
+USD 40 since 2026-11-20, the owner's
 "Yes, USD 40" to "Raise the production spending allowance from USD 28 to USD 40?";
 raised from USD 5, then USD 15 on 2026-10-09, USD 16 on 2026-10-16 and USD 28 on
 2026-10-17) and a separate USD 5

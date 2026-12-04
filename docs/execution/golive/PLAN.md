@@ -303,9 +303,14 @@ partway (the coordinator's reason and estimate: about USD 6.30 at list against
 - "Ok go head"
 
 His words name no figure; the coordinator's reading, not the owner's words, is
-yes to USD 50, and the second question was not answered. The exchange is as the
-coordinator recorded and relayed it; the session that wrote the change did not
-see it. The published profiles' `processing.program_allowance.allowance_micros`
+yes to USD 50, and the second question was not answered. Asked again that day,
+"Is the new production allowance USD 50? (Yes, USD 50 / a different amount)", the owner answered, exactly:
+
+- "Yes, USD 50"
+
+Both exchanges are as the
+coordinator recorded and relayed them; the session that wrote the change did not
+see them. The published profiles' `processing.program_allowance.allowance_micros`
 is therefore 50000000 in each of the ten, and the research broker's cap
 (`MAX_PROGRAM_ALLOWANCE_MICROS`) moves from 40000000 to 50000000, the least
 value that admits it: a necessary consequence, not a separate owner ruling on

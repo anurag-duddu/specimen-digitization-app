@@ -555,7 +555,8 @@ inside ordinary pull-request CI.
 > "Raise the production allowance from USD 40 to USD 50 before you submit? It would go in as a reviewed pull request. (Yes, USD 50 / a different amount / No)" and
 > "For the four photos over 25 MB: will you export smaller copies, or skip them?"; the
 > owner answered, exactly: "Ok go head". His words name no figure; yes to USD 50
-> is the coordinator's reading, and the second question was not answered. The
+> is the coordinator's reading, and the second question was not answered. Asked again that day,
+> "Is the new production allowance USD 50? (Yes, USD 50 / a different amount)", he typed, exactly: "Yes, USD 50". The
 > research broker's cap moves to USD 50, the least value that admits that
 > allowance: a necessary consequence, not a separate owner ruling on G9, which
 > he has not restated. Whether the Cloud Billing budget alert is moved is Not

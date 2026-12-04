@@ -163,6 +163,9 @@ What `POST /specimens/{id}/process` does depends on the current run:
   "For the four photos over 25 MB: will you export smaller copies, or skip them?";
   the owner answered, exactly: "Ok go head". His words name no figure; yes to
   USD 50 is the coordinator's reading, and the second question was not answered.
+  Asked again that day,
+  "Is the new production allowance USD 50? (Yes, USD 50 / a different amount)",
+  he typed, exactly: "Yes, USD 50".
 
 A request copies both into the run's `profile.execution` as
 `approved_cost_limit_micros` and `stage_cost_reservations`. The existing workflow
