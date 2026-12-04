@@ -303,6 +303,20 @@ def _without_roles(candidates: Sequence[Candidate]) -> list[Candidate]:
     return found
 
 
+def _numbers_only(candidates: Sequence[Candidate], rule) -> list[Candidate]:
+    """A declared catalogue number's candidates that are numbers of the profile's rule
+    (CatalogueNumberRule.read). The organiser may hand over the number's whole line ("PE 56476 -
+    FIELD MUSEUM - PALEONTOLOGY", "No. P 11105   2 Specimen"), which the cut leaves whole
+    (CatalogueNumberRule.alone: more than the heading stands beside the number). Such a line is
+    no number, so it is no candidate of one: kept as one, it refused the number itself as a
+    piece of a candidate (agreement.NOT_CANDIDATE), and the same readings with the same answer
+    held or settled by whether the organiser had filed the line. Without it the expert reads
+    the number in the readings, as it does when the organiser files nothing, and the answer
+    meets the same checks (checks.catalogue_refusal). The stored rows and the organiser's
+    value are untouched."""
+    return [candidate for candidate in candidates if rule.read(candidate.literal) is not None]
+
+
 def build_tasks(run, profile: CollectionProfile | None = None):
     """``(readings, tasks, context)`` for a run after parse.
 
@@ -311,7 +325,7 @@ def build_tasks(run, profile: CollectionProfile | None = None):
     earlier attempt already settled (a retry researches only the rest).
     ``context`` is every field's value as the organiser (or an earlier attempt)
     left it. The collectors' candidates leave out the marker of their role
-    (_without_roles).
+    (_without_roles); a declared catalogue number's are numbers only (_numbers_only).
     """
     from .location_reassessment import KEY as REASSESSMENT, active_keys, working_run
 
@@ -326,6 +340,9 @@ def build_tasks(run, profile: CollectionProfile | None = None):
 
     if ROLE_FIELD in candidates:
         candidates[ROLE_FIELD] = _without_roles(candidates[ROLE_FIELD])
+    declared = declared_profile_of(run)
+    if declared is not None and (identifier := contracts.catalogue_field(declared)) in candidates:
+        candidates[identifier] = _numbers_only(candidates[identifier], declared.catalogue_number)
     human = human_keys(run)
     tasks = []
     for key in field_keys(profile):
