@@ -146,13 +146,65 @@ def fallback_lab(tmp_path, monkeypatch, providers, *, regions=1, pin_fallback=Tr
 def settle(workflow, principal, ident):
     """Drain the run, an hour later each time a retry is scheduled; every state
     it was left in, the last one settled."""
-    now, seen = datetime.now(timezone.utc), []
+    now, seen = workflow.clock(), []
     for hour in range(1, 9):
         seen.append(workflow.drain(principal, ident))
         if seen[-1].run.stage != "retry_scheduled":
             return seen
         workflow.clock = lambda later=now + timedelta(hours=hour): later
     raise AssertionError("the run kept scheduling retries: " + str(seen[-1].run.blocker))
+
+
+class WorkerStopped(BaseException):
+    """The worker process ending during a step: none of the step's handlers runs."""
+
+
+def later(workflow, hours=1):
+    at = workflow.clock() + timedelta(hours=hours)
+    workflow.clock = lambda: at
+
+
+def lost(workflow, principal, ident):
+    """Drain a run whose worker stops mid-step; the run as stored: the
+    attempt's intent alone (an unknown outcome under a lease)."""
+    with pytest.raises(WorkerStopped):
+        workflow.drain(principal, ident)
+    run = workflow.repository.get(principal.scope, ident).run
+    assert run.blocker == "external_outcome_unknown" and run.lease_until
+    return run
+
+
+def stop_during_call(workflow, number):
+    """The worker stops during the run's `number`-th first-pass call, after the
+    provider was asked and before anything is saved or settled."""
+    adapter, calls = workflow.adapters, []
+    kept = adapter.first_pass_units
+
+    def stopping(specimen, region, readings):
+        calls.append(region.id)
+        result = kept(specimen, region, readings)
+        if len(calls) == number:
+            raise WorkerStopped
+        return result
+
+    adapter.first_pass_units = stopping
+
+
+def stop_after_settling(monkeypatch):
+    """The worker stops after its first answered first pass settled the ledger
+    and before the run is saved (as tests/test_lost_reading.py does for a reader)."""
+    from specimen_digitization.application import active_graph
+
+    kept, stopped = active_graph.save_recoverably, []
+
+    def save(repository, principal, specimen, revision, key, value):
+        if key.startswith("result:") and not stopped and specimen.run.first_pass_decisions:
+            stopped.append(key)
+            raise WorkerStopped
+        return kept(repository, principal, specimen, revision, key, value)
+
+    monkeypatch.setattr(active_graph, "save_recoverably", save)
+    return stopped
 
 
 def sent(tmp_path):
@@ -603,6 +655,122 @@ def test_a_failure_renamed_at_the_second_provider_keeps_what_it_says_about_cost(
         waiting_blocker(code)
         for code in (f"{AT_FALLBACK}402", f"{AT_FALLBACK}400", "model_rate_limited")
     ] == ["model_provider_error", "model_provider_error", "model_rate_limited"]
+
+
+# ---- an attempt whose worker stopped before saving it ---------------------------
+
+
+def test_an_attempt_lost_at_the_second_provider_is_a_failed_attempt_there(
+    tmp_path, monkeypatch, caplog
+):
+    caplog.set_level(logging.WARNING, logger=WORKER_LOG)
+    workflow, principal, ident = fallback_lab(tmp_path, monkeypatch, "baseten=429,ok;together=ok")
+    stop_during_call(workflow, 2)
+
+    first = workflow.drain(principal, ident).run
+    assert (first.stage, first.dependencies["routes"][ROUTE]) == ("retry_scheduled", FALLBACK)
+    later(workflow)
+    intent = lost(workflow, principal, ident)
+    # Nothing of the lost attempt was saved: the pin is where it was sent.
+    assert intent.dependencies["routes"][ROUTE] == FALLBACK
+    later(workflow)
+
+    specimen = workflow.drain(principal, ident)
+    run, step = specimen.run, comparison_step(specimen.run)
+
+    # Settled as a failed attempt at the second provider: the pin moves back,
+    # and the attempt's row, audit event and log line name who it was sent to.
+    assert (run.stage, run.blocker) == ("retry_scheduled", "first_pass_result_lost")
+    assert run.dependencies["routes"][ROUTE] == PRIMARY
+    assert rows(run, step) == [
+        (1, "failed", "refused", "baseten", "model_rate_limited"),
+        (2, "failed", "reserved", "together", "first_pass_result_lost"),
+    ]
+    assert audited(specimen, step)[-1] == "together"
+    last = failure_lines(caplog, step)[-1]
+    assert (last["code"], last["provider"], last["attempt"]) == (
+        "first_pass_result_lost", "together", "2",
+    )
+
+    specimen = settle(workflow, principal, ident)[-1]
+    run = specimen.run
+    assert (run.stage, run.blocker) == ("finalized", None)
+    assert sent(tmp_path) == ["baseten", "together", "baseten"]
+    assert run.attempts[step] == 3 == run.profile.execution.max_attempts
+    assert run.first_pass_decisions[0].call.provider == "baseten"
+    assert rows(run, step)[-1][:4] == (3, "completed", "computed", "baseten")
+    assert moves(run) == [("baseten", "together", RULE), ("together", "baseten", RULE)]
+
+
+def test_an_answer_the_ledger_settled_before_the_worker_stopped_names_the_second_provider(
+    tmp_path, monkeypatch
+):
+    workflow, principal, ident = fallback_lab(tmp_path, monkeypatch, "baseten=429,ok;together=ok")
+    stopped = stop_after_settling(monkeypatch)
+
+    workflow.drain(principal, ident)
+    later(workflow)
+    lost(workflow, principal, ident)
+    later(workflow)
+
+    specimen = workflow.drain(principal, ident)
+    run, step = specimen.run, comparison_step(specimen.run)
+
+    # Together answered, the ledger was settled to that answer's cost, and the
+    # run was never saved: the attempt is recorded failed at the settled cost
+    # (lane_costs.record_settled), and names Together as any other row does.
+    assert stopped
+    assert (run.stage, run.blocker) == ("retry_scheduled", "first_pass_result_lost")
+    assert run.dependencies["routes"][ROUTE] == PRIMARY
+    assert rows(run, step)[-1] == (
+        2, "failed", "computed", "together", "first_pass_result_lost",
+    )
+    assert audited(specimen, step)[-1] == "together"
+
+    run = settle(workflow, principal, ident)[-1].run
+    assert (run.stage, run.blocker) == ("finalized", None)
+    assert sent(tmp_path) == ["baseten", "together", "baseten"]
+    assert run.first_pass_decisions[0].call.provider == "baseten"
+
+
+def test_an_attempt_lost_at_the_route_s_own_provider_stays_there(tmp_path, monkeypatch):
+    workflow, principal, ident = fallback_lab(tmp_path, monkeypatch, "baseten=ok;together=ok")
+    stop_during_call(workflow, 1)
+
+    lost(workflow, principal, ident)
+    later(workflow)
+    specimen = workflow.drain(principal, ident)
+    run, step = specimen.run, comparison_step(specimen.run)
+
+    assert (run.stage, run.blocker) == ("retry_scheduled", "first_pass_result_lost")
+    assert run.dependencies["routes"][ROUTE] == PRIMARY and "route_repins" not in run.dependencies
+    assert rows(run, step) == [(1, "failed", "reserved", "baseten", "first_pass_result_lost")]
+    assert audited(specimen, step)[-1] == "baseten"
+
+    run = settle(workflow, principal, ident)[-1].run
+    assert (run.stage, run.blocker) == ("finalized", None)
+    assert sent(tmp_path) == ["baseten", "baseten"]
+
+
+def test_a_lost_attempt_of_a_run_without_the_second_provider_names_no_provider(
+    tmp_path, monkeypatch, caplog
+):
+    caplog.set_level(logging.WARNING, logger=WORKER_LOG)
+    workflow, principal, ident = fallback_lab(
+        tmp_path, monkeypatch, "baseten=ok;together=ok", pin_fallback=False
+    )
+    stop_during_call(workflow, 1)
+
+    lost(workflow, principal, ident)
+    later(workflow)
+    specimen = workflow.drain(principal, ident)
+    run, step = specimen.run, comparison_step(specimen.run)
+
+    assert (run.stage, run.blocker) == ("retry_scheduled", "first_pass_result_lost")
+    assert rows(run, step) == [(1, "failed", "reserved", None, "first_pass_result_lost")]
+    assert all("served_by" not in call for call in run.paid_calls)
+    assert audited(specimen, step) and set(audited(specimen, step)) == {None}
+    assert all("provider" not in line for line in failure_lines(caplog, step))
 
 
 # ---- what does not change -----------------------------------------------------

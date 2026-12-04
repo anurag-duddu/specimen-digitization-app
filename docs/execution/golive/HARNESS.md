@@ -154,20 +154,23 @@ and the organiser to keep every unknown outcome as a block. Paths are under
   answers an attempt with a rate limit, the run's route pin moves to the second
   provider and the step's next attempt goes there, after the ordinary backoff
   and not the rate limit's wait. When an attempt at the second provider fails
-  in any way, the pin moves back. A refusal that blocks a run at the route's
+  and is retried or given up on, the pin moves back; so it does when that
+  attempt's worker stopped before saving its result
+  (`Workflow._settle_lost_reading`). A refusal that blocks a run at the route's
   own provider (a request refused as invalid, HTTP 401, HTTP 403) is such a
   failure at the second one, never a block; it and an HTTP 402 there carry the
   status in the failure's code (`first_pass_fallback_http_<status>`), which the
   worker's `Specimen step failed` line shows beside `provider=`. While such an
   attempt waits for its retry the run's blocker is `model_provider_error`, a
-  retry cause the app knows. No attempt is added: every attempt counts
+  retry cause the app knows. A result the worker could not accept is held
+  for a person as before, and leaves the pin where it is. No attempt is added: every attempt counts
   against the same `max_attempts`, reserves the same amount (the price list is
   keyed by route) and counts one step. The pin stays where it is for the run's
   later labels, and the provider circuit is the pinned provider's own. Each
   move is kept in `dependencies.route_repins` (rule
   `first-pass-rate-limit-fallback-v1`). Each attempt's cost row names the
   provider it went to (`served_by`), as does the step's audit event
-  (`after.provider`); the decision's call names the provider that answered. A
+  (`after.provider`), an attempt settled as lost included; the decision's call names the provider that answered. A
   run pinned before the key existed, a first pass that is not an ordinary one
   (the evidence pilot's) and a route that names no second provider never move.
 - An answer still invalid after Pydantic AI's one output retry is

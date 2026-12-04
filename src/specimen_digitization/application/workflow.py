@@ -1927,6 +1927,31 @@ class Workflow:
             call.get("step") == step and call.get("attempt") == attempt
             for call in run.paid_calls
         )
+        # The provider the lost first pass was sent to, for its cost row, its
+        # audit event and the log (a run that pinned a second provider only).
+        # An attempt nobody recorded was sent where the pin still points: its
+        # worker stopped before saving any move of the pin. It is a failed
+        # attempt, so a pin at the second provider moves back
+        # (first_pass.turn_provider), for the retry and for the run's later
+        # labels. An attempt a step already recorded names its provider on its
+        # row, and that step made any move there was to make.
+        sent_to = None
+        if first_pass:
+            from .first_pass import sent_to_provider, turn_provider
+
+            if recorded:
+                sent_to = next(
+                    (
+                        call.get("served_by")
+                        for call in reversed(run.paid_calls)
+                        if call.get("step") == step and call.get("attempt") == attempt
+                    ),
+                    None,
+                )
+            else:
+                sent_to = sent_to_provider(run)
+                turn_provider(run, self.clock(), rate_limited=False)
+        served = {"provider": sent_to} if sent_to else {}
         run.lease_until = None
         run.disposition = None
         # The call may have run to its effect timeout: that time is spent, not
@@ -1964,6 +1989,7 @@ class Workflow:
             code=code,
             blocker=run.blocker,  # The code, or None once given up
             stage=run.stage,
+            **{key: log_code(value) for key, value in served.items()},
         )
         if not run.profile.synthetic and not recorded:
             from .lane_costs import record_settled, record_step, settle_step
@@ -1982,6 +2008,7 @@ class Workflow:
                     reserved,
                     self.clock,
                     failure=code,
+                    served_by=sent_to,
                 )
             else:
                 # The stopped worker had settled the ledger before saving: the
@@ -1995,6 +2022,7 @@ class Workflow:
                     route_id=run.profile.first_pass_route
                     if first_pass
                     else step.split(":")[-1],
+                    **({"served_by": sent_to} if sent_to else {}),
                 )
                 settle_step(
                     self.repository, principal, specimen, step, reserved, self.clock
@@ -2006,7 +2034,7 @@ class Workflow:
                 actor=principal.user_id,
                 action="workflow_step",
                 reason=step,
-                after={"stage": run.stage, "blocker": run.blocker},
+                after={"stage": run.stage, "blocker": run.blocker} | served,
             )
         )
         from .active_graph import save_recoverably
