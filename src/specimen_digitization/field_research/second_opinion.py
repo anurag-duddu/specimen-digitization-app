@@ -535,7 +535,10 @@ def authority(run, readings: Sequence[Reading] = ()) -> set[str]:
             regions = {evidence[i].region_id for i in value.evidence_ids if i in evidence} | {value.source_region_id}
             if persons & regions:
                 held.add(key)
-    return held
+    from .step import declared_profile_of, field_keys
+
+    profile = declared_profile_of(run)
+    return held & set(field_keys(profile)) if profile is not None else held
 
 
 def decided(run, key: str) -> None:
@@ -595,8 +598,21 @@ def _other_marks(run) -> set[str]:
     return found
 
 
+def judged_keys(run) -> tuple[str, ...]:
+    """The profile's judged keys; the insect request schema covers no declared profile."""
+    from .contracts import catalogue_field
+    from .step import declared_profile_of, field_keys
+
+    profile = declared_profile_of(run)
+    return tuple(key for key in field_keys(profile) if key != catalogue_field(profile)) if profile else JUDGED
+
+
 def judged_fields(run) -> dict:
     """The stored result's judged fields: {field: {compared, value, evidence, verdict}}."""
+    from .step import declared_profile_of
+
+    if declared_profile_of(run) is not None:
+        return {}
     stored = getattr(run, "second_opinion", None)
     found = stored.get("fields") if isinstance(stored, Mapping) else None
     return dict(found) if isinstance(found, Mapping) else {}
@@ -618,7 +634,7 @@ def derived(run, readings: Sequence[Reading] = ()) -> list[tuple[str, str]]:
     entries = judged_fields(run)
     held, others = authority(run, readings), _other_marks(run)
     marks = []
-    for key in JUDGED:
+    for key in judged_keys(run):
         value = run.fields.get(key)
         if key in held or key in others or not _settled(value):
             continue
@@ -881,9 +897,11 @@ def agreed(run, readings: Sequence[Reading] = (), *, mandatory=(),
     _no_verbatim_date). Never a field the run's profile makes mandatory (`mandatory`), a field
     the step does not judge (the catalogue number, the IRN), or one a person holds authority over
     (`authority`)."""
-    from .step import units_path
+    from .step import declared_profile_of, units_path
 
     nothing = (frozenset(), frozenset())
+    if declared_profile_of(run) is not None:
+        return nothing
     stored = getattr(run, "second_opinion", None)
     if (not units_path(run) or getattr(run, "human_approved", False) or not isinstance(stored, Mapping)
             or stored.get("status") != OBTAINED or due(run)):
@@ -893,7 +911,7 @@ def agreed(run, readings: Sequence[Reading] = (), *, mandatory=(),
     two_readers = not one_reader(reasons)
     skip = authority(run, readings) | frozenset(mandatory)
     values, blanks = set(), set()
-    for key in JUDGED:
+    for key in judged_keys(run):
         value = run.fields.get(key)
         if key in skip or value is None:
             continue
@@ -962,8 +980,10 @@ def filled(run, reasons: Sequence[str], *, mandatory=()) -> list[str]:
     No field, finding or evidence row is touched; the field's value, state and reason stay research's."""
     from specimen_digitization.application.review_summary import attention_fields, project_fields
 
-    from .step import marked_code, run_readings, units_path
+    from .step import declared_profile_of, marked_code, run_readings, units_path
 
+    if declared_profile_of(run) is not None:
+        return []
     stored = getattr(run, "second_opinion", None)
     if (not getattr(run, "fields", None) or not units_path(run) or getattr(run, "human_approved", False)
             or not isinstance(stored, Mapping) or stored.get("status") != OBTAINED or due(run)):
@@ -975,7 +995,7 @@ def filled(run, reasons: Sequence[str], *, mandatory=()) -> list[str]:
         list(reasons))
     skip = authority(run, run_readings(run)) | frozenset(mandatory) | frozenset(flagged)
     found = []
-    for key in JUDGED:
+    for key in judged_keys(run):
         value = run.fields.get(key)
         if key in skip or value is None or _settled(value) or not _gives_value(answer.get(key)):
             continue
@@ -1000,8 +1020,12 @@ def asked_values(run) -> dict:
 def due(run) -> bool:
     """Whether the step is due: a value it answers for has no recorded verdict for its current
     shown value (its mark would be NOT_CHECKED), and no unanswered call was made on these same values."""
-    from .step import run_readings
+    from .step import declared_profile_of, run_readings
 
+    if declared_profile_of(run) is not None:
+        stored = getattr(run, "second_opinion", None)
+        return not (isinstance(stored, Mapping) and stored.get("status") == NOT_OBTAINED
+            and stored.get("reason") == "profile_not_covered")
     need = [key for key, why in derived(run, run_readings(run)) if why == NOT_CHECKED]
     if not need:
         return False

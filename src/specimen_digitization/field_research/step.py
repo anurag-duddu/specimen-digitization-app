@@ -90,7 +90,7 @@ from specimen_digitization.application.policy import PLACEHOLDERS
 from specimen_digitization.application.reliability import AdapterFailure
 from specimen_digitization.application.workflow import FIELD_RESEARCH, OperationalBlock, attempts_used
 
-from . import derive
+from . import contracts, derive
 from .budget import BudgetExhausted
 from .contracts import (
     FIELD_TOOLS,
@@ -103,7 +103,6 @@ from .contracts import (
     Reading,
     SourceAnswer,
     SourceTools,
-    not_on_label_fields,
 )
 
 LOGGER = logging.getLogger(__name__)
@@ -201,6 +200,12 @@ def _timeout_reason(run) -> str:
 def profile_of(run) -> CollectionProfile:
     """The run's published collection profile (its stored snapshot)."""
     return CollectionProfile.model_validate(dict(run.profile_snapshot), context={"persisted_snapshot": True})
+
+
+def declared_profile_of(run) -> CollectionProfile | None:
+    """The retained profile when it declares fields; legacy runs keep their insect rules."""
+    snapshot = getattr(run, "profile_snapshot", None) or {}
+    return profile_of(run) if snapshot.get("fields") else None
 
 
 def field_keys(profile: CollectionProfile) -> tuple[str, ...]:
@@ -331,7 +336,7 @@ def build_tasks(run, profile: CollectionProfile | None = None):
             continue
         tasks.append(FieldTask(key=key, mandatory=key in profile.mandatory_fields,
             current=current.model_copy(deep=True), candidates=tuple(candidates.get(key, ())),
-            tools=tuple(FIELD_TOOLS.get(key, ()))))
+            tools=contracts.field_tools(profile, key)))
     context = {key: value.model_copy(deep=True) for key, value in run.fields.items()}
     return readings, tuple(tasks), context
 
@@ -482,7 +487,7 @@ def _literal_row(key: str, reading: Reading, literal: str, asset_id, blobs, *, t
         digest=hashlib.sha256(record).hexdigest() if blobs is not None else None)
 
 
-def _check_results(key: str, tools: Sequence[str], literal: str, *, texts: Sequence[str], date_rules):
+def _check_results(key: str, tools: Sequence[str], literal: str, *, texts: Sequence[str], date_rules, catalogue_rule=None):
     """The field's deterministic checks (CHECKS) among `tools`, each run on the literal, in
     the order of `tools`."""
     from . import checks
@@ -491,7 +496,7 @@ def _check_results(key: str, tools: Sequence[str], literal: str, *, texts: Seque
         "date_parser": lambda: checks.parse_date(literal, reading_texts=texts, date_rules=date_rules,
             part=checks.DATE_PART.get(key), field=key),
         "elevation_parser": lambda: checks.parse_elevation(literal, reading_texts=texts),
-        "catalog_number_validator": lambda: checks.check_catalog_number(literal, reading_texts=texts),
+        "catalog_number_validator": lambda: checks.check_catalog_number(literal, reading_texts=texts, rule=catalogue_rule),
     }
     for tool in tools:
         if tool in runs:
@@ -499,13 +504,14 @@ def _check_results(key: str, tools: Sequence[str], literal: str, *, texts: Seque
 
 
 def _check_row(key: str, tools: Sequence[str], literal: str, value: str, *, texts: Sequence[str],
-        date_rules, asset_id, blobs) -> Evidence | None:
+        date_rules, asset_id, blobs, catalogue_rule=None) -> Evidence | None:
     """The evidence of a parsed value that differs from its literal: the field's
     deterministic check run again on the literal here, kept only when it settles
     the literal as that value (a check stores no evidence of its own). None when
     it does not, an ambiguous check included: the value then stays unsupported
     and the rules send it to review."""
-    for tool, result in _check_results(key, tools, literal, texts=texts, date_rules=date_rules):
+    for tool, result in _check_results(key, tools, literal, texts=texts, date_rules=date_rules,
+            catalogue_rule=catalogue_rule):
         if result.status != LookupStatus.SUCCESS or value not in result.values:
             continue
         found = json.dumps(result.as_dict(), sort_keys=True, ensure_ascii=False)
@@ -1477,6 +1483,19 @@ def _settled(run, task, outcome, *, by_name, evidence, asset_id, blobs, date_rul
     named = [by_name[n] for n in dict.fromkeys(answer.reading_names) if n in by_name and literal in by_name[n].text]
     if not named:
         return None
+    profile = declared_profile_of(run)
+    catalogue_rule = profile.catalogue_number if profile is not None else None
+    identifier = profile is not None and task.key == contracts.catalogue_field(profile)
+    checked_number = None
+    if identifier:
+        results = [result for _, result in _check_results(task.key, task.tools, literal,
+            texts=[reading.text for reading in by_name.values()], date_rules=date_rules,
+            catalogue_rule=catalogue_rule) if result.status == LookupStatus.SUCCESS]
+        if len(results) != 1 or len(results[0].values) != 1:
+            return None
+        [checked_number] = results[0].values
+        if answer.value not in (None, checked_number) or answer.authority_id is not None:
+            return None
     transcript = literal_basis(task, tuple(by_name.values()), literal, named) == TRANSCRIPT
     # The collectors' name is cited where its row locates it, without the marker of its role
     # (the ontology's notation collected_by): the organiser's row may locate the name with the
@@ -1512,14 +1531,14 @@ def _settled(run, task, outcome, *, by_name, evidence, asset_id, blobs, date_rul
     cited = [e for e in answer.source_evidence_ids if e in evidence and evidence[e].kind != "literal"]
     for evidence_id in cited:
         relations[evidence_id] = "decides" if evidence[evidence_id].source in DECIDING_SOURCES else "supports"
-    value = answer.value if answer.value not in (None, literal) else None
+    value = checked_number if identifier else answer.value if answer.value not in (None, literal) else None
     parsed, normalized = literal, None
-    if value is not None and set(task.tools) & CHECKS:
+    if identifier or value is not None and set(task.tools) & CHECKS:
         parsed = value
-        if not any(evidence[e].kind in {"authority", "authority_selection", "derived"}
+        if identifier or not any(evidence[e].kind in {"authority", "authority_selection", "derived"}
                 and value in evidence[e].excerpt for e in cited):
             row = _check_row(task.key, task.tools, literal, value, texts=[r.text for r in by_name.values()],
-                date_rules=date_rules, asset_id=asset_id, blobs=blobs)
+                date_rules=date_rules, asset_id=asset_id, blobs=blobs, catalogue_rule=catalogue_rule)
             if row is not None:
                 run.evidence.append(row)
                 evidence[row.id] = row
@@ -1602,6 +1621,22 @@ def _field_value(run, task, outcome, *, readings, by_name, evidence, asset_id, b
             decision["rule"] = "timed_out_on_last_attempt"
             reason = _timeout_reason(run)
         return _unsettled(task, ValueState.UNRESOLVED, literal=current.literal, cited=cited, reason=reason)
+    profile = declared_profile_of(run)
+    if profile is not None and task.key == contracts.catalogue_field(profile):
+        if answer.outcome == "resolved" and profile.catalogue_number.read(answer.literal or "") is None:
+            decision["refusal"] = "catalog_number_validator"
+            return _unsettled(task, ValueState.UNRESOLVED, cited=cited,
+                reason="The profile's catalogue rule refuses the literal. " + answer.explanation)
+        # Different catalogue numbers never select or merge each other, even when
+        # one reading has stronger backing than another.
+        alternatives = list(dict.fromkeys(candidate.literal for candidate in task.candidates
+            if profile.catalogue_number.read(candidate.literal) is not None))
+        alternatives += [text for text in task.current.verbatim_by_observation.values()
+            if profile.catalogue_number.read(text) is not None and text not in alternatives]
+        if len({profile.catalogue_number.read(text) for text in alternatives}) > 1:
+            decision["refusal"] = "catalogue_numbers_differ"
+            return _unsettled(task, ValueState.AMBIGUOUS, cited=cited,
+                reason="The labels write different catalogue numbers. Options: " + "; ".join(alternatives) + ".")
     if (answer.outcome in ("resolved", "several_possibilities")
             and (parts := field_parts(task.key, readings))):
         # Spec section 4, "Parts on different labels" (plan WP 2.4): a field whose parts lie on
@@ -1610,6 +1645,11 @@ def _field_value(run, task, outcome, *, readings, by_name, evidence, asset_id, b
         decision["rule"] = PARTS
         return _unsettled(task, ValueState.AMBIGUOUS, cited=cited, reason=_parts_reason(parts, readings, answer))
     if answer.outcome == "resolved":
+        if (profile is not None and profile.field_spec(task.key).kind == "text"
+                and (answer.value not in (None, answer.literal) or answer.authority_id is not None)):
+            decision["refusal"] = "text_must_be_literal"
+            return _unsettled(task, ValueState.UNRESOLVED, cited=cited,
+                reason="A text field keeps the label's wording exactly. " + answer.explanation)
         reconciled = outcome.finalized_without_model and answer.explanation.startswith(
             "Resolved by location reconciliation:")
         if not reconciled:
@@ -1620,7 +1660,13 @@ def _field_value(run, task, outcome, *, readings, by_name, evidence, asset_id, b
                 # A pick between readers no source settles is ambiguous; a value no
                 # decided transcript or place source supports is unresolved.
                 if refused.differ:
-                    options = f" Options: {'; '.join(refused.options)}." if refused.options else ""
+                    alternatives = refused.options
+                    if profile is not None and not alternatives:
+                        from .agreement import candidates_by_reading
+
+                        alternatives = tuple(dict.fromkeys(text for texts in candidates_by_reading(task, readings).values()
+                            for text in texts.values()))
+                    options = f" Options: {'; '.join(alternatives)}." if alternatives else ""
                     return _unsettled(task, ValueState.AMBIGUOUS, cited=cited,
                         reason=f"{refused.reason} {answer.explanation}{options}")
                 return _unsettled(task, ValueState.UNRESOLVED, literal=current.literal, cited=cited,
@@ -1868,7 +1914,7 @@ UPPER_ELEVATION = frozenset({"elevation_to_m", "elevation_to_ft"})
 
 
 def _by_rule(task, outcome: FieldOutcome, readings: Sequence[Reading], sources: Sequence[SourceAnswer], *,
-        date_rules=None) -> FieldOutcome | None:
+        date_rules=None, catalogue_rule=None) -> FieldOutcome | None:
     """On the units path (rules 4 and 5; the coordinator's ruling C2 of 2026-11-13): an expert's
     several_possibilities answer put to the rule, its literal and options offered to every
     label, as _unsettled_options offers them. Where the labels settle one text (a label none of
@@ -1942,7 +1988,7 @@ def _by_rule(task, outcome: FieldOutcome, readings: Sequence[Reading], sources: 
     value = None
     if set(task.tools) & CHECKS:
         results = [result for _, result in _check_results(task.key, task.tools, literal,
-            texts=[reading.text for reading in readings], date_rules=date_rules)
+            texts=[reading.text for reading in readings], date_rules=date_rules, catalogue_rule=catalogue_rule)
             if result.status == LookupStatus.SUCCESS]
         if len(results) != 1:
             return None
@@ -2565,7 +2611,7 @@ def _location_proposals(tasks_by_key: Mapping[str, FieldTask],
 
 def _compatible_location_literals(proposals: Mapping[str, Sequence[_LocationProposal]], *,
         tasks_by_key: Mapping[str, FieldTask], readings: Sequence[Reading],
-        received: Mapping[str, Sequence[SourceAnswer]]) -> dict[str, list[_LocationProposal]]:
+        received: Mapping[str, Sequence[SourceAnswer]], profile=None) -> dict[str, list[_LocationProposal]]:
     """Use distinct, source-typed administrative text as relational constraints.
 
     A written county can have several matches and still constrain a written
@@ -2583,7 +2629,7 @@ def _compatible_location_literals(proposals: Mapping[str, Sequence[_LocationProp
             by_literal.setdefault(place_name(proposal.literal), []).append(proposal)
     constraints = {literal: items for literal, items in by_literal.items()
         if len({item.key for item in items}) == 1 and items[0].key != "city"}
-    agreed = {literal: [item for item in items if _location_readers_agree(item, tasks_by_key, readings, received)]
+    agreed = {literal: [item for item in items if _location_readers_agree(item, tasks_by_key, readings, received, profile=profile)]
         for literal, items in constraints.items()}
 
     def compatible(proposal, other):
@@ -2634,7 +2680,7 @@ def _narrowed_location_answer(proposal: _LocationProposal) -> SourceAnswer:
 
 
 def _location_readers_agree(proposal: _LocationProposal, tasks_by_key: Mapping[str, FieldTask],
-        readings: Sequence[Reading], received: Mapping[str, Sequence[SourceAnswer]]) -> bool:
+        readings: Sequence[Reading], received: Mapping[str, Sequence[SourceAnswer]], *, profile=None) -> bool:
     """Moving a literal carries both its owner's and destination's alternatives.
 
     Fresh grounded gazetteer answers, or the existing explicit county-unit
@@ -2649,7 +2695,12 @@ def _location_readers_agree(proposal: _LocationProposal, tasks_by_key: Mapping[s
     from .contracts import GAZETTEERS
 
     owner = tasks_by_key[proposal.literal_key]
-    task = replace(owner, key=proposal.key, tools=FIELD_TOOLS[proposal.key])
+    if profile is not None and profile.declares_fields:
+        if proposal.key not in tasks_by_key:
+            return False
+        task = replace(owner, key=proposal.key, tools=contracts.field_tools(profile, proposal.key))
+    else:
+        task = replace(owner, key=proposal.key, tools=FIELD_TOOLS[proposal.key])
     source = _narrowed_location_answer(proposal)
     by_name = {reading.name: reading for reading in readings}
     named = [by_name[name] for name in proposal.reading_names]
@@ -2743,8 +2794,9 @@ def _reconcile_location_outcomes(run, tasks_by_key: Mapping[str, FieldTask],
     application sees a resolved outcome for that level.
     """
     by_key = {outcome.key: outcome for outcome in outcomes}
+    profile = declared_profile_of(run)
     proposals = _compatible_location_literals(_location_proposals(tasks_by_key, received, readings),
-        tasks_by_key=tasks_by_key, readings=readings, received=received)
+        tasks_by_key=tasks_by_key, readings=readings, received=received, profile=profile)
     qualification = run.model_copy(update={"fields": dict(run.fields)})
     for key in LOCATION_RECONCILE_KEYS:
         task = tasks_by_key.get(key)
@@ -2763,7 +2815,7 @@ def _reconcile_location_outcomes(run, tasks_by_key: Mapping[str, FieldTask],
                     source_ids.setdefault(proposal.answer.source_id, set()).add(proposal.candidate.authority_id)
             if len(identities) != 1 or any(len(ids) > 1 for ids in source_ids.values()):
                 continue
-            if not all(_location_readers_agree(proposal, tasks_by_key, readings, received) for proposal in usable):
+            if not all(_location_readers_agree(proposal, tasks_by_key, readings, received, profile=profile) for proposal in usable):
                 continue
             proposal = usable[0]
             source_answer = _narrowed_location_answer(proposal)
@@ -3023,7 +3075,8 @@ def apply_outcomes(run, profile: CollectionProfile | None, tasks: Sequence[Field
     ruled = []
     for outcome in outcomes:
         task = tasks_by_key.get(outcome.key)
-        by_rule = (_by_rule(task, outcome, readings, received.get(outcome.key, ()), date_rules=profile.date_rules)
+        by_rule = (_by_rule(task, outcome, readings, received.get(outcome.key, ()), date_rules=profile.date_rules,
+            catalogue_rule=profile.catalogue_number if profile.declares_fields else None)
             if task is not None and outcome.key not in human else None)
         if by_rule is not None:
             put[outcome.key] = outcome
@@ -3110,6 +3163,8 @@ def apply_outcomes(run, profile: CollectionProfile | None, tasks: Sequence[Field
     from . import catalogue_code
 
     def on_the_code(rule) -> None:
+        if profile.declares_fields:
+            return
         if catalogue_code.FIELD not in tasks_by_key or catalogue_code.FIELD in human or not units_path(run):
             return
         # The code never fails research: any exception inside its rule is logged and the
@@ -3480,10 +3535,8 @@ NUMBER_AND_UNIT = re.compile(
 
 
 def not_on_label_keys(profile: CollectionProfile) -> frozenset[str]:
-    """The profile's fields that may clear as "not on the label", by its id
-    and version (contracts.NOT_ON_LABEL): a run's pinned profile, so a Retry
-    sees the same list."""
-    return not_on_label_fields(profile.id, profile.version)
+    """The pinned profile's fields that may clear as "not on the label" (contracts.not_on_label)."""
+    return contracts.not_on_label(profile)
 
 
 def _whole_label_read(run, readings: Sequence[Reading], *, by_kind: bool = False) -> bool:
@@ -3609,6 +3662,8 @@ def _unreadable_inside_its_kind(run, readings: Sequence[Reading], region_id: str
     from .checks import shows_placeholder
     from .date_lines import _collector, _determination
 
+    if declared_profile_of(run) is not None:
+        return False
     if any(t.value_state == ValueState.UNREADABLE for t in run.transcripts if t.region_id == region_id):
         return False
     texts = [*((o.literal_text, tuple(o.unreadable_spans)) for o in run.observations if o.region_id == region_id),
@@ -3815,6 +3870,9 @@ def _genus_on_a_label(run, readings: Sequence[Reading]) -> str | None:
 
     from .checks import NO_GENUS, NOT_GENERA
 
+    profile = declared_profile_of(run)
+    if profile is not None:
+        return None
     rows = {item.id: item for item in run.evidence}
     # Each reading's accounted spans, kept apart: a word is accounted for only inside one of them.
     spans: dict[str, list[tuple[int, int]]] = {reading.name: [] for reading in readings}
@@ -4643,7 +4701,7 @@ def _raw_grounded(value: FieldValue, run) -> bool:
 
 
 def taxon_decided(taxon: FieldValue, tool_calls, evidence: Mapping[str, Evidence],
-        lookups: Sequence[Lookup] = ()) -> bool:
+        lookups: Sequence[Lookup] = (), *, profile=None) -> bool:
     """Whether the taxon is GBIF's decision for its literal, as the expert's check
     requires (experts._Expert._validate_taxon): a successful GBIF call it cites
     whose query is the name the literal writes (checks.taxon_query_grounded),
@@ -4653,6 +4711,8 @@ def taxon_decided(taxon: FieldValue, tool_calls, evidence: Mapping[str, Evidence
     Or a reviewer chose it (taxon_chosen)."""
     from .checks import taxon_query_grounded
 
+    tools = (contracts.field_tools(profile, "taxon") if profile is not None and "taxon" in field_keys(profile)
+        else ()) if profile is not None and profile.declares_fields else FIELD_TOOLS["taxon"]
     settled = taxon.normalized or taxon.literal
     if not taxon.authority_id or not taxon.literal or not settled:
         return False
@@ -4661,7 +4721,7 @@ def taxon_decided(taxon: FieldValue, tool_calls, evidence: Mapping[str, Evidence
     for call in tool_calls:
         item = evidence.get(call.evidence_id)
         if (item is None or "taxon" not in call.field_keys or call.evidence_id not in taxon.evidence_ids
-                or call.outcome.value != "success" or call.source not in FIELD_TOOLS["taxon"]):
+                or call.outcome.value != "success" or call.source not in tools):
             continue
         if (taxon_query_grounded(str(call.arguments.get("query", "")), taxon.literal)
                 and item.locator == taxon.authority_id
@@ -4872,8 +4932,10 @@ def scientific_reasons(run, latest_work: Mapping[str, str], *, mandatory: Iterab
         if key == IRN and (not value.authority_identity or value.authority_identity.get("module") != "eparties"):
             reasons.append("identified_by_irn_identity_unproved")
     # 254-260
+    profile = declared_profile_of(run)
     taxon = run.fields.get("taxon") or FieldValue()
-    if latest_work.get("taxon") in TERMINAL and not (taxon_decided(taxon, run.tool_calls, evidence, run.lookups)
+    if latest_work.get("taxon") in TERMINAL and not (taxon_decided(taxon, run.tool_calls, evidence, run.lookups,
+            profile=profile)
             or taxon_unmatched(taxon, evidence, run.lookups, run=run)):
         reasons.append("taxonomy_unresolved")
     # 261-271
@@ -4905,6 +4967,8 @@ def scientific_reasons(run, latest_work: Mapping[str, str], *, mandatory: Iterab
     # An empty date is mandatory_unresolved above: precision is reviewed only
     # for a date that has a value, and the order only between dates that do.
     dates = ("date_visited_from", "date_visited_to", "date_identified")
+    if profile is not None:
+        dates = tuple(key for key in dates if key in run.fields)
     if all(latest_work.get(key) in TERMINAL for key in dates):
         bounds = {}
         try:
@@ -4932,16 +4996,24 @@ def scientific_reasons(run, latest_work: Mapping[str, str], *, mandatory: Iterab
             if (start and end and start > end) or early or (identified and identified > today):
                 reasons.append("date_order")
     # 292-294
-    identifier = run.fields.get("fmnh_ins_number") or FieldValue()
-    if latest_work.get("fmnh_ins_number") in TERMINAL and not CATALOG.fullmatch(
-            identifier.normalized or identifier.parsed or identifier.literal or ""):
-        reasons.append("identifier_format")
+    if profile is not None:
+        key = contracts.catalogue_field(profile)
+        identifier = run.fields.get(key) or FieldValue()
+        if latest_work.get(key) in TERMINAL and (
+                profile.catalogue_number.read(identifier.literal or "") is None
+                or _text(identifier) != profile.catalogue_number.read(identifier.literal or "")):
+            reasons.append(f"identifier_format:{key}")
+    else:
+        identifier = run.fields.get("fmnh_ins_number") or FieldValue()
+        if latest_work.get("fmnh_ins_number") in TERMINAL and not CATALOG.fullmatch(
+                identifier.normalized or identifier.parsed or identifier.literal or ""):
+            reasons.append("identifier_format")
     if not getattr(run, "human_approved", False):
         reasons += marked_reasons(run)
     # A label's reason that only repeats its drawn fields' own reasons (plan WP S1, C3, the
     # strict duplicate): when every field drawn from it is held or marked by a reason of its own,
     # a person goes to each of them anyway; otherwise the label's reason stays, in its place.
-    held = {key for reason in reasons for key in _reason_fields(reason, run.fields)}
+    held = {key for reason in reasons for key in _reason_fields(reason, run.fields, profile=declared_profile_of(run))}
     for at, region_id, keys in reversed(drawn_labels):
         if not keys <= held:
             reasons.insert(at, f"unresolved_transcription:{region_id}")
@@ -4957,11 +5029,16 @@ RECORD_REASON_FIELDS = {
 }
 
 
-def _reason_fields(reason: str, fields: Mapping[str, FieldValue]) -> tuple[str, ...]:
+def _reason_fields(reason: str, fields: Mapping[str, FieldValue], *, profile=None) -> tuple[str, ...]:
     """The fields a review reason holds: `<code>:<field>` and `marked:<field>:<label>:<why>`
     name theirs; the taxon's, the catalogue number's and the dates' record-level reasons
     (RECORD_REASON_FIELDS) and an elevation's (`elevation_<code>:<unit or end>`) name theirs
     too. Any other reason names none."""
+    if profile is not None and profile.declares_fields:
+        if reason == "identifier_format":
+            return (contracts.catalogue_field(profile),)
+        if reason in RECORD_REASON_FIELDS:
+            return tuple(key for key in RECORD_REASON_FIELDS[reason] if key in fields)
     if reason in RECORD_REASON_FIELDS:
         return RECORD_REASON_FIELDS[reason]
     code, _, rest = reason.partition(":")
@@ -5023,6 +5100,8 @@ def code_confirmed(run) -> frozenset[str]:
     from specimen_digitization.application.barcode import FIELD, stored_code
     from .catalogue_code import SETTLED, number, written_whole
 
+    if declared_profile_of(run) is not None:
+        return frozenset()
     code = stored_code(run)
     value = run.fields.get(FIELD)
     regions = {region.id: region for region in run.regions}
@@ -5127,7 +5206,7 @@ def split_reasons(run, reasons: Sequence[str], *, mandatory: Iterable[str]) -> t
         elif code in DOUBT_FIELDS:
             keys = frozenset(DOUBT_FIELDS[code])
         else:
-            keys = frozenset(_reason_fields(reason, run.fields))
+            keys = frozenset(_reason_fields(reason, run.fields, profile=declared_profile_of(run)))
             if not keys:
                 holds.append(reason)
                 continue
@@ -5620,7 +5699,8 @@ class FieldResearchStep:
         started = loop.time()
         async with self.tools_factory(run, profile, blobs) as tools:
             outcomes = await research_fields(run, profile, resolver=resolver, tools=tools,
-                concurrency=self.concurrency, deadline_seconds=bound, prepared=prepared, calls=calls, span=span)
+                concurrency=(len(field_keys(profile)) if profile.declares_fields
+                    and self.concurrency == len(FIELD_TOOLS) else self.concurrency), deadline_seconds=bound, prepared=prepared, calls=calls, span=span)
             from .reask import again
 
             return await again(run, profile, prepared, outcomes, resolver=resolver, tools=tools, calls=calls,
@@ -5643,6 +5723,9 @@ def _production_resolver(run, profile, meter):
     gateway = HuggingFaceModelGateway(timeout_seconds=MODEL_TIMEOUT_SECONDS)
     route = profile.harness_route
     gateway.route(route)  # An unknown route fails here, before any request.
+    if getattr(profile, "declares_fields", False):
+        return make_resolver(model_factory=lambda: PrivateProviderModel(ClientTimeouts(gateway.model_for(route))),
+            meter=meter, date_rules=profile.date_rules, profile=profile)
     return make_resolver(model_factory=lambda: PrivateProviderModel(ClientTimeouts(gateway.model_for(route))),
         meter=meter, date_rules=profile.date_rules)
 

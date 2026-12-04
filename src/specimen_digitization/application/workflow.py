@@ -1556,7 +1556,9 @@ class Workflow:
                             retry_after_seconds=result.retry_after_seconds,
                         )
             elif step == "lookup":
-                name = run.fields["taxon"].literal
+                from ..field_research.step import declared_profile_of
+
+                name = (None if declared_profile_of(run) is not None else run.fields["taxon"].literal)
                 if name:
                     # No word of the run's place-field literals is sent, and
                     # a genus in doubt sends nothing (the coordinator's rulings
