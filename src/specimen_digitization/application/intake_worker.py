@@ -1,7 +1,50 @@
 """Bounded, leased intake work. Scientific inference remains in its own worker."""
+import logging
+import re
 from uuid import uuid4
+from ..process_logging import log_code
 from .bulk_intake import problem
 from .storage import Conflict, Missing
+from .workflow import OperationalBlock
+
+LOGGER = logging.getLogger(__name__)
+_PACKAGE = __name__.split('.')[0] + '.'
+# deadline_call and guarded wrap every adapter call: an error passes through them, it never starts there.
+_WRAPPERS = frozenset({'worker_deadline'})
+
+
+def failure_cause(exc):
+    """Why an attempt ended, in fixed codes: (cause, entered, raised). Never the exception's message.
+
+    cause is the exception's class name, followed by our own block code (an OperationalBlock carries
+    nothing else) or by the HTTP status a provider error keeps, a number. entered and raised are places
+    in this package's own code, `module.function:line`: the first one below the worker that the error
+    passed through, and the last. A provider's text can hold URLs and tokens; none of these three can.
+    """
+    cause = log_code(type(exc).__name__)
+    try:
+        if isinstance(exc, OperationalBlock):
+            cause += ':' + log_code(str(exc))
+        else:
+            for status in (getattr(exc, 'code', None), getattr(exc, 'status_code', None),
+                           getattr(getattr(exc, 'response', None), 'status_code', None)):
+                if isinstance(status, int) and not isinstance(status, bool) and 100 <= status <= 599:
+                    cause += f':http_{int(status)}'
+                    break
+        sites = []
+        trace = exc.__traceback__
+        while trace is not None:
+            module = trace.tb_frame.f_globals.get('__name__')
+            if isinstance(module, str) and module.startswith(_PACKAGE):
+                short = module.rsplit('.', 1)[-1]
+                if short not in _WRAPPERS:
+                    function = re.sub(r'[^A-Za-z0-9_]', '', trace.tb_frame.f_code.co_name)
+                    sites.append(log_code(f'{short}.{function}:{trace.tb_lineno}'))
+            trace = trace.tb_next
+    except Exception:  # Recording a failure must never become one.
+        return cause, 'unrecognized', 'unrecognized'
+    # The first frame is the worker's own call; the place the work was entered is the one below it.
+    return cause, (sites[1:2] or sites[:1] or ['unrecognized'])[0], (sites[-1:] or ['unrecognized'])[0]
 
 
 def active_jobs(repository, scope):
@@ -81,14 +124,21 @@ class IntakeWorker:
             except Conflict:
                 job.update(lease_until=0, next_attempt=service.clock() + 5)
             except Exception as exc:
-                # Raw provider exception strings can contain URLs and tokens.
-                details = getattr(exc, 'intake_problem', None) or problem(
-                    'transfer_failed', 'Could not finish this transfer. Retry when access and connection are available.')
+                # Raw provider exception strings can contain URLs and tokens. What is kept is the
+                # cause in fixed codes: without it a failed transfer cannot be told from another.
+                cause, entered, raised = failure_cause(exc)
+                details = getattr(exc, 'intake_problem', None) or dict(problem(
+                    'transfer_failed', 'Could not finish this transfer. Retry when access and connection are available.'),
+                    cause=cause)
                 attempts = job.get('attempts', 0) + 1
                 retry = details.get('retryable', False) and attempts < 4
                 job.update(state='waiting' if retry else 'needs_attention', lease_until=0,
                     error=details, attempts=attempts, next_attempt=service.clock() +
                     max(details.get('retry_after', 0), min(300, 5 * 2 ** attempts)))
+                LOGGER.warning(
+                    'Intake %s attempt failed: target=%s attempt=%d next=%s code=%s cause=%s entered=%s raised=%s',
+                    log_code(job.get('operation')), log_code(job.get('target')), attempts, job['state'],
+                    log_code(details.get('code')), cause, entered, raised)
                 if job['operation'] == 'stage':
                     try:
                         item = service.item(p, job['target'])

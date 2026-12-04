@@ -2,6 +2,7 @@
 library;
 
 import '../../models.dart';
+import '../../profile_fields.dart';
 import '../../widgets/field_row.dart';
 import 'pending_changes.dart';
 
@@ -34,8 +35,9 @@ String fieldReviewName(Json field) => switch (field['field_key']) {
 
 /// Where a key belongs when no group lists it, so a field is never dropped.
 ///
-/// It draws only when a record carries a key no group names, as a later key
-/// set might. Today's 20 keys all have a home above it.
+/// It draws when a record carries a key no group names, and for the fields a
+/// collection profile files under its own `other` group. The 20 keys of the
+/// insect contract all have a home above it.
 const String otherFieldGroup = 'Other';
 
 /// The four groups of the field model v2, in the order a reviewer scans them.
@@ -81,8 +83,21 @@ final List<String> fieldReviewGroups = <String>[
   otherFieldGroup,
 ];
 
-/// The group a field belongs to.
+/// The groups a collection profile files its fields under (`DeclaredField`
+/// in `application/collection_profiles.py`), by the title each reads as here.
+const Map<String, String> _profileGroupTitles = <String, String>{
+  'ids': 'IDs',
+  'collection': 'Collection',
+  'date': 'Date',
+  'taxa': 'Taxa',
+  'other': otherFieldGroup,
+};
+
+/// The group a field belongs to: the one its profile declares for it, else
+/// the one that lists its key.
 String fieldReviewGroup(Json field) {
+  final String? declared = _profileGroupTitles[field[profileGroupKey]];
+  if (declared != null) return declared;
   final key = field['field_key'].toString();
   return _fieldGroups
           .where((group) => group.$2.contains(key))
@@ -92,8 +107,11 @@ String fieldReviewGroup(Json field) {
 }
 
 /// Keys within each group retain a stable semantic order; the wire's map
-/// insertion order is not a useful geography or date order.
+/// insertion order is not a useful geography or date order. A field its
+/// profile declares takes its place in that declaration.
 int fieldReviewOrder(Json field) {
+  final Object? declared = field[profileOrderKey];
+  if (declared is int) return declared;
   final key = field['field_key'].toString();
   final keys = _fieldGroups
       .where((group) => group.$2.contains(key))
