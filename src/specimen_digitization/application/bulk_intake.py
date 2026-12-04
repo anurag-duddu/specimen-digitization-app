@@ -384,9 +384,37 @@ class IntakeService:
             content, media_type = self.sources.read(p, item['source'])
             item.update(media_type=media_type, size_bytes=len(content), offset=len(content),
                         sha256=hashlib.sha256(content).hexdigest())
-        if not 0 < len(content) <= 25_000_000:
-            raise ValueError('Photo exceeds the 25 MB limit')
-        asset = verify_photo(content, dict(item, width=None, height=None), self.blobs, self.scope_codec_policy(p))
+        try:
+            if not 0 < len(content) <= 25_000_000:
+                raise ValueError('Photo exceeds the 25 MB limit')
+            asset = verify_photo(content, dict(item, width=None, height=None), self.blobs, self.scope_codec_policy(p))
+        except ValueError as exc:
+            messages = {
+                'Decoded image resolution limit exceeded':
+                    'Photos must be 50 megapixels or smaller, and at most 20,000 pixels on each side. Upload a smaller copy and keep the original.',
+                'Invalid image: resolution_limit_exceeded':
+                    'Photos must be 50 megapixels or smaller, and at most 20,000 pixels on each side. Upload a smaller copy and keep the original.',
+                'Photo exceeds the 25 MB limit':
+                    'Photos must be 25 MB or smaller. Export a smaller copy, for example a JPEG at a lower quality setting, and upload that. Keep the original.',
+                'Invalid image: empty_or_oversize_input':
+                    'Photos must be 25 MB or smaller. Export a smaller copy, for example a JPEG at a lower quality setting, and upload that. Keep the original.',
+                'Image decoder format not supported':
+                    'This photo format is not accepted for this collection. Upload a JPEG or PNG copy and keep the original.',
+                'Declared image media type mismatch':
+                    'The photo does not match its file type. Upload it again or choose another file.',
+                'Declared image dimensions mismatch':
+                    'The photo does not match the details sent with it. Upload it again.',
+                'Canonical image byte limit exceeded':
+                    'This photo is too detailed to prepare for processing. Upload a smaller copy and keep the original.',
+                'Invalid image: codec_output_limit_exceeded':
+                    'This photo is too detailed to prepare for processing. Upload a smaller copy and keep the original.',
+            }
+            exc.intake_problem = problem(
+                'image_rejected', messages.get(str(exc),
+                    'This photo could not be read. Upload it again or choose another file.'),
+                'replace', False,
+            )
+            raise
         with Image.open(io.BytesIO(self.blobs.get(asset['view_derivative']['blob_ref']))) as image:
             image.thumbnail((512, 512))
             output = io.BytesIO()

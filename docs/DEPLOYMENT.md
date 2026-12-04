@@ -1314,13 +1314,31 @@ The workflow has three jobs.
    profile's `allowed_input_formats`; collections without HEIC in that list,
    Insects among them, keep the disabled-codec refusal. The intake job runs the
    API image, so it decodes the same way; the worker image does not decode
-   uploads and carries no codec. SAM is sent the canonical PNG derivative of a
-   decoded original, never the HEIC itself; every other original is sent as
-   uploaded. The pinned evidence-pilot transport binds original sources, so it
-   refuses a decoded HEIC before any call. The pillow-heif wheel bundles GPL and LGPL
+   uploads and carries no codec. SAM is sent the canonical PNG derivative when
+   present; otherwise it receives the uploaded original. The pinned
+   evidence-pilot transport binds original sources, so it refuses derivatives
+   before any call. The pillow-heif wheel bundles GPL and LGPL
    libraries; it runs only inside the private Cloud Run image, which is not
    distributed. Removing `--extra heic` from `containers/api/Dockerfile` takes
    it out again.
+
+   MPO decoding uses frame 0 and is enabled per profile by `"MPO"` in
+   `allowed_input_formats`. Every collection, Insects included, gets a fitted
+   processing derivative for photos over 16 MP, which SAM previously refused.
+   The derivative fits within 16,000,000 pixels and 25,000,000 bytes. Coordinates
+   use the fitted grid; provenance `source_width`/`source_height` map its stored
+   grid back to the stored original by the original-to-fitted dimension ratios.
+   Photos of 16 MP or less keep their existing raster path unchanged.
+   Originals are capped at 25,000,000 bytes; fitted originals at 50,000,000
+   pixels and 20,000 per axis. Legacy upload completion and registered-source imports keep their
+   40,000,000-pixel ceiling, checked on the decoded image, and are fitted the same
+   way above 16 MP. Pillow applies a TIFF's orientation as it loads, so the fit
+   treats loaded TIFF pixels as the view. The decoder has a 1.5 GB address-space limit,
+   10 CPU seconds and 15 wall seconds. It shrinks before it orients, so a 44.8 MP
+   camera JPEG peaks near 0.5 GB and 3 CPU seconds (measured on macOS); the intake
+   job has 2Gi for that. The API (1Gi, 8 requests at a time) still decodes source
+   previews and legacy uploads, so concurrent previews of very large photos can
+   exhaust its memory.
 
 3. **`release`** needs both jobs and runs in the `runtime-production`
    environment, as `specimen-runtime-release`.

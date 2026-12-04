@@ -190,11 +190,11 @@ def host_heic_decode(monkeypatch):
     decode = image_codecs.decode_image
     policies = []
 
-    def on_host(data, hint, policy):
+    def on_host(data, hint, policy, **kwargs):
         policies.append(policy)
         if sys.platform == "darwin":
             policy = policy.model_copy(update={"require_memory_limit": False})
-        return decode(data, hint, policy)
+        return decode(data, hint, policy, **kwargs)
 
     monkeypatch.setattr(image_codecs, "decode_image", on_host)
     monkeypatch.setattr(image_preflight, "decode_image", on_host)
@@ -213,7 +213,10 @@ def assert_heic_upload(app, data):
 
 def test_profile_approved_heic_upload_without_injected_policy(tmp_path, host_heic_decode):
     assert_heic_upload(published_codec_app(tmp_path, approved=True), heic())
-    assert host_heic_decode == [CodecPolicy(enable_heic=True)]
+    # Legacy completion holds a fitted original to registration's 40 MP ceiling.
+    from specimen_digitization.application.image_quality import ImageLimits
+
+    assert host_heic_decode == [CodecPolicy(enable_heic=True, fit_source_limits=ImageLimits())]
 
 
 @pytest.mark.skipif(sys.platform == "darwin", reason="macOS cannot enforce RLIMIT_AS")
@@ -343,9 +346,9 @@ def decoder_policies(monkeypatch):
     decode = image_codecs.decode_image
     policies = []
 
-    def recording(data, hint, policy):
+    def recording(data, hint, policy, **kwargs):
         policies.append(policy)
-        return decode(data, hint, policy.model_copy(update={"enable_heic": False}))
+        return decode(data, hint, policy.model_copy(update={"enable_heic": False}), **kwargs)
 
     monkeypatch.setattr(image_codecs, "decode_image", recording)
     monkeypatch.setattr(image_preflight, "decode_image", recording)
