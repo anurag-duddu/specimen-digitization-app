@@ -353,7 +353,7 @@ def build_tasks(run, profile: CollectionProfile | None = None):
             continue
         tasks.append(FieldTask(key=key, mandatory=key in profile.mandatory_fields,
             current=current.model_copy(deep=True), candidates=tuple(candidates.get(key, ())),
-            tools=contracts.field_tools(profile, key)))
+            tools=contracts.field_tools(profile, key), declared=declared is not None))
     context = {key: value.model_copy(deep=True) for key, value in run.fields.items()}
     return readings, tuple(tasks), context
 
