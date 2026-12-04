@@ -1109,6 +1109,16 @@ script refuses to run outside GitHub Actions.
      after its runtime release. If `/version` or the fetch fails, the step warns
      and writes nothing. Rolling the API back past a granted
      profile brings back the session blocker until the profile is redeployed.
+     The API resolves each private collection id through
+     `specimen-collection-bindings` (pinned in `runtime_settings.py`). Version 1
+     was built from the same private hierarchy request as the bootstrap
+     artifact, one binding per collection id to its tree key for all 18
+     collections, with Insects bound once; version 2 only appends the intake
+     test collection, and `scripts/ops/intake_config.py` refuses any other
+     change. So every artifact id this step grants resolves to its key. The data
+     release cannot read that secret (its identity holds only the worker-uid
+     secret), so this rests on that construction: before a bindings version
+     drops or remaps a listed collection, remove its key from `ACCESS_KEYS`.
      It mirrors the original owner's live Insects admin/sensitive grant and
      the worker's operator/non-sensitive grant. An optional intake tester is
      included only in the same scope with active organization membership and

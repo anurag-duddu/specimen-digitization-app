@@ -57,7 +57,12 @@ class Access:
 
 
 def ready_keys(registry):
-    """Never expose a member scope before its published processing policy is usable."""
+    """Never expose a member scope before its published processing policy is usable.
+
+    Keys are resolved as public tree keys. The API resolves the artifact's private collection id through the
+    pinned collection-bindings secret, which was built from the same hierarchy request as the artifact (one id per
+    tree key, all 18 collections) and may only be appended to (docs/DEPLOYMENT.md, collection access).
+    """
     ready = []
     for key in ACCESS_KEYS:
         resolution = registry.resolve(key)
