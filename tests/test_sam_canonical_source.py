@@ -77,3 +77,17 @@ def test_an_ordinary_insect_run_sends_sam_the_same_request_as_before(monkeypatch
     per_run, pinned = sent_requests(monkeypatch, tmp_path, specimen)
     assert (per_run["blob_ref"], per_run["sha256"]) == (specimen.asset.blob_ref, specimen.asset.sha256)
     assert canonical_sha256(per_run) == canonical_sha256(pinned) == ORDINARY_REQUEST_SHA256
+
+
+def test_the_pinned_pilot_transport_refuses_a_derivative_against_its_original_binding(monkeypatch, tmp_path):
+    """A frozen pilot binding names the original source, so a decoded HEIC fails closed before any call."""
+    import specimen_digitization.application.bounded_effect as bounded
+    from specimen_digitization.application import production
+    from specimen_digitization.application.workflow import OperationalBlock
+
+    specimen, _derivative = heic_specimen()
+    monkeypatch.setattr(bounded, "run_isolated", lambda *_a, **_k: pytest.fail("No SAM call"))
+    pinned = production.Sam3Service("https://sam.run.app", LocalBlobs(tmp_path), effect=lambda payload: b"",
+                                    expected=expected_binding({"sha256": specimen.asset.sha256}))
+    with pytest.raises(OperationalBlock, match="sam3_provenance_configuration_invalid"):
+        pinned._segment_with_settings(specimen, SegmentationSettings(prompt="label"))
