@@ -4,11 +4,12 @@ The run is bound to the published profile as `collection_profiles.preview_regist
 for a local run (state "testing" made active, nothing else changed), carried through the first
 pass, adjudicate and parse (test_step.build_rig), then stepped by the workflow: field research
 (scripted experts, the step's own checks, apply and finalize), then the fields' second opinion.
-No model and no source is called.
+No paid model or network source is called; the second opinion is a FunctionModel.
 """
 
 import pytest
 from test_declared_profile_step import LACKS, script_for
+from test_second_opinion import Opinion
 from test_step import build_rig, mounted, resolved
 
 from specimen_digitization.application import review_summary
@@ -46,6 +47,9 @@ def stepped(tmp_path, profile, number, answers, *, line=None, proposed=True):
     rig = build_rig(tmp_path, text, candidates=candidates, profile=profile)
     assert set(rig.specimen.run.fields) == set(step.field_keys(profile))
     mounted(rig, script_for(rig, **answers))
+    opinion = Opinion({spec.key: {"value": NAME if spec.key == "name" else None, "evidence": "L1"}
+        for spec in profile.fields if spec.kind != "identifier"})
+    rig.workflow.second_opinion = second_opinion.SecondOpinionStep(model_factory=opinion.factory)
     saved = rig.workflow.step(rig.principal, rig.specimen.id)
     while saved.run.stage not in {"finalized", "processing_blocked", "retry_scheduled"}:
         saved = rig.workflow.step(rig.principal, rig.specimen.id)
@@ -61,7 +65,7 @@ def test_nine_collections_declare_their_fields():
 
 
 @pytest.mark.parametrize("profile_id", sorted(DECLARED))
-def test_a_label_with_its_catalogue_number_clears_with_every_other_value_marked_not_checked(tmp_path, profile_id):
+def test_a_label_with_its_catalogue_number_clears_with_the_agreed_name_checked(tmp_path, profile_id):
     profile = DECLARED[profile_id]
     key, number = profile.catalogue_number.field, written_number(profile)
     run = stepped(tmp_path, profile, number, {key: resolved(number), "name": resolved(NAME)})
@@ -74,12 +78,12 @@ def test_a_label_with_its_catalogue_number_clears_with_every_other_value_marked_
     assert [row.locator for row in run.evidence if row.id in catalogue.evidence_ids
         and row.locator.startswith("check:")] == ["check:catalog_number_validator"]
     assert (run.fields["name"].state, run.fields["name"].literal) == (ValueState.SUPPORTED, NAME)
-    # The second opinion covers the insect fields only: no call, and the settled name says so.
-    assert (run.second_opinion["status"], run.second_opinion["reason"]) == (
-        second_opinion.NOT_OBTAINED, "profile_not_covered")
-    assert dict(second_opinion.derived(run, step.run_readings(run))) == {"name": second_opinion.NOT_CHECKED}
-    assert [code for code in run.open_reasons if code.startswith("marked:")] == [
-        f"marked:name:{run.regions[0].id}:{second_opinion.NOT_CHECKED}"]
+    # The profile's name is judged, while its validated identifier is never judged.
+    assert run.second_opinion["status"] == second_opinion.OBTAINED
+    assert list(run.second_opinion["fields"]) == ["name"]
+    assert run.second_opinion["fields"]["name"]["verdict"] == second_opinion.AGREES_VERDICT
+    assert dict(second_opinion.derived(run, step.run_readings(run))) == {}
+    assert [code for code in run.open_reasons if code.startswith("marked:")] == []
     # No reading writes any other field: each stays empty, and an optional field's doubt is
     # kept open beside the record, never a hold (step.split_reasons).
     empty = set(run.fields) - {key, "name"}
@@ -89,7 +93,7 @@ def test_a_label_with_its_catalogue_number_clears_with_every_other_value_marked_
     shown = review_summary.project_fields({field: value.model_dump(mode="json") for field, value in run.fields.items()})
     assert set(shown) == set(run.fields)
     attention = review_summary.attention_fields(shown, [*run.reasons, *run.open_reasons])
-    assert "name" in attention and key not in attention and attention <= set(run.fields)
+    assert "name" not in attention and key not in attention and attention <= set(run.fields)
 
 
 @pytest.mark.parametrize("profile_id", sorted(DECLARED))

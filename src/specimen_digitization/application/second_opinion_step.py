@@ -220,18 +220,23 @@ def run_step(workflow, principal, specimen, revision):
     policy = run.profile.execution
     timeout = policy.effect_timeout_for_step(step)
     at = workflow.clock()
-    from ..field_research.step import declared_profile_of
-
-    if declared_profile_of(run) is not None:
-        second_opinion.record(run, second_opinion.Result(second_opinion.NOT_OBTAINED, "profile_not_covered"),
-            attempt=run.attempts.get(step, 0), at=at.isoformat())
-        return _end(workflow, principal, specimen, revision, label="second-opinion-profile-not-covered")
     if second_opinion.open_intent(run):
         if run.lease_until and datetime.fromisoformat(run.lease_until) > at:
             return specimen  # Another worker holds it (storage.work_available_at waits for the lease).
         # The attempt's intent was saved and its result never was: not obtained, its reservation held.
         second_opinion.abandon(run, "outcome_unknown")
         return _end(workflow, principal, specimen, revision, label="second-opinion-lost")
+    from ..field_research.step import declared_profile_of
+
+    if (profile := declared_profile_of(run)) is not None:
+        try:
+            second_opinion.instruction(profile)
+            second_opinion.tool_schema(profile)
+            second_opinion.request_parts((), profile)
+        except Exception:  # noqa: BLE001 - no declared request can be reserved unless it builds
+            second_opinion.record(run, second_opinion.Result(second_opinion.NOT_OBTAINED,
+                "declared_request_unavailable"), attempt=run.attempts.get(step, 0), at=at.isoformat())
+            return _end(workflow, principal, specimen, revision, label="second-opinion-profile-unavailable")
     runner = getattr(workflow, "second_opinion", None)
     if runner is None:
         second_opinion.record(run, second_opinion.Result(second_opinion.SWITCHED_OFF), attempt=run.attempts.get(step, 0),

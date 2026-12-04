@@ -106,6 +106,12 @@ else parsed, else literal) against the second opinion's value:
   on either side (UNIT_WORDS), as the benchmark's comparison does. The taxon also agrees where both
   values give the same name with the same author once a year is set aside, or an author with a year
   on one side only after a name with an epithet (`_same_taxon`, `canonical_taxon`).
+
+DECLARED COLLECTIONS. A pinned profile declaring fields replaces the request's vocabulary and
+instruction with its ordered fields except its identifier. The general and shared-key instructions
+come from the independently pinned source above, with asserted neutral replacements. Its stored
+answer names that generated instruction's digest; an incompatible or unbuildable instruction proves
+no agreement. Comparisons, marks and payment use the same rules, over judged_keys(run).
 """
 
 from __future__ import annotations
@@ -193,24 +199,139 @@ class NotObtained(Exception):
         self.code = code
 
 
-def instruction() -> str:
+def instruction(profile=None) -> str:
     """The instruction text; refused when it is not the pinned text."""
+    if profile is not None and profile.declares_fields:
+        return _declared_instruction(profile)
     data = INSTRUCTION_FILE.read_bytes()
     if hashlib.sha256(data).hexdigest() != INSTRUCTION_SHA256:
         raise NotObtained("instruction_changed")
     return data.decode("utf-8")
 
 
-def tool_schema() -> dict:
-    """record_fields' parameters: the 20 fields, each {value: string or null, evidence: string}."""
+def request_keys(profile=None) -> tuple[str, ...]:
+    """The request's keys in profile order, excluding a declared profile's identifier."""
+    from .contracts import catalogue_field
+
+    if profile is not None and profile.declares_fields:
+        return tuple(spec.key for spec in profile.fields if spec.key != catalogue_field(profile))
+    return FIELDS
+
+
+def tool_schema(profile=None) -> dict:
+    """record_fields' parameters: the requested fields, each {value: string or null, evidence: string}."""
     entry = {"type": "object", "additionalProperties": False, "required": ["value", "evidence"],
              "properties": {"value": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "evidence": {"type": "string"}}}
-    return {"type": "object", "additionalProperties": False, "required": list(FIELDS),
-            "properties": {key: entry for key in FIELDS}}
+    keys = request_keys(profile)
+    return {"type": "object", "additionalProperties": False, "required": list(keys),
+            "properties": {key: entry for key in keys}}
 
 
 TOOL_DESCRIPTION = ("The slide's record: the 20 fields in order, each with its value (or null) and the label text it "
                     "rests on.")
+
+# The whole source is pinned independently of the insect reader's pin: even a newly pinned
+# insect sentence must be reviewed before it can enter a declared collection's instruction.
+_DECLARED_SOURCE_SHA256 = "sha256:842a498cb2284a55631e71aee476261af92b7ebbf62148aa3849be20a78099d4"
+_DECLARED_REPLACEMENTS = (
+    ("collection", "You fill the record of one insect specimen slide for the Field Museum Insects collection.",
+        "You fill the record of one {specimen_term} for the {collection_name} collection."),
+    ("input", "INPUT. One slide. First the image of every label on the slide",
+        "INPUT. One specimen. First the image of every label on the specimen"),
+    ("output", "all 20 fields below", "all {field_count} fields below"),
+    ("missing", "Most slides leave several fields null.", "Most specimens leave several fields null."),
+    ("parts", "One slide is one specimen with one collecting event and one identification. A field's text may be on any label; its parts may be on different labels (the genus on one label, the species on another): join them.",
+        "One specimen has one collecting event. A field's text may be on any label; its parts may be on different labels: join only parts belonging to that field."),
+    ("headings", 'a printed "Locality", "Host", "Collector", "Loc:"',
+        'a printed "Locality", "Collector", "Loc:"'),
+    ("preparation", '- A slide or preparation code (a date-like string with a trailing number or letter, such as "<Roman month>-<dd>-<yy>-<n>" or "<mm>-<dd>-<yy>-<n><letter>") is no date, no collection code, no habitat, no method, no collector and no Verbatim D/T/S, in whole or in part.\n', ""),
+    ("numbers", "- Numbers (elevations, the catalogue number) carry no unit and no prefix.\n", ""),
+)
+
+
+def _replace(text: str, name: str, old: str, new: str) -> str:
+    if text.count(old) != 1:
+        raise ValueError(f"declared replacement {name!r} must occur once")
+    return text.replace(old, new)
+
+
+def _declared_instruction(profile) -> str:
+    """Neutral general rules and shared-key rules from the pinned source, then the pinned fields."""
+    try:
+        source = INSTRUCTION_FILE.read_bytes()
+        if "sha256:" + hashlib.sha256(source).hexdigest() != _DECLARED_SOURCE_SHA256:
+            raise NotObtained("declared_request_unavailable")
+        text = source.decode("utf-8")
+        for name, old, new in _DECLARED_REPLACEMENTS:
+            text = _replace(text, name, old, new)
+        heading, old_fields = text.split("THE 20 FIELDS\n", 1)
+        old_fields, ending = old_fields.split("\n\nAnswer with the tool call only.", 1)
+        keys = request_keys(profile)
+        fields, rules = [], []
+        for number, key in enumerate(keys, start=1):
+            spec = profile.field_spec(key)
+            if spec is None or spec.kind not in {"shared", "text"}:
+                raise NotObtained("declared_request_unavailable")
+            brief = f"{number} {key}. {spec.label}: {spec.meaning}"
+            if spec.kind == "shared":
+                matches = re.findall(r"^\d+ " + re.escape(key) + r"\. (.+)$", old_fields, re.MULTILINE)
+                if len(matches) != 1:
+                    raise NotObtained("declared_request_unavailable")
+                rule = matches[0]
+                if key == "country":
+                    rule = _replace(rule, "country exclusion", "a collector, a taxon or a town",
+                        "a collector, a specimen name or a town")
+                if key == "precise_location":
+                    rule = _replace(rule, "locality exclusion", "a code, a taxon or any other field's text",
+                        "a code, a specimen name or any other field's text")
+                rules.append(rule)
+                brief += "\n" + rule
+            else:
+                brief += "\nCopy the label's own wording exactly; never interpret or normalise it."
+            fields.append(brief)
+        # The pinned source's own sentences, checked before the profile's words join them: a
+        # profile's label or meaning is its collection's wording, held by its own tests.
+        _neutral(heading + ending + "\n".join(rules))
+        heading = heading.replace("{specimen_term}", profile.specimen_term).replace(
+            "{collection_name}", profile.collection_name).replace("{field_count}", str(len(keys)))
+        return heading + f"THE {len(keys)} FIELDS\n" + "\n".join(fields) + "\n\nAnswer with the tool call only." + ending
+    except NotObtained:
+        raise
+    except Exception:  # noqa: BLE001 - an unbuildable profile request is never sent
+        raise NotObtained("declared_request_unavailable") from None
+
+
+def _neutral(text: str) -> None:
+    """Refuse an insect-slide word left in the general rules a declared instruction is built from."""
+    from specimen_digitization.application.collection_profiles import (
+        INSECT_ONLY_FIELD_KEYS,
+    )
+
+    from .prompts import FIELD_LABELS
+
+    forbidden = ("insect", "slide", *INSECT_ONLY_FIELD_KEYS,
+        *(FIELD_LABELS[key] for key in INSECT_ONLY_FIELD_KEYS))
+    if any(word.casefold() in text.casefold() for word in forbidden):
+        raise NotObtained("declared_request_unavailable")
+
+
+def instruction_digest(profile=None) -> str:
+    """The generated declared instruction's identity, or the unchanged insect identity."""
+    if profile is not None and profile.declares_fields:
+        return "sha256:" + hashlib.sha256(instruction(profile).encode()).hexdigest()
+    return INSTRUCTION_SHA256
+
+
+def _instruction_matches(run, stored) -> bool:
+    """A declared result proves nothing under a different or unbuildable pinned instruction."""
+    from .step import declared_profile_of
+
+    try:
+        profile = declared_profile_of(run)
+        return profile is None or (stored.get("reason") != "declared_request_unavailable"
+            and stored.get("instruction_sha256") == instruction_digest(profile))
+    except Exception:  # noqa: BLE001 - no compatible instruction establishes no agreement
+        return False
 
 
 # ---- the request ----------------------------------------------------------------------------------
@@ -265,12 +386,15 @@ def labels_of(run, crops: Mapping[str, bytes]) -> tuple[Label, ...]:
     return tuple(labels)
 
 
-def request_parts(labels: Sequence[Label]) -> list:
+def request_parts(labels: Sequence[Label], profile=None) -> list:
     """The user message's parts, as the benchmark built them (common.build_messages): a line, then per
     label its number and its image, then every reader's text per label, then the call to answer."""
     from pydantic_ai import BinaryContent
 
     parts: list = [f"One slide with {len(labels)} label{'s' if len(labels) != 1 else ''}. The label images follow."]
+    if profile is not None and profile.declares_fields:
+        parts[0] = (f"One {profile.specimen_term} for the {profile.collection_name} collection with "
+            f"{len(labels)} label{'s' if len(labels) != 1 else ''}. The label images follow.")
     for label in labels:
         parts.append(f"Label {label.number}:")
         parts.append(BinaryContent(data=label.png, media_type="image/png"))
@@ -281,13 +405,14 @@ def request_parts(labels: Sequence[Label]) -> list:
                          "\n" + "\n".join("  " + line for line in text.split("\n"))))
     lines.append("Fill the record: call record_fields.")
     parts.append("\n".join(lines))
+    # The readings are evidence, sent as written whatever words a label prints ("Taxon:").
     return parts
 
 
-def input_bound(labels: Sequence[Label], text: str) -> int:
+def input_bound(labels: Sequence[Label], text: str, profile=None) -> int:
     """At most the input tokens of the request: the instruction's, the texts' and the tool's UTF-8
     bytes, each image at one token per PIXELS_PER_TOKEN square, and the chat template."""
-    texts = len(text.encode()) + len(json.dumps(tool_schema()).encode()) + sum(
+    texts = len(text.encode()) + len(json.dumps(tool_schema(profile)).encode()) + sum(
         len((reader or "").encode()) + 64 for label in labels for reader in label.readers) + 200
     images = sum(math.ceil(label.width / PIXELS_PER_TOKEN) * math.ceil(label.height / PIXELS_PER_TOKEN)
         for label in labels)
@@ -306,11 +431,11 @@ class Opinion:
     unsure: bool = False
 
 
-def read_answer(arguments) -> dict[str, Opinion]:
+def read_answer(arguments, profile=None) -> dict[str, Opinion]:
     """The record a record_fields call holds; NotObtained("malformed") when it is not one.
 
     `arguments` is the call's arguments (a JSON text or an object). It must satisfy the tool schema
-    field by field: an object with exactly the 20 fields, each an object with exactly the keys
+    field by field: an object with exactly the requested fields, each an object with exactly the keys
     `value` (a string or null) and `evidence` (a string). Anything else is malformed: a missing
     field, an extra one, a null entry, a bare value, a number, an extra key inside an entry."""
     if isinstance(arguments, str):
@@ -318,10 +443,11 @@ def read_answer(arguments) -> dict[str, Opinion]:
             arguments = json.loads(arguments)
         except ValueError:
             raise NotObtained("malformed") from None
-    if not isinstance(arguments, dict) or set(arguments) != set(FIELDS):
+    keys = request_keys(profile)
+    if not isinstance(arguments, dict) or set(arguments) != set(keys):
         raise NotObtained("malformed")
     record = {}
-    for key in FIELDS:
+    for key in keys:
         entry = arguments[key]
         if not isinstance(entry, dict) or set(entry) != {"value", "evidence"}:
             raise NotObtained("malformed")
@@ -599,7 +725,7 @@ def _other_marks(run) -> set[str]:
 
 
 def judged_keys(run) -> tuple[str, ...]:
-    """The profile's judged keys; the insect request schema covers no declared profile."""
+    """The profile's judged keys, excluding its identifier."""
     from .contracts import catalogue_field
     from .step import declared_profile_of, field_keys
 
@@ -609,11 +735,9 @@ def judged_keys(run) -> tuple[str, ...]:
 
 def judged_fields(run) -> dict:
     """The stored result's judged fields: {field: {compared, value, evidence, verdict}}."""
-    from .step import declared_profile_of
-
-    if declared_profile_of(run) is not None:
-        return {}
     stored = getattr(run, "second_opinion", None)
+    if not isinstance(stored, Mapping) or not _instruction_matches(run, stored):
+        return {}
     found = stored.get("fields") if isinstance(stored, Mapping) else None
     return dict(found) if isinstance(found, Mapping) else {}
 
@@ -780,6 +904,8 @@ def answer_current(run) -> bool:
     stored = getattr(run, "second_opinion", None)
     if not isinstance(stored, Mapping) or stored.get("status") != OBTAINED:
         return False
+    if not _instruction_matches(run, stored):
+        return False
     regions = sorted(getattr(run, "regions", None) or (), key=lambda r: (r.order, r.id))
     labels = stored.get("labels")
     if not regions or not isinstance(labels, Mapping) or dict(labels) != {
@@ -900,8 +1026,6 @@ def agreed(run, readings: Sequence[Reading] = (), *, mandatory=(),
     from .step import declared_profile_of, units_path
 
     nothing = (frozenset(), frozenset())
-    if declared_profile_of(run) is not None:
-        return nothing
     stored = getattr(run, "second_opinion", None)
     if (not units_path(run) or getattr(run, "human_approved", False) or not isinstance(stored, Mapping)
             or stored.get("status") != OBTAINED or due(run)):
@@ -910,6 +1034,8 @@ def agreed(run, readings: Sequence[Reading] = (), *, mandatory=(),
     current = isinstance(answer, Mapping) and answer_current(run)
     two_readers = not one_reader(reasons)
     skip = authority(run, readings) | frozenset(mandatory)
+    if (profile := declared_profile_of(run)) is not None:
+        skip |= frozenset(profile.mandatory_fields)
     values, blanks = set(), set()
     for key in judged_keys(run):
         value = run.fields.get(key)
@@ -982,8 +1108,6 @@ def filled(run, reasons: Sequence[str], *, mandatory=()) -> list[str]:
 
     from .step import declared_profile_of, marked_code, run_readings, units_path
 
-    if declared_profile_of(run) is not None:
-        return []
     stored = getattr(run, "second_opinion", None)
     if (not getattr(run, "fields", None) or not units_path(run) or getattr(run, "human_approved", False)
             or not isinstance(stored, Mapping) or stored.get("status") != OBTAINED or due(run)):
@@ -994,6 +1118,8 @@ def filled(run, reasons: Sequence[str], *, mandatory=()) -> list[str]:
     flagged = attention_fields(project_fields({key: value.model_dump(mode="json") for key, value in run.fields.items()}),
         list(reasons))
     skip = authority(run, run_readings(run)) | frozenset(mandatory) | frozenset(flagged)
+    if (profile := declared_profile_of(run)) is not None:
+        skip |= frozenset(profile.mandatory_fields)
     found = []
     for key in judged_keys(run):
         value = run.fields.get(key)
@@ -1020,12 +1146,7 @@ def asked_values(run) -> dict:
 def due(run) -> bool:
     """Whether the step is due: a value it answers for has no recorded verdict for its current
     shown value (its mark would be NOT_CHECKED), and no unanswered call was made on these same values."""
-    from .step import declared_profile_of, run_readings
-
-    if declared_profile_of(run) is not None:
-        stored = getattr(run, "second_opinion", None)
-        return not (isinstance(stored, Mapping) and stored.get("status") == NOT_OBTAINED
-            and stored.get("reason") == "profile_not_covered")
+    from .step import run_readings
     need = [key for key, why in derived(run, run_readings(run)) if why == NOT_CHECKED]
     if not need:
         return False
@@ -1050,7 +1171,8 @@ def finish(run) -> None:
 
 # ---- the call ---------------------------------------------------------------------------------------
 
-async def ask(model, labels: Sequence[Label], text: str, meter, *, deadline: float, sent: list | None = None) -> object:
+async def ask(model, labels: Sequence[Label], text: str, meter, *, deadline: float, sent: list | None = None,
+        profile=None) -> object:
     """One request (the instruction and the labels), built first, then reserved on `meter` at its
     worst case and settled at the provider's reported usage, or at its worst case (zero after an HTTP
     429) when it fails after the reservation; the request and the client's closing are both cut at
@@ -1064,10 +1186,14 @@ async def ask(model, labels: Sequence[Label], text: str, meter, *, deadline: flo
     from .budget import BudgetExhausted
     from .experts import _close_client
 
-    messages = [ModelRequest(parts=[SystemPromptPart(content=text), UserPromptPart(content=request_parts(labels))])]
+    messages = [ModelRequest(parts=[SystemPromptPart(content=text), UserPromptPart(content=request_parts(labels, profile))])]
+    description = TOOL_DESCRIPTION
+    if profile is not None and profile.declares_fields:
+        description = (f"The specimen's record: the {len(request_keys(profile))} fields in order, each with its "
+            "value (or null) and the label text it rests on.")
     parameters = ModelRequestParameters(output_mode="tool", allow_text_output=False, output_tools=[
-        ToolDefinition(name=TOOL_NAME, parameters_json_schema=tool_schema(), description=TOOL_DESCRIPTION)])
-    bound = input_bound(labels, text)
+        ToolDefinition(name=TOOL_NAME, parameters_json_schema=tool_schema(profile), description=description)])
+    bound = input_bound(labels, text, profile)
     timeout = deadline - time.monotonic()
     if timeout <= 0:
         raise NotObtained("no_time")
@@ -1127,6 +1253,7 @@ class Result:
     spent: int | None = 0
     tokens: dict | None = None
     requests: int = 0
+    instruction_sha256: str | None = None
 
 
 # The stored answer is the 20 values and their supporting text, each cut at TEXT_LIMIT characters: a
@@ -1138,9 +1265,9 @@ def clip(text: str | None) -> str | None:
     return text if text is None or len(text) <= TEXT_LIMIT else text[:TEXT_LIMIT]
 
 
-def bounded_answer(record: Mapping[str, Opinion]) -> dict:
+def bounded_answer(record: Mapping[str, Opinion], profile=None) -> dict:
     """The answer as stored: {field: {value, evidence}}, each text clipped (clip)."""
-    return {key: {"value": clip(record[key].value), "evidence": clip(record[key].evidence)} for key in FIELDS}
+    return {key: {"value": clip(record[key].value), "evidence": clip(record[key].evidence)} for key in request_keys(profile)}
 
 
 def bounded(call: Callable, deadline: float):
@@ -1169,11 +1296,14 @@ def obtain(run, *, model_factory: Callable, crops: Callable, price, seconds: flo
     spent, tokens, sent, padded = 0, None, [], []
     meter = None
     try:
+        from .step import declared_profile_of
+
+        profile = declared_profile_of(run)
         if price is None:
             raise NotObtained("unconfigured")
         if seconds < MIN_SECONDS:
             raise NotObtained("no_time")
-        text = instruction()
+        text = instruction(profile)
         labels = labels_of(run, bounded(crops, deadline))
         padded = [label.number for label in labels if label.padded]
         if not labels:
@@ -1187,26 +1317,26 @@ def obtain(run, *, model_factory: Callable, crops: Callable, price, seconds: flo
             except Exception:  # noqa: BLE001 - no request was made
                 raise NotObtained("unconfigured") from None
             try:
-                arguments = asyncio.run(ask(model, labels, text, meter, deadline=deadline, sent=sent))
+                arguments = asyncio.run(ask(model, labels, text, meter, deadline=deadline, sent=sent, profile=profile))
                 if isinstance(arguments, str):
                     try:
                         arguments = json.loads(arguments)
                     except ValueError:
                         raise NotObtained("malformed") from None
-                record = read_answer(arguments)
+                record = read_answer(arguments, profile)
                 break
             except NotObtained as reason:
                 if reason.code not in ("malformed", "no_tool_call") or request + 1 == REQUESTS:
                     raise
         fields = {}
-        for key in JUDGED:
+        for key in judged_keys(run):
             value = run.fields.get(key)
             if _settled(value):
                 opinion = record[key]
                 fields[key] = {"compared": shown(value), "value": clip(opinion.value), "evidence": clip(opinion.evidence),
                     "verdict": AGREES_VERDICT if same(key, shown(value), opinion.value) else DIFFERS_VERDICT}
-        result = Result(OBTAINED, fields=fields, answer=bounded_answer(record), padded=padded,
-            labels={str(label.number): label.region_id for label in labels})
+        result = Result(OBTAINED, fields=fields, answer=bounded_answer(record, profile), padded=padded,
+            labels={str(label.number): label.region_id for label in labels}, instruction_sha256=instruction_digest(profile))
     except NotObtained as reason:
         result = Result(NOT_OBTAINED, reason.code, padded=padded)
     except Exception:  # noqa: BLE001 - the step never fails the run
@@ -1228,7 +1358,7 @@ def record(run, result: Result, *, attempt: int, at: str) -> None:
     previous = run.second_opinion if isinstance(run.second_opinion, Mapping) else {}
     stored = {"status": result.status, "attempt": attempt, "route": SECOND_OPINION_ROUTE, "at": at}
     if result.status == OBTAINED:
-        stored.update(instruction_sha256=INSTRUCTION_SHA256, fields=result.fields or {}, answer=result.answer,
+        stored.update(instruction_sha256=result.instruction_sha256 or INSTRUCTION_SHA256, fields=result.fields or {}, answer=result.answer,
             labels=result.labels or {}, padded_labels=list(result.padded))
     else:
         if result.reason:

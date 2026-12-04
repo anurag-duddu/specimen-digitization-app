@@ -1,9 +1,8 @@
 """Run-level behavior for fields outside the insect contract."""
 
-from types import SimpleNamespace
-
 import pytest
 from test_declared_profile_step import declared_rig, script_for
+from test_second_opinion import Opinion, step_paid
 from test_step import resolved, settle
 
 from specimen_digitization.application import (
@@ -18,7 +17,7 @@ from specimen_digitization.field_research import derive, second_opinion, step
 USES_SECOND_OPINION = True
 
 
-def test_second_opinion_is_recorded_unsupported_without_calls_or_reservations(tmp_path):
+def test_second_opinion_is_obtained_with_its_own_call_and_reservation(tmp_path):
     rig = declared_rig(tmp_path)
     settle(rig, script_for(rig, catalogue_number=resolved("PE 12345"), name=resolved("Trilobita")))
     run = rig.specimen.run
@@ -27,19 +26,21 @@ def test_second_opinion_is_recorded_unsupported_without_calls_or_reservations(tm
     before = run.usage.model_dump()
     paid = list(run.paid_calls)
 
-    def forbidden(*args, **kwargs):
-        pytest.fail("The insect second opinion cannot call or reserve for a declared profile")
-
-    rig.workflow.second_opinion = SimpleNamespace(model_factory=forbidden)
-    rig.workflow.reserve_retained_cost = forbidden
+    profile = step.profile_of(run)
+    answer = {spec.key: {"value": "Trilobita" if spec.key == "name" else None, "evidence": ""}
+        for spec in profile.fields if spec.kind != "identifier"}
+    opinion = Opinion(answer)
+    rig.workflow.second_opinion = second_opinion.SecondOpinionStep(model_factory=opinion.factory)
     saved = second_opinion_step.run_step(rig.workflow, rig.principal, rig.specimen, rig.specimen.version)
     assert saved.run.stage == "finalized"
-    assert saved.run.second_opinion["status"] == second_opinion.NOT_OBTAINED
-    assert saved.run.second_opinion["reason"] == "profile_not_covered"
-    assert saved.run.usage.model_dump() == before
-    assert saved.run.paid_calls == paid
+    assert saved.run.second_opinion["status"] == second_opinion.OBTAINED
+    assert "reason" not in saved.run.second_opinion
+    assert len(opinion.requests) == 1
+    assert saved.run.usage.steps == before["steps"] + 1
+    assert saved.run.paid_calls[:-1] == paid
+    assert step_paid(saved.run)[0]["reserved_micros"] == second_opinion.CAP_MICROS
     assert not second_opinion.due(saved.run)
-    assert dict(second_opinion.derived(saved.run)) == {"name": second_opinion.NOT_CHECKED}
+    assert dict(second_opinion.derived(saved.run)) == {}
 
 
 def test_old_second_opinion_agreement_never_covers_a_declared_field(tmp_path):
