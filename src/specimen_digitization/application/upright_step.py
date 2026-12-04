@@ -95,7 +95,8 @@ LABEL_TOKENS = upright.CALLS * upright.TOKEN_LIMIT
 # and the fields' second opinion.
 STEPS_AFTER_READINGS = 10
 # The room the step needs below the record's size limit before it reserves anything: its
-# intent and, for six labels, each one's evidence row, paid-call row and decision.
+# intent and, for six labels, each one's evidence row, two paid-call rows and decision
+# (about 1.4 KiB a label in the tests' records).
 ROOM_BYTES = 16 * 1024
 
 
@@ -458,7 +459,7 @@ def run_step(workflow, principal, specimen, revision):
     for region in regions:
         first = call(region)
         turn = upright.named_turn(first)
-        # A first answer that names a turn is confirmed in another order before it counts.
+        # A first answer that names a turn counts only once a two-panel call names it too.
         replies.append((first, call(region, upright.confirm_order(turn)) if turn else None))
     run.usage.active_seconds += max(0, workflow.monotonic() - started)
     run.usage.reserved_active_seconds = max(0, run.usage.reserved_active_seconds - timeout)
