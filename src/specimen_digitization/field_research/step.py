@@ -550,14 +550,15 @@ def _lineage(named: Sequence[Reading], literal: str, others: Sequence[tuple[Read
         "settled_observation_ids": observations}
 
 
-def _refusal(task, answer, *, readings, by_name, sources, elevations=None, date_rules=None):
+def _refusal(task, answer, *, readings, by_name, sources, elevations=None, date_rules=None, one_number=None):
     """Why a resolved answer may not settle its field (agreement.refusal, the
     experts' check repeated here on what the field's lookups returned), or
     None. ``sources`` are the source answers the field received;
     ``elevations`` the elevation literals settled by label (_settled_elevations),
     which a precise location may keep on the units path; ``date_rules`` the
     profile's, under which a date's year on the next line may extend its
-    candidate there (agreement.next_line_year)."""
+    candidate there (agreement.next_line_year); ``one_number`` a declared profile's
+    catalogue-number rule, for that field alone (agreement._disagreement_by_rule)."""
     from .agreement import refusal
 
     literal = answer.literal
@@ -575,7 +576,7 @@ def _refusal(task, answer, *, readings, by_name, sources, elevations=None, date_
     # claims its text (_BEFORE_GUARD says where this applies).
     return refusal(task, readings, literal=literal, named=named, value=answer.value,
         authority_id=answer.authority_id, cited=cited, received=received, elevations=elevations,
-        date_rules=date_rules, heading=not _BEFORE_GUARD.get())
+        date_rules=date_rules, heading=not _BEFORE_GUARD.get(), one_number=one_number)
 
 
 def _place_texts(run, tasks_by_key: Mapping[str, FieldTask], readings) -> dict[str, dict[str, frozenset[str]]]:
@@ -1638,7 +1639,11 @@ def _field_value(run, task, outcome, *, readings, by_name, evidence, asset_id, b
             if profile.catalogue_number.read(candidate.literal) is not None))
         alternatives += [text for text in task.current.verbatim_by_observation.values()
             if profile.catalogue_number.read(text) is not None and text not in alternatives]
-        if len({profile.catalogue_number.read(text) for text in alternatives}) > 1:
+        # Every whole number the readings write counts, offered by the organiser or not
+        # (CatalogueNumberRule.numbers, the scan the expert's own check runs).
+        written = {number for reading in readings for line in reading.text.splitlines()
+            for _, _, number in profile.catalogue_number.numbers(line)}
+        if len({profile.catalogue_number.read(text) for text in alternatives} | written) > 1:
             decision["refusal"] = "catalogue_numbers_differ"
             return _unsettled(task, ValueState.AMBIGUOUS, cited=cited,
                 reason=NUMBERS_DIFFER + " Options: " + "; ".join(alternatives) + ".")
@@ -1670,7 +1675,9 @@ def _field_value(run, task, outcome, *, readings, by_name, evidence, asset_id, b
         if not reconciled:
             refused = _refusal(replace(task, tools=()) if text_field else task, answer,
                 readings=readings, by_name=by_name, sources=() if text_field else sources,
-                elevations=elevations, date_rules=date_rules)
+                elevations=elevations, date_rules=date_rules,
+                one_number=(profile.catalogue_number.read if profile is not None
+                    and task.key == contracts.catalogue_field(profile) else None))
             if refused is not None:
                 decision["refusal"] = refusal_code(refused.reason)
                 # A pick between readers no source settles is ambiguous; a value no
@@ -5130,7 +5137,7 @@ def _reason_fields(reason: str, fields: Mapping[str, FieldValue], *, profile=Non
 # mandatory ones are filled it should be cleared"; the classification is the coordinator's rulings
 # of that date). Only these hold: the catalogue number not settled, marked, failing its format,
 # without evidence, or drawn from a label whose reading is in doubt and the slide's QR code does not
-# confirm it; label coverage; the record's evidence lineage and the profile's policy gates (the
+# confirm it (a declared profile's labels have no code: read_alike); label coverage; the record's evidence lineage and the profile's policy gates (the
 # ordinary path); research given up for the run as a whole (field_research_given_up, derived); and a person's pending
 # decision, approval or reassessment; and, failing closed, any code no rule below names. Every other
 # reason is an optional field's doubt, kept in run.open_reasons.
@@ -5190,6 +5197,49 @@ def code_confirmed(run) -> frozenset[str]:
             or any(code_.startswith(f"marked:{FIELD}:") for code_ in marked_reasons(run))):
         return frozenset()
     return frozenset({FIELD})
+
+
+def read_alike(run, region_id: str, reasons: Sequence[str]) -> frozenset[str]:
+    """A declared profile's fields that a label's unresolved transcription does not reach,
+    recomputed on the run as it is now. These labels carry no QR code and most specimens have one
+    label, so a difference between readers anywhere on it held the record whatever its catalogue
+    number and name showed (paid sample of 2026-12-03: the only hold on three records whose number
+    was settled and unmarked). The owner's ruling of 2026-11-18: "As long as the mandatory ones
+    are filled it should be cleared".
+
+    The doubt does not reach a field drawn from the label when all of this holds: the label's
+    first pass was not given up on, and two routes and two models read it; the field is
+    supported, settled or as written, and grounded in a raw reading; every reading of the label
+    has a literal row of the label that the value cites as supporting it, so each reader wrote the
+    value's text and the readers differ elsewhere; the label's settlement of the field is cleared
+    (cleared_code: the image or an approved source backs the text, never the readers' agreement
+    alone) and cites such a row; and no reason of this finalize names the field (a mark, an
+    unsettled or unsupported value, the number's format). Where one of them fails, the doubt
+    reaches the field as before. Nothing on an insect run: its number has the QR code
+    (code_confirmed)."""
+    profile = declared_profile_of(run)
+    readings = [item for item in run.observations if item.region_id == region_id]
+    if (profile is None or region_id in given_up_regions(run) or len({item.route_id for item in readings}) < 2
+            or len({item.model_id for item in readings}) < 2):
+        return frozenset()
+    named = {key for reason in reasons for key in _reason_fields(reason, run.fields, profile=profile)}
+    rows = {item.id: item for item in run.evidence}
+    cleared = {finding.field_key: finding for finding in getattr(run, "findings", None) or ()
+        if finding.rule_id == SETTLEMENT and finding.field_key
+        and finding.reason_code == cleared_code(finding.field_key, region_id)}
+    found = set()
+    for key in label_fields(run, region_id) - named:
+        value, finding = run.fields[key], cleared.get(key)
+        if (finding is None or value.state != ValueState.SUPPORTED or value.layer not in ("settled", "verbatim")
+                or not _raw_grounded(value, run)):
+            continue
+        own = {identifier for identifier in value.evidence_ids if (row := rows.get(identifier)) is not None
+            and row.kind == "literal" and row.region_id == region_id
+            and value.evidence_relations.get(identifier) == "supports"}
+        wrote = {observation for identifier in own for observation in rows[identifier].observation_ids}
+        if own & set(finding.evidence_ids) and {item.id for item in readings} <= wrote:
+            found.add(key)
+    return frozenset(found)
 
 
 # A field drawn from a label whose doubt is open, and a habitat for which _over_lines is true
@@ -5263,7 +5313,9 @@ def split_reasons(run, reasons: Sequence[str], *, mandatory: Iterable[str]) -> t
     is an optional field's doubt otherwise; one that names no field holds (fail closed). A label's
     reason (LABEL_DOUBTS, a language rule's, LABEL_PROVENANCE) names the fields drawn from the
     label (label_fields): it holds when a mandatory field is drawn from it, less, for a doubt about
-    the reading, a catalogue number the slide's QR code confirms (code_confirmed); a label no field
+    the reading, a catalogue number the slide's QR code confirms (code_confirmed) and, for an
+    unresolved transcription, a declared profile's fields that every reader of the label wrote
+    alike and the image or a source backs (read_alike); a label no field
     is drawn from gives the record nothing, so its doubt holds nothing, and a label whose first pass
     was given up is a label like the others. Every other code holds. The fields are not touched: an
     open optional field keeps its state, value, marks, findings and reason."""
@@ -5278,6 +5330,10 @@ def split_reasons(run, reasons: Sequence[str], *, mandatory: Iterable[str]) -> t
                 # The catalogue number the slide's QR code confirms or gives is not the readers'
                 # doubt: the code, read from the image, decides it (catalogue_code, rules 1 to 3).
                 keys -= code_confirmed(run)
+            if code == "unresolved_transcription":
+                # A declared profile's field every reader of the label wrote alike and the image
+                # or a source backs is not the readers' doubt either (read_alike).
+                keys -= read_alike(run, rest, reasons)
         elif code not in FIELD_DOUBTS:
             holds.append(reason)
             continue

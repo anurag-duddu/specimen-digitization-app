@@ -127,8 +127,12 @@ def _identifier_brief(spec: FieldSpec, rule: CatalogueNumberRule) -> str:
         '- A label saying "uncatalogued" or "not cataloged", or carrying no number of this form, '
         "has no catalogue number: answer label_lacks_value. Never invent one, and never answer "
         "a field number, a locality number, a count or a date as the catalogue number.\n"
+        "- The catalogue number is the number alone: its series letters and digits, without the "
+        "heading printed before it and without the museum's name around it.\n"
         "- Two different accepted numbers on the specimen's labels are several_possibilities, "
-        "with each number as an option and which label writes which; never choose one of them.\n"
+        "with each number as an option and which label writes which; never choose one of them. "
+        "One number written with and without a space (the check returns the same catalog_number "
+        "for both) is one number: resolve with one reading's literal.\n"
         "- When the check refuses every literal the readings print, no catalogue number settles.")
 
 

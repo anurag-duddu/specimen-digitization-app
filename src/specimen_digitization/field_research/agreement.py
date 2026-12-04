@@ -2014,7 +2014,8 @@ def _settle_by_rule(task: FieldTask, group: Sequence[Reading], each: Sequence[fr
 
 def _disagreement(task: FieldTask, readings: Sequence[Reading], *, literal: str,
         authority_id: str | None, cited: Sequence[SourceAnswer],
-        received: Sequence[SourceAnswer], transcript: str | None = None) -> Refusal | None:
+        received: Sequence[SourceAnswer], transcript: str | None = None,
+        one_number: Callable[[str], str | None] | None = None) -> Refusal | None:
     """Why readers or labels that disagree do not settle the field on this answer, or None
     (B1 of #284's reviews; G19, G20, G27, G32, N4): the labels as labels_by_rule settles
     them (_disagreement_by_rule), the answer's literal offered to every label when it is
@@ -2025,7 +2026,7 @@ def _disagreement(task: FieldTask, readings: Sequence[Reading], *, literal: str,
     if not found:
         return None
     return _disagreement_by_rule(task, readings, found, literal=literal, authority_id=authority_id, cited=cited,
-        answers=answers, sources=sources)
+        answers=answers, sources=sources, one_number=one_number)
 
 
 def _unbacked(label: Label) -> bool:
@@ -2046,7 +2047,7 @@ def _as_written(readings: Sequence[Reading], text: str) -> str | None:
 
 def _disagreement_by_rule(task: FieldTask, readings: Sequence[Reading], found: Mapping[str, Label], *,
         literal: str, authority_id: str | None, cited: Sequence[SourceAnswer], answers: Sequence[SourceAnswer],
-        sources: frozenset[str]) -> Refusal | None:
+        sources: frozenset[str], one_number: Callable[[str], str | None] | None = None) -> Refusal | None:
     """_disagreement: the labels as labels_by_rule settles them, with
     retries that say what to answer, never how the rule decides (PR #425's seventh to ninth
     rounds). A retry prints a text only as a reading writes it (_as_written; a person's text
@@ -2055,7 +2056,15 @@ def _disagreement_by_rule(task: FieldTask, readings: Sequence[Reading], found: M
     sources_cannot_resolve. A field with no approved source (`sources` empty) is not told
     to ask one. A label none of whose candidates has a backing is no evidence against a
     text another label backs: while another label settles or has a backed candidate, it
-    takes no part."""
+    takes no part.
+
+    `one_number` is a declared profile's catalogue-number rule (CatalogueNumberRule.read), given
+    for that profile's catalogue number and for no other field: labels that each settle, on texts
+    that differ only in spacing and letter case (agreement_key, the rule for readers of one label)
+    and that the rule reads as one number, write one number ("P 10018" and "P10018"), and the
+    answer's literal, one of those texts, stands for them. The rule is the collection's own
+    statement that the two are one number, as a source's one record is for two spellings of a
+    place; texts that differ by anything else, or that the rule reads as two numbers, differ."""
 
     def written(text: str) -> str | None:
         return _as_written(readings, text)
@@ -2066,6 +2075,10 @@ def _disagreement_by_rule(task: FieldTask, readings: Sequence[Reading], found: M
     if any(not _unbacked(label) for label in found.values()):
         found = {region: label for region, label in found.items() if not _unbacked(label)}
     settled = frozenset().union(*(label.settled for label in found.values()))
+    if (one_number is not None and len(settled) > 1 and collapse(literal) in settled
+            and len({agreement_key(text) for text in settled}) == 1
+            and None not in (numbers := {one_number(text) for text in settled}) and len(numbers) == 1):
+        settled = frozenset({collapse(literal)})
     texts = quoted(sorted(frozenset().union(*(label.literals | frozenset(label.blocked) for label in found.values()))))
     shown = "; ".join(repr(text) for text in texts)
 
@@ -2589,13 +2602,15 @@ def parents_refusal(key: str, candidate: SourceCandidate, basis: str, *,
 def refusal(task: FieldTask, readings: Sequence[Reading], *, literal: str,
         named: Sequence[Reading], value: str | None, authority_id: str | None,
         cited: Sequence[SourceAnswer], received: Sequence[SourceAnswer], elevations=None,
-        date_rules=None, heading: bool = True) -> Refusal | None:
+        date_rules=None, heading: bool = True,
+        one_number: Callable[[str], str | None] | None = None) -> Refusal | None:
     """Why a resolved answer may not settle its field, or None.
 
     `named` are the readings the answer names (each already writes the
     literal), `cited` the source answers it cites and `received` every source
     answer its field received; `elevations`, `date_rules` and `heading` as
-    literal_refusal takes them."""
+    literal_refusal takes them; `one_number` as _disagreement_by_rule takes it
+    (a declared profile's catalogue number only; None for every other field)."""
     refused = literal_refusal(task, readings, literal=literal, named=named, elevations=elevations,
         date_rules=date_rules, heading=heading)
     if refused is not None:
@@ -2603,7 +2618,7 @@ def refusal(task: FieldTask, readings: Sequence[Reading], *, literal: str,
     # The answer's literal is offered to every label, whatever readings it names.
     transcript = literal
     refused = _disagreement(task, readings, literal=literal, authority_id=authority_id, cited=cited,
-        received=received, transcript=transcript)
+        received=received, transcript=transcript, one_number=one_number)
     if refused is not None:
         return refused
     if task.key in PLACE_VALUE_FIELDS:

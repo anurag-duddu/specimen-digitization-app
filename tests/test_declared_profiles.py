@@ -255,7 +255,8 @@ def test_the_nine_collections_profiles_are_published_in_testing_and_serve_no_col
     base = insects()
     for profile in profiles:
         assert (profile.state, profile.version) == ("testing", "0.1.0")
-        assert profile.mandatory_fields == (profile.catalogue_number.field,) == ("catalogue_number",)
+        # The number and the name: a record whose name did not settle waits for a person.
+        assert profile.mandatory_fields == (profile.catalogue_number.field, "name") == ("catalogue_number", "name")
         selected = registry.resolve(profile.collection_id)
         assert (selected.status, selected.profile) == ("review", None)
         # The one program allowance and ledger, and the insect profile's routes and limits.

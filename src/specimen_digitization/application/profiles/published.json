@@ -344,10 +344,10 @@
       "synthetic": false,
       "schema_version": "fossil-invertebrates-labels-v1",
       "mandatory_fields": [
-        "catalogue_number"
+        "catalogue_number",
+        "name"
       ],
       "optional_fields": [
-        "name",
         "horizon",
         "country",
         "province_state",
@@ -740,10 +740,10 @@
       "synthetic": false,
       "schema_version": "paleobotany-labels-v1",
       "mandatory_fields": [
-        "catalogue_number"
+        "catalogue_number",
+        "name"
       ],
       "optional_fields": [
-        "name",
         "horizon",
         "country",
         "province_state",
@@ -1112,10 +1112,10 @@
       "synthetic": false,
       "schema_version": "fossil-vertebrates-labels-v1",
       "mandatory_fields": [
-        "catalogue_number"
+        "catalogue_number",
+        "name"
       ],
       "optional_fields": [
-        "name",
         "horizon",
         "country",
         "province_state",
@@ -1451,10 +1451,10 @@
       "synthetic": false,
       "schema_version": "geology-labels-v1",
       "mandatory_fields": [
-        "catalogue_number"
+        "catalogue_number",
+        "name"
       ],
       "optional_fields": [
-        "name",
         "description",
         "country",
         "province_state",
@@ -1829,10 +1829,10 @@
       "synthetic": false,
       "schema_version": "birds-labels-v1",
       "mandatory_fields": [
-        "catalogue_number"
+        "catalogue_number",
+        "name"
       ],
       "optional_fields": [
-        "name",
         "country",
         "province_state",
         "county",
@@ -2155,10 +2155,10 @@
       "synthetic": false,
       "schema_version": "fishes-labels-v1",
       "mandatory_fields": [
-        "catalogue_number"
+        "catalogue_number",
+        "name"
       ],
       "optional_fields": [
-        "name",
         "country",
         "province_state",
         "county",
@@ -2486,10 +2486,10 @@
       "synthetic": false,
       "schema_version": "amphibians-and-reptiles-labels-v1",
       "mandatory_fields": [
-        "catalogue_number"
+        "catalogue_number",
+        "name"
       ],
       "optional_fields": [
-        "name",
         "country",
         "province_state",
         "county",
@@ -2818,10 +2818,10 @@
       "synthetic": false,
       "schema_version": "invertebrate-zoology-labels-v1",
       "mandatory_fields": [
-        "catalogue_number"
+        "catalogue_number",
+        "name"
       ],
       "optional_fields": [
-        "name",
         "country",
         "province_state",
         "county",
@@ -3176,10 +3176,10 @@
       "synthetic": false,
       "schema_version": "mammals-labels-v1",
       "mandatory_fields": [
-        "catalogue_number"
+        "catalogue_number",
+        "name"
       ],
       "optional_fields": [
-        "name",
         "country",
         "province_state",
         "county",

@@ -653,7 +653,8 @@ def _last(unit: UnitAnswer) -> int:
 def units_output_problems(output: UnitsOutput, letters, segments, *, profile=None) -> list[str]:
     """Why a units answer cannot be used, phrased for the model's one output retry.
 
-    A declared run passes its pinned CollectionProfile to limit fields and part roles.
+    A declared run passes its pinned CollectionProfile to limit fields. A part role its
+    profile does not carry is no problem: units_from_output does not store it (carried_role).
     """
     found = []
     declared = profile is not None and profile.declares_fields
@@ -683,11 +684,6 @@ def units_output_problems(output: UnitsOutput, letters, segments, *, profile=Non
             )
         if unknown := [key for key in unit.fields if key not in keys]:
             found.append(f"unit {number}: {', '.join(unknown)} is not a field key")
-        if declared and unit.role:
-            roles = part_roles(profile)
-            allowed = {role for key in (unit.fields or keys) for role in roles.get(key, ())}
-            if unit.role not in allowed:
-                found.append(f"unit {number}: {unit.role} is not a part role for its fields")
         if len(set(unit.fields)) != len(unit.fields):
             found.append(f"unit {number} names a field twice")
     return found
@@ -738,11 +734,28 @@ def first_readers_spelling(named: str, spans) -> str:
     return named if named in _MARKERS or first in _MARKERS else first
 
 
-def units_from_output(region_id: str, output: UnitsOutput, letters, segments) -> ReadingUnits:
+def carried_role(answer: UnitAnswer, profile=None) -> str:
+    """The part role a unit stores. An insect run's is the answer's. A declared profile's is
+    the answer's only where it is a part role of a field the unit names, or of any of the
+    profile's fields when the unit names none (reading_units.part_roles: the collecting dates'
+    day, month and year); any other is left out. The answer tool offers every role to every
+    run, a role is advice no value rests on, and no declared field has name parts: refusing
+    the answer for one cost a second request with the image, and in the paid sample of
+    2026-12-03 five of 24 first answers gave one (two of those calls then passed the call's
+    token limit and lost the label's units)."""
+    if not answer.role or profile is None or not profile.declares_fields:
+        return answer.role
+    roles = part_roles(profile)
+    keys = answer.fields or [field.key for field in profile.fields]
+    return answer.role if any(answer.role in roles.get(key, ()) for key in keys) else ""
+
+
+def units_from_output(region_id: str, output: UnitsOutput, letters, segments, *, profile=None) -> ReadingUnits:
     """The label's units from an answer units_output_problems accepted. Where a unit's
     image names a reader, the unit's image is first_readers_spelling of that reader's text:
     the first reader's text where the two differ in capitals and spacing alone and neither
-    is exactly UNCERTAIN or NOT_VISIBLE, else the named reader's."""
+    is exactly UNCERTAIN or NOT_VISIBLE, else the named reader's. A declared run passes its
+    pinned CollectionProfile: a unit stores only a part role the profile carries (carried_role)."""
     readings = list(letters.values())
     units = []
     for number, answer in enumerate(output.units, 1):
@@ -761,7 +774,7 @@ def units_from_output(region_id: str, output: UnitsOutput, letters, segments) ->
         units.append(
             _unit(
                 region_id, number, readings, spans,
-                image=image, means=means, role=answer.role,
+                image=image, means=means, role=carried_role(answer, profile),
                 fields=answer.fields, note=answer.note.strip(),
             )
         )
@@ -812,16 +825,16 @@ def first_pass_units_direct(adapter, specimen, region, readings):
     texts = {reading.id: reading.literal_text for reading in readings}
     agent = _agent(prepared, "first_pass_units_", UnitsOutput, UNITS_REQUEST_OPTIONS)
 
+    profile = declared_profile_for_run(specimen.run)
+
     @agent.output_validator
     def complete(output: UnitsOutput) -> UnitsOutput:
-        found = units_output_problems(
-            output, letters, segments, profile=declared_profile_for_run(specimen.run)
-        )
+        found = units_output_problems(output, letters, segments, profile=profile)
         if not found:
             try:
                 found = unit_problems(
-                    units_from_output(region.id, output, letters, segments), texts,
-                    profile=declared_profile_for_run(specimen.run),
+                    units_from_output(region.id, output, letters, segments, profile=profile), texts,
+                    profile=profile,
                 )
             except ValidationError as error:
                 found = [str(item["msg"]) for item in error.errors()]
@@ -837,7 +850,7 @@ def first_pass_units_direct(adapter, specimen, region, readings):
         return _unpicked(region.id, readings, CAP_RATIONALE, call), alignment_units(
             region.id, readings
         )
-    units = units_from_output(region.id, result.output, letters, segments)
+    units = units_from_output(region.id, result.output, letters, segments, profile=profile)
     return _unpicked(region.id, readings, UNITS_RATIONALE, call), units
 
 

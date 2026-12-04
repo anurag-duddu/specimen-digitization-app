@@ -566,6 +566,7 @@ class _Expert:
                 )
         elif answer.outcome == "several_possibilities":
             self._validate_options(answer)
+            self._validate_one_number(answer)
         # Readings named as the readings name themselves (1A, not "reading 1a").
         canonical = [
             self.by_label[_label(n)].name if _label(n) in self.by_label else n for n in names
@@ -703,6 +704,8 @@ class _Expert:
             received=() if text_field else self.received,
             elevations=agreement.ANY_ELEVATION,
             date_rules=self.date_rules,
+            one_number=(self.profile.catalogue_number.read
+                if self.spec is not None and self.spec.kind == "identifier" else None),
         )
         if refused is not None:
             raise Refused(_refusal_code(refused.reason), refused.retry)
@@ -742,17 +745,7 @@ class _Expert:
         found: set[str] = set()
         for text in self.texts:
             for line in text.splitlines():
-                words = list(re.finditer(r"[A-Za-z0-9.#]+", line))
-                spans: list[tuple[int, int, str]] = []
-                # The rule permits at most three words: FMNH, series, digits (or digits, series).
-                for first, word in enumerate(words):
-                    for last in words[first:first + 3]:
-                        literal = line[word.start():last.end()].strip(".,;:()[]{}\"'")
-                        if value := rule.read(literal):
-                            spans.append((word.start(), last.end(), value))
-                found.update(value for start, end, value in spans if not any(
-                    low <= start and end <= high and (low, high) != (start, end)
-                    for low, high, _ in spans))
+                found.update(value for _, _, value in rule.numbers(line))
         if len(found) > 1:
             raise Refused("catalogue_numbers_differ", "The readings write two different accepted "
                 "catalogue numbers. Answer several_possibilities with each number; never choose one.")
@@ -817,6 +810,23 @@ class _Expert:
                     f"Option {option!r} is not text a reading contains, a candidate name "
                     "you received, or a check's output. Copy each option exactly."
                 )
+
+    def _validate_one_number(self, answer: FieldAnswer) -> None:
+        """A declared catalogue number written with and without a space is one number, not
+        several: options the profile's rule reads as one number and that are one text, spacing
+        and letter case aside (agreement.agreement_key, the rule for readers that agree), are
+        sent back to be resolved. Options that differ by anything else stay options."""
+        rule = self.profile.catalogue_number if self.profile is not None else None
+        if rule is None or self.spec is None or self.spec.kind != "identifier":
+            return
+        options = [o.strip() for o in answer.options if o and o.strip()]
+        numbers = {rule.read(option) for option in options}
+        if None in numbers or len(numbers) != 1 or len({agreement.agreement_key(o) for o in options}) != 1:
+            return
+        raise Refused("catalogue_one_number", f"Every option writes the same catalogue number, "
+            f"{next(iter(numbers))}, with or without a space: that is one number, not several. "
+            "Resolve with the literal exactly as one reading writes it, checked with "
+            "check_catalog_number, and value set to the catalog_number it returned.")
 
     # Result ------------------------------------------------------------------
 

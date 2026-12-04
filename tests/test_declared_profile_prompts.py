@@ -170,11 +170,62 @@ def test_declared_parts_keep_only_the_profiles_date_roles():
     assert reading_units.part_roles(insects()) == reading_units.PART_ROLES
     text = production.pinned_prompt(pinned_run(profile), prompts.PromptName.FIRST_PASS_UNITS)["text"]
     assert "- role: day, month or year" in text
-    segments = first_pass.reading_segments(["1946", "1946"])
-    for role, key, accepted in (("year", "date_visited_from", True), ("genus", "name", False),
-                                ("year", "name", False)):
-        output = first_pass.UnitsOutput(units=[first_pass.UnitAnswer(first=1, image="A", role=role, fields=[key])])
-        assert (first_pass.units_output_problems(output, {"A": None, "B": None}, segments, profile=profile) == []) is accepted
+    readings = [reading(route, "1946") for route in ("a", "b")]
+    segments = first_pass.reading_segments([item.literal_text for item in readings])
+    letters = dict(zip("AB", readings))
+    texts = {item.id: item.literal_text for item in readings}
+    # A role the profile does not carry for the unit's fields is not a reason to ask again
+    # (the answer tool offers every role); the unit stores only a role the profile carries.
+    for role, keys, stored in (("year", ["date_visited_from"], "year"), ("genus", ["name"], ""),
+                               ("year", ["name"], ""), ("year", [], "year"), ("author", [], "")):
+        output = first_pass.UnitsOutput(units=[first_pass.UnitAnswer(first=1, image="A", role=role, fields=keys)])
+        assert first_pass.units_output_problems(output, letters, segments, profile=profile) == []
+        units = first_pass.units_from_output(REGION.id, output, letters, segments, profile=profile)
+        assert units.units[0].role == stored
+        assert reading_units.problems(units, texts, profile=profile) == []
+    # A stored unit with a role its profile does not carry is still refused where units are checked.
+    kept = first_pass.units_from_output(REGION.id, first_pass.UnitsOutput(units=[
+        first_pass.UnitAnswer(first=1, image="A", role="genus", fields=["name"])]), letters, segments)
+    assert reading_units.problems(kept, texts, profile=profile) == [
+        f"{REGION.id}:1: genus is not a part role for its fields"]
+    # An insect run stores the answer's role as given.
+    assert kept.units[0].role == "genus"
+    assert first_pass.carried_role(first_pass.UnitAnswer(first=1, image="A", role="genus", fields=["taxon"]),
+        insects()) == "genus"
+
+
+@pytest.mark.parametrize("answer", [
+    # fossil-inverts/p1034-label in the paid sample of 2026-12-03 (73b476b0): the first answer,
+    # refused for "unit 3: species is not a part role for its fields"; the second request passed
+    # the call's token limit, and the label lost its units.
+    {"units": [
+        {"fields": ["catalogue_number"], "first": 1, "image": "A", "last": 2},
+        {"fields": ["name"], "first": 3, "image": "A", "last": 4},
+        {"fields": ["name"], "first": 5, "image": "A", "last": 7, "role": "species"}]},
+    # vert-paleo/label-10, the same sample: "species" and "author" on two name units.
+    {"units": [
+        {"fields": ["catalogue_number"], "first": 1, "image": "A", "last": 2},
+        {"fields": ["name"], "first": 3, "image": "A", "last": 6, "role": "species"},
+        {"fields": ["name"], "first": 7, "image": "A", "last": 7, "role": "author"}]},
+])
+def test_a_name_part_role_costs_a_declared_first_pass_no_second_request(answer, monkeypatch):
+    run = pinned_run(declared_profile())
+    readings = [reading(route, "P 1034 Fossil Star-Fish Ophioderma decheni Ag.") for route in ("a", "b")]
+    requests = []
+
+    def respond(messages, info):
+        requests.append(len(messages))
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, answer)])
+
+    monkeypatch.setattr(first_pass, "_prepared", lambda *args: None)
+    monkeypatch.setattr(first_pass, "_agent", lambda *args: Agent(FunctionModel(respond), output_type=first_pass.UnitsOutput))
+    monkeypatch.setattr(first_pass, "_called", lambda agent, *args: (agent.run_sync("Group the label."),))
+    monkeypatch.setattr(first_pass, "_call_record", lambda *args: readings[0])
+    _, units = first_pass.first_pass_units_direct(None, SimpleNamespace(run=run), REGION, readings)
+    assert len(requests) == 1
+    assert [unit.fields for unit in units.units] == [item["fields"] for item in answer["units"]]
+    assert [unit.role for unit in units.units] == ["", "", ""]
+    assert [unit.image for unit in units.units][0] == "P 1034"
 
 
 def test_direct_first_pass_validates_against_the_pinned_snapshot(monkeypatch):

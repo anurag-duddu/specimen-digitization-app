@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from hashlib import sha256
 from pathlib import Path
 from typing import Literal
@@ -287,6 +287,66 @@ class CatalogueNumberRule(FrozenRecord):
         if self.bare and re.fullmatch(number, text, flags):
             return text
         return None
+
+    def numbers(self, line: str) -> list[tuple[int, int, str]]:
+        """Every whole number of this rule's form one line writes: where its text
+        starts and ends in the line, and the number it reads as. A number is at
+        most three words (FMNH, series, digits, or digits, series); a number that
+        lies inside a longer one ("12345" in "PE 12345") is not listed, and a mark
+        at its edge ("(PE 12345)," ) is not part of its text."""
+        marks = ".,;:()[]{}\"'"
+        words = list(re.finditer(r"[A-Za-z0-9.#]+", line))
+        spans: list[tuple[int, int, int, int, str]] = []
+        for first, word in enumerate(words):
+            for last in words[first:first + 3]:
+                text = line[word.start():last.end()]
+                literal = text.strip(marks)
+                if value := self.read(literal):
+                    start = word.start() + len(text) - len(text.lstrip(marks))
+                    spans.append((word.start(), last.end(), start, start + len(literal), value))
+        return [(start, end, value) for low, high, start, end, value in spans if not any(
+            a <= low and high <= b and (a, b) != (low, high) for a, b, *_ in spans)]
+
+    def alone(self, literal: str, headings: Sequence[str]) -> str | None:
+        """The one catalogue number a literal writes when everything else in it is
+        the field's own printed heading or the museum's name: "No. 251836" under
+        the heading "No." and "FIELD MUSEUM 394548 NATURAL HISTORY" are their
+        numbers. None for a literal that is already a number, that writes no
+        number or more than one, or that holds any other word or digit ("Field
+        No. 12345", "Acc. No. 12345", "No. 12345 1923"): what stands beside the
+        number may say it is another kind of number, so it is never cut out."""
+        if self.read(literal) is not None:
+            return None
+        numbers: list[str] = []
+        rest: list[str] = []
+        for line in literal.splitlines():
+            found = self.numbers(line)
+            numbers += [line[start:end] for start, end, _ in found]
+            for start, end, _ in reversed(found):
+                line = line[:start] + " " + line[end:]
+            rest.append(line)
+        if len(numbers) != 1:
+            return None
+        phrases = sorted({tuple(_words(phrase)) for phrase in (*MUSEUM_NAMES, *headings)} - {()},
+            key=len, reverse=True)
+        words = _words(" ".join(rest))
+        at = 0
+        while at < len(words):
+            phrase = next((p for p in phrases if tuple(words[at:at + len(p)]) == p), None)
+            if phrase is None:
+                return None
+            at += len(phrase)
+        return numbers[0]
+
+
+# How the museum's own name stands printed around a catalogue number on its labels.
+MUSEUM_NAMES = ("Chicago Natural History Museum", "Field Museum of Natural History", "Field Museum",
+    "Natural History", "FMNH")
+
+
+def _words(text: str) -> list[str]:
+    """A text's words and numbers, casefolded, without its marks."""
+    return re.findall(r"[^\W_]+", text.casefold())
 
 
 class ImageTokens(FrozenRecord):
