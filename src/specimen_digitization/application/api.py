@@ -1456,7 +1456,12 @@ def create_app(
         if hashlib.sha256(content).hexdigest() != doc["sha256"]:
             raise ValueError("Original checksum mismatch")
         from .intake_image import verify_photo
-        verified = verify_photo(content, doc, blobs, collection_codec_policy(p.scope.collection_id))
+        # Legacy registration admits at most 40 MP (ItemInput above); hold completion to the
+        # same ceiling even when the client declared no dimensions.
+        from .image_quality import ImageLimits
+        legacy_policy = collection_codec_policy(p.scope.collection_id).model_copy(
+            update={"fit_source_limits": ImageLimits()})
+        verified = verify_photo(content, doc, blobs, legacy_policy)
         dimensions = (verified["width"], verified["height"])
         doc.update(width=dimensions[0], height=dimensions[1])
         actual_type = verified["media_type"]

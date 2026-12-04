@@ -6,6 +6,7 @@ from hashlib import sha256
 from importlib.metadata import PackageNotFoundError, version
 from io import BytesIO
 import json
+import math
 import os
 from pathlib import Path
 import struct
@@ -26,9 +27,16 @@ from .image_quality import (
 )
 
 
+SAM_MAX_PIXELS = 16_000_000
+SAM_MAX_BYTES = 25_000_000
+
+
 class CodecPolicy(FrozenRecord):
     version: str = "local-codecs-v1"
     enable_heic: bool = False
+    enable_mpo: bool = False
+    fit_max_pixels: int = Field(default=SAM_MAX_PIXELS, gt=0, le=SAM_MAX_PIXELS)
+    fit_source_limits: ImageLimits = ImageLimits(max_pixels=50_000_000)
     approved_raw_families: tuple[Literal["DNG"], ...] = ()
     heif_package_version: str = "1.7.0"
     raw_package_version: str = "0.27.1"
@@ -36,16 +44,20 @@ class CodecPolicy(FrozenRecord):
     wall_seconds: float = Field(default=15, gt=0, le=30)
     cpu_seconds: int = Field(default=10, ge=1, le=20)
     memory_bytes: int = Field(default=1_500_000_000, ge=256_000_000, le=2_000_000_000)
-    max_output_bytes: int = Field(default=25_000_000, ge=1024, le=25_000_000)
+    max_output_bytes: int = Field(default=SAM_MAX_BYTES, ge=1024, le=SAM_MAX_BYTES)
     require_memory_limit: bool = True
 
 
 def codec_policy_for(
     formats: Iterable[str], base: CodecPolicy | None = None
 ) -> CodecPolicy:
-    """Gate HEIC by profile and any injected policy; preserve all other limits."""
+    """Gate optional formats by profile and injected policy; preserve other limits."""
+    formats = tuple(formats)
     return (base or CodecPolicy()).model_copy(
-        update={"enable_heic": "HEIC" in formats and (base is None or base.enable_heic)}
+        update={
+            "enable_heic": "HEIC" in formats and (base is None or base.enable_heic),
+            "enable_mpo": "MPO" in formats and (base is None or base.enable_mpo),
+        }
     )
 
 
@@ -104,6 +116,15 @@ def codec_capabilities(policy: CodecPolicy) -> tuple[CodecCapability, ...]:
 
 
 class DecodeProvenance(FrozenRecord):
+    """A view in the canonical grid, with optional scaling to the stored source.
+
+    When fitted, x_original = x * source_width / width (likewise y), where
+    width/height are the fitted stored-grid dimensions in transform. Apply
+    the orientation transform only between that grid and the displayed view.
+    """
+
+    source_width: int | None = Field(default=None, exclude_if=lambda v: v is None)
+    source_height: int | None = Field(default=None, exclude_if=lambda v: v is None)
     original_sha256: str
     derivative_sha256: str
     family: str
@@ -116,6 +137,9 @@ class DecodeProvenance(FrozenRecord):
         "original_pixel_edges",
         "decoded_heif_primary_pixel_edges",
         "raw_active_area_pixel_edges",
+        "scaled_original_pixel_edges",
+        "scaled_decoded_heif_primary_pixel_edges",
+        "scaled_raw_active_area_pixel_edges",
     ]
     transform: ViewTransform
     sensor_crop: tuple[int, int, int, int] | None = None
@@ -145,9 +169,36 @@ def _family(data: bytes, hint: str) -> str:
         brand in data[8:64] for brand in (b"heic", b"heix", b"hevc", b"hevx", b"mif1")
     ):
         return "HEIC"
+    if normalized == "MPO":
+        return "MPO"
     if normalized in {"HEIC", "HEIF"}:
         return "HEIC"
     return "RASTER"
+
+
+# EXIF orientation to the transpose that displays it (as ImageOps.exif_transpose).
+_ORIENTATION_TRANSPOSE = {
+    2: Image.Transpose.FLIP_LEFT_RIGHT,
+    3: Image.Transpose.ROTATE_180,
+    4: Image.Transpose.FLIP_TOP_BOTTOM,
+    5: Image.Transpose.TRANSPOSE,
+    6: Image.Transpose.ROTATE_270,
+    7: Image.Transpose.TRANSVERSE,
+    8: Image.Transpose.ROTATE_90,
+}
+
+
+def _fit_size(size: tuple[int, int], max_pixels: int) -> tuple[int, int]:
+    """The largest aspect-preserving integer size within max_pixels."""
+    width, height = size
+    factor = math.sqrt(max_pixels / (width * height))
+    width, height = max(1, int(width * factor)), max(1, int(height * factor))
+    if width * height > max_pixels:
+        if width >= height:
+            width = max(1, max_pixels // height)
+        else:
+            height = max(1, max_pixels // width)
+    return width, height
 
 
 def _is_dng(data: bytes) -> bool:
@@ -169,7 +220,11 @@ def _is_dng(data: bytes) -> bool:
 
 
 def decode_image(
-    data: bytes, format_hint: str = "", policy: CodecPolicy = CodecPolicy()
+    data: bytes,
+    format_hint: str = "",
+    policy: CodecPolicy = CodecPolicy(),
+    *,
+    fit: bool = False,
 ) -> tuple[DecodeResult, bytes | None]:
     digest = sha256(data).hexdigest()
     family = _family(data, format_hint)
@@ -185,7 +240,9 @@ def decode_image(
 
     if not data or len(data) > policy.limits.max_bytes:
         return fail("rejected", "empty_or_oversize_input")
-    if family not in {"RASTER", "HEIC", "DNG"}:
+    if family == "MPO" and not policy.enable_mpo:
+        return fail("blocked", "codec_disabled")
+    if family not in {"RASTER", "HEIC", "DNG", "MPO"}:
         return fail("blocked", "raw_family_not_approved")
     if family in {"HEIC", "DNG"}:
         capability = next(c for c in codec_capabilities(policy) if c.family == family)
@@ -195,7 +252,8 @@ def decode_image(
         root = Path(directory)
         (root / "input").write_bytes(data)
         request = dict(
-            directory=directory, family=family, policy=policy.model_dump(mode="json")
+            directory=directory, family=family,
+            policy=policy.model_dump(mode="json"), fit=fit
         )
         try:
             completed = subprocess.run(
@@ -305,7 +363,11 @@ def _decode_worker(request: dict) -> None:
         family = request["family"]
         crop = None
         native_version = None
-        if family == "RASTER":
+        fit = request.get("fit", False)
+        prefit_view_size = None
+        limits = policy.fit_source_limits if fit else policy.limits
+        source_width = source_height = None
+        if family == "RASTER" and not fit:
             output, old = orientation_view(data, policy.limits)
             with Image.open(BytesIO(data)) as header:
                 actual_format = header.format
@@ -313,6 +375,62 @@ def _decode_worker(request: dict) -> None:
             codec, codec_version = "Pillow", version("Pillow")
             coordinate_space = "original_pixel_edges"
             conversion = ("exif_orientation", "rgb8", "metadata_strip")
+        elif family == "MPO" or (family == "RASTER" and fit):
+            if family == "MPO" and not policy.enable_mpo:
+                (root / "result.json").write_text(
+                    json.dumps(dict(status="blocked", error="codec_disabled"))
+                )
+                return
+            with Image.open(BytesIO(data)) as frame0:
+                actual_format = frame0.format
+                if family == "MPO":
+                    if actual_format != "MPO":
+                        raise ValueError("mpo_signature_missing")
+                else:
+                    if actual_format not in {"JPEG", "PNG", "TIFF"}:
+                        raise ValueError("unsupported_or_unapproved_format")
+                    if getattr(frame0, "n_frames", 1) != 1:
+                        raise ValueError("multi_frame_image_not_supported")
+                _check_size(*frame0.size, limits)
+                orientation = frame0.getexif().get(274, 1)
+                if type(orientation) is not int or orientation not in range(1, 9):
+                    raise ValueError("invalid_exif_orientation")
+                # Pillow reports a TIFF's size already oriented and applies its
+                # orientation while loading; JPEG and MPO keep the stored grid.
+                tiff = actual_format == "TIFF"
+                stored_size = (
+                    frame0.size[::-1]
+                    if tiff and orientation >= 5
+                    else frame0.size
+                )
+                transform = orientation_transform(*stored_size, orientation)
+                # Never seek: Pillow's initial MPO frame is the JPEG at offset zero.
+                frame0.load()
+                stored = frame0 if frame0.mode == "RGB" else frame0.convert("RGB")
+                if tiff:
+                    # These pixels are already the view; the generic fit below
+                    # shrinks them.
+                    if stored.size != (transform.view_width, transform.view_height):
+                        raise ValueError("tiff_orientation_mismatch")
+                    orientation = 1
+                elif fit and stored.width * stored.height > policy.fit_max_pixels:
+                    # Shrink the stored grid before orienting, so only one
+                    # full-size raster is ever held (memory, not pixels).
+                    prefit_view_size = transform.view_width, transform.view_height
+                    stored = stored.resize(
+                        _fit_size(stored.size, policy.fit_max_pixels),
+                        Image.Resampling.LANCZOS,
+                        reducing_gap=3.0,
+                    )
+                method = _ORIENTATION_TRANSPOSE.get(orientation)
+                image = stored.transpose(method) if method is not None else stored
+                if image is frame0:
+                    image = frame0.copy()
+            coordinate_space = "original_pixel_edges"
+            codec, codec_version = "Pillow", version("Pillow")
+            conversion = (("mpo_primary_frame",) if family == "MPO" else ()) + (
+                "exif_orientation", "rgb8", "metadata_strip"
+            )
         elif family == "HEIC":
             import pillow_heif
 
@@ -325,7 +443,7 @@ def _decode_worker(request: dict) -> None:
             heif = pillow_heif.open_heif(BytesIO(data), convert_hdr_to_8bit=True)
             if len(heif) != 1:
                 raise ValueError("multi_frame_image_not_supported")
-            _check_size(*heif.size, policy.limits)
+            _check_size(*heif.size, limits)
             image = Image.frombytes(
                 heif.mode, heif.size, heif.data, "raw", heif.mode, heif.stride
             ).convert("RGB")
@@ -350,7 +468,7 @@ def _decode_worker(request: dict) -> None:
             with rawpy.RawPy() as raw:
                 raw.open_buffer(BytesIO(data))
                 sizes = raw.sizes
-                _check_size(sizes.raw_width, sizes.raw_height, policy.limits)
+                _check_size(sizes.raw_width, sizes.raw_height, limits)
                 if sizes.pixel_aspect != 1 or sizes.flip not in {0, 3, 5, 6}:
                     raise ValueError("raw_geometry_not_supported")
                 raw.unpack()
@@ -362,7 +480,7 @@ def _decode_worker(request: dict) -> None:
                     use_camera_wb=False,
                 )
                 image = Image.fromarray(rgb, "RGB")
-                _check_size(image.width, image.height, policy.limits)
+                _check_size(image.width, image.height, limits)
                 if image.size != (sizes.width, sizes.height):
                     raise ValueError("raw_active_area_mapping_mismatch")
                 orientation = {0: 1, 3: 3, 5: 8, 6: 6}[sizes.flip]
@@ -388,16 +506,52 @@ def _decode_worker(request: dict) -> None:
             )
         else:
             raise ValueError("raw_family_not_approved")
-        if family != "RASTER":
+        if family != "RASTER" or fit:
+            initial_size = prefit_view_size or image.size
+            if fit and image.width * image.height > policy.fit_max_pixels:
+                image = image.resize(
+                    _fit_size(image.size, policy.fit_max_pixels),
+                    Image.Resampling.LANCZOS,
+                    reducing_gap=3.0,
+                )
             clean = Image.new("RGB", image.size)
             clean.paste(image)
-            buffer = BytesIO()
-            clean.save(buffer, format="PNG")
-            output = buffer.getvalue()
+            image.close()
+
+            def encode():
+                buffer = BytesIO()
+                clean.save(buffer, format="PNG")
+                return buffer.getvalue()
+
+            output = encode()
+            if fit:
+                for _ in range(3):
+                    if len(output) <= policy.max_output_bytes:
+                        break
+                    factor = math.sqrt(policy.max_output_bytes / len(output)) * 0.97
+                    size = (
+                        max(1, int(clean.width * factor)),
+                        max(1, int(clean.height * factor)),
+                    )
+                    clean = clean.resize(
+                        size, Image.Resampling.LANCZOS, reducing_gap=3.0
+                    )
+                    output = encode()
+                if clean.size != initial_size:
+                    source_width = transform.original_width
+                    source_height = transform.original_height
+                    width, height = clean.size
+                    if transform.orientation >= 5:
+                        width, height = height, width
+                    transform = orientation_transform(width, height, transform.orientation)
+                    coordinate_space = "scaled_" + coordinate_space
+                    conversion += ("fit_sam_input_lanczos",)
         if len(output) > policy.max_output_bytes:
             raise ValueError("codec_output_limit_exceeded")
         (root / "output.png").write_bytes(output)
         provenance = DecodeProvenance(
+            source_width=source_width,
+            source_height=source_height,
             original_sha256=sha256(data).hexdigest(),
             derivative_sha256=sha256(output).hexdigest(),
             family=family,
@@ -429,6 +583,10 @@ def _decode_worker(request: dict) -> None:
             "codec_security_limits_disabled",
             "dng_signature_missing",
             "heic_signature_missing",
+            "mpo_signature_missing",
+            "tiff_orientation_mismatch",
+            "invalid_exif_orientation",
+            "unsupported_or_unapproved_format",
             "raw_geometry_not_supported",
             "raw_active_area_mapping_mismatch",
             "codec_output_limit_exceeded",

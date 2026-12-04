@@ -14,7 +14,7 @@ from .classification import (
 )
 from .collection_profiles import insects_registry
 from .domain import FieldValue, Profile
-from .image_quality import ImageLimits, diagnose_image
+from .image_quality import DIRECT_FORMATS, ImageLimits, diagnose_image
 
 
 def application_registry(synthetic):
@@ -152,8 +152,11 @@ def quality_check(specimen, blobs):
             pixel_basis=specimen.asset.pixel_basis,
         )
         return None if diagnostics.status == "valid" else "image_quality_rejected"
+    # No processing derivative: the original itself is checked, so only the profile's directly decodable
+    # formats apply. A profile format outside them (HEIC, MPO) cannot admit an original here.
+    direct = tuple(fmt for fmt in formats if fmt in DIRECT_FORMATS)
     diagnostics = diagnose_image(
-        blobs.get(specimen.asset.blob_ref), ImageLimits(allowed_formats=formats)
+        blobs.get(specimen.asset.blob_ref), ImageLimits(allowed_formats=direct)
     )
     specimen.asset.quality_diagnostics = diagnostics.model_dump(mode="json")
     if diagnostics.input_sha256 != specimen.asset.sha256:
