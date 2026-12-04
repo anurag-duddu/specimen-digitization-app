@@ -637,6 +637,24 @@ class ProgramAllowance(FrozenRecord):
     ledger_collection: str = Field(min_length=1, max_length=64)
 
 
+class UprightRule(FrozenRecord):
+    """The upright turn of each label the label finder returns (application/upright.py;
+    collections program, 2026-12-04: 54 of 60 Economic Geology label photos were shot
+    sideways, and 29 of the 60 cleared when the files were turned upright, 3 as shot).
+
+    After segmentation, each of the run's first `max_regions` labels is shown once to the
+    reader `route` (one of the profile's readers, at its pinned price), which says which
+    quarter turn stands its writing upright; a confident answer is stored as the region's
+    turn. Only a profile that declares its fields may carry it
+    (CollectionProfile._validate_declared_fields), so no insect run is ever asked."""
+
+    version: Literal["upright-turn-v1"] = "upright-turn-v1"
+    route: str = Field(min_length=1, max_length=100)
+    # At most six: each call has its own deadline, and together they fit the step's
+    # (upright_step.CALL_SECONDS under the run's external timeout and lease).
+    max_regions: int = Field(ge=1, le=6)
+
+
 class ProcessingPolicy(FrozenRecord):
     """The collection's allowance for one run, copied into each requested run."""
 
@@ -663,6 +681,10 @@ class ProcessingPolicy(FrozenRecord):
         default=None, exclude_if=lambda value: value is None
     )
     price_list: PriceList | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    # Absent from every definition that has none, so their bytes and digests hold.
+    upright: UprightRule | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
 
@@ -832,10 +854,20 @@ class CollectionProfile(FrozenRecord):
         if not self.fields:
             settings = self.segmentation_settings
             whole_frame = settings is not None and settings.coverage is not None and settings.coverage.no_region
+            upright = self.processing is not None and self.processing.upright is not None
             if (any(value is not None for value in declared) or self.not_on_label_fields or self.gbif_scope
-                    or whole_frame):
+                    or whole_frame or upright):
                 raise ValueError("only a profile that declares its fields carries their rules")
             return
+        if self.processing is not None and (rule := self.processing.upright) is not None:
+            # The call is one of the profile's own readers', sized by that route's documented
+            # image-token rule (upright.call_bound_micros): no other route, no unsized call.
+            prices = self.processing.price_list
+            price = prices.models.get(rule.route) if prices else None
+            if rule.route not in self.model_routes or price is None or price.image_tokens is None:
+                raise ValueError(
+                    "the upright turn asks one of the profile's readers, priced with its image-token rule"
+                )
         if any(value is None for value in declared):
             raise ValueError(
                 "a profile that declares its fields names its collection, its specimen "

@@ -236,7 +236,7 @@
         "reader_timeout_seconds": 120,
         "lease_seconds": 300,
         "program_allowance": {
-          "allowance_micros": 40000000,
+          "allowance_micros": 50000000,
           "ledger_collection": "insects"
         },
         "price_list": {
@@ -444,7 +444,7 @@
         "reader_timeout_seconds": 120,
         "lease_seconds": 300,
         "program_allowance": {
-          "allowance_micros": 40000000,
+          "allowance_micros": 50000000,
           "ledger_collection": "insects"
         },
         "price_list": {
@@ -534,6 +534,11 @@
           "tools": {
             "geography_lookup": 5000
           }
+        },
+        "upright": {
+          "version": "upright-turn-v1",
+          "route": "handwriting-qwen",
+          "max_regions": 6
         }
       },
       "first_pass_route": "first-pass-glm",
@@ -841,7 +846,7 @@
         "reader_timeout_seconds": 120,
         "lease_seconds": 300,
         "program_allowance": {
-          "allowance_micros": 40000000,
+          "allowance_micros": 50000000,
           "ledger_collection": "insects"
         },
         "price_list": {
@@ -931,6 +936,11 @@
           "tools": {
             "geography_lookup": 5000
           }
+        },
+        "upright": {
+          "version": "upright-turn-v1",
+          "route": "handwriting-qwen",
+          "max_regions": 6
         }
       },
       "first_pass_route": "first-pass-glm",
@@ -1212,7 +1222,7 @@
         "reader_timeout_seconds": 120,
         "lease_seconds": 300,
         "program_allowance": {
-          "allowance_micros": 40000000,
+          "allowance_micros": 50000000,
           "ledger_collection": "insects"
         },
         "price_list": {
@@ -1302,6 +1312,11 @@
           "tools": {
             "geography_lookup": 5000
           }
+        },
+        "upright": {
+          "version": "upright-turn-v1",
+          "route": "handwriting-qwen",
+          "max_regions": 6
         }
       },
       "first_pass_route": "first-pass-glm",
@@ -1556,7 +1571,7 @@
         "reader_timeout_seconds": 120,
         "lease_seconds": 300,
         "program_allowance": {
-          "allowance_micros": 40000000,
+          "allowance_micros": 50000000,
           "ledger_collection": "insects"
         },
         "price_list": {
@@ -1646,6 +1661,11 @@
           "tools": {
             "geography_lookup": 5000
           }
+        },
+        "upright": {
+          "version": "upright-turn-v1",
+          "route": "handwriting-qwen",
+          "max_regions": 6
         }
       },
       "first_pass_route": "first-pass-glm",
@@ -1932,7 +1952,7 @@
         "reader_timeout_seconds": 120,
         "lease_seconds": 300,
         "program_allowance": {
-          "allowance_micros": 40000000,
+          "allowance_micros": 50000000,
           "ledger_collection": "insects"
         },
         "price_list": {
@@ -2022,6 +2042,11 @@
           "tools": {
             "geography_lookup": 5000
           }
+        },
+        "upright": {
+          "version": "upright-turn-v1",
+          "route": "handwriting-qwen",
+          "max_regions": 6
         }
       },
       "first_pass_route": "first-pass-glm",
@@ -2260,7 +2285,7 @@
         "reader_timeout_seconds": 120,
         "lease_seconds": 300,
         "program_allowance": {
-          "allowance_micros": 40000000,
+          "allowance_micros": 50000000,
           "ledger_collection": "insects"
         },
         "price_list": {
@@ -2350,6 +2375,11 @@
           "tools": {
             "geography_lookup": 5000
           }
+        },
+        "upright": {
+          "version": "upright-turn-v1",
+          "route": "handwriting-qwen",
+          "max_regions": 6
         }
       },
       "first_pass_route": "first-pass-glm",
@@ -2591,7 +2621,7 @@
         "reader_timeout_seconds": 120,
         "lease_seconds": 300,
         "program_allowance": {
-          "allowance_micros": 40000000,
+          "allowance_micros": 50000000,
           "ledger_collection": "insects"
         },
         "price_list": {
@@ -2681,6 +2711,11 @@
           "tools": {
             "geography_lookup": 5000
           }
+        },
+        "upright": {
+          "version": "upright-turn-v1",
+          "route": "handwriting-qwen",
+          "max_regions": 6
         }
       },
       "first_pass_route": "first-pass-glm",
@@ -2926,7 +2961,7 @@
         "reader_timeout_seconds": 120,
         "lease_seconds": 300,
         "program_allowance": {
-          "allowance_micros": 40000000,
+          "allowance_micros": 50000000,
           "ledger_collection": "insects"
         },
         "price_list": {
@@ -3016,6 +3051,11 @@
           "tools": {
             "geography_lookup": 5000
           }
+        },
+        "upright": {
+          "version": "upright-turn-v1",
+          "route": "handwriting-qwen",
+          "max_regions": 6
         }
       },
       "first_pass_route": "first-pass-glm",
@@ -3283,7 +3323,7 @@
         "reader_timeout_seconds": 120,
         "lease_seconds": 300,
         "program_allowance": {
-          "allowance_micros": 40000000,
+          "allowance_micros": 50000000,
           "ledger_collection": "insects"
         },
         "price_list": {
@@ -3373,6 +3413,11 @@
           "tools": {
             "geography_lookup": 5000
           }
+        },
+        "upright": {
+          "version": "upright-turn-v1",
+          "route": "handwriting-qwen",
+          "max_regions": 6
         }
       },
       "first_pass_route": "first-pass-glm",
