@@ -1,11 +1,12 @@
 """The workflow's own quality check, for one JPEG, under every published collection profile.
 
 A paid sample (2026-12-03, 27 photos) was blocked whole at this step and cost nothing: the nine
-profiles that declare their fields list HEIC, and `collection_runtime.quality_check` hands a
+profiles that declare their fields list HEIC, and `collection_runtime.quality_check` handed a
 profile's whole format list to `ImageLimits`, which takes JPEG, PNG and TIFF only, for a photo
 with no processing derivative (every JPEG). No offline test ran the step under those profiles.
-This one does, as `preview_registry` selects them, so a format list the step cannot take fails
-here and not in a paid run.
+The step now keeps the formats it can decode directly (#483); this test runs it under each
+profile as `preview_registry` selects them, so a format a profile lists that the step cannot
+take fails here and not in a paid run.
 """
 
 import hashlib
@@ -52,8 +53,9 @@ def checked(profile):
     return quality_check(specimen, Blobs(raw)), asset
 
 
-def test_nine_collections_declare_their_fields_and_accept_jpeg():
-    assert len(DECLARED) == 9 and all("JPEG" in profile.allowed_input_formats for profile in DECLARED)
+def test_nine_collections_declare_their_fields_and_list_formats_the_step_cannot_decode_itself():
+    assert len(DECLARED) == 9
+    assert all(profile.allowed_input_formats == ("JPEG", "PNG", "HEIC", "MPO") for profile in DECLARED)
 
 
 @pytest.mark.parametrize("profile", PREVIEW.profiles, ids=lambda profile: profile.id)

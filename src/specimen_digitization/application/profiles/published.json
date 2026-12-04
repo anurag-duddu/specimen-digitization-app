@@ -413,7 +413,8 @@
       "allowed_input_formats": [
         "JPEG",
         "PNG",
-        "HEIC"
+        "HEIC",
+        "MPO"
       ],
       "classification_confirmation_required": true,
       "institutional_policy_approved": false,
@@ -809,7 +810,8 @@
       "allowed_input_formats": [
         "JPEG",
         "PNG",
-        "HEIC"
+        "HEIC",
+        "MPO"
       ],
       "classification_confirmation_required": true,
       "institutional_policy_approved": false,
@@ -1179,7 +1181,8 @@
       "allowed_input_formats": [
         "JPEG",
         "PNG",
-        "HEIC"
+        "HEIC",
+        "MPO"
       ],
       "classification_confirmation_required": true,
       "institutional_policy_approved": false,
@@ -1522,7 +1525,8 @@
       "allowed_input_formats": [
         "JPEG",
         "PNG",
-        "HEIC"
+        "HEIC",
+        "MPO"
       ],
       "classification_confirmation_required": true,
       "institutional_policy_approved": false,
@@ -1897,7 +1901,8 @@
       "allowed_input_formats": [
         "JPEG",
         "PNG",
-        "HEIC"
+        "HEIC",
+        "MPO"
       ],
       "classification_confirmation_required": true,
       "institutional_policy_approved": false,
@@ -2224,7 +2229,8 @@
       "allowed_input_formats": [
         "JPEG",
         "PNG",
-        "HEIC"
+        "HEIC",
+        "MPO"
       ],
       "classification_confirmation_required": true,
       "institutional_policy_approved": false,
@@ -2554,7 +2560,8 @@
       "allowed_input_formats": [
         "JPEG",
         "PNG",
-        "HEIC"
+        "HEIC",
+        "MPO"
       ],
       "classification_confirmation_required": true,
       "institutional_policy_approved": false,
@@ -2888,7 +2895,8 @@
       "allowed_input_formats": [
         "JPEG",
         "PNG",
-        "HEIC"
+        "HEIC",
+        "MPO"
       ],
       "classification_confirmation_required": true,
       "institutional_policy_approved": false,
@@ -3244,7 +3252,8 @@
       "allowed_input_formats": [
         "JPEG",
         "PNG",
-        "HEIC"
+        "HEIC",
+        "MPO"
       ],
       "classification_confirmation_required": true,
       "institutional_policy_approved": false,

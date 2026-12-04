@@ -1200,7 +1200,7 @@ UNCATALOGUED = re.compile(r"\b(?:un|not[ \t]+)catalog(?:u)?ed\b", re.IGNORECASE)
 # can report; what keeps an unlisted kind out is CatalogueNumberRule.writes, which takes a
 # number only where nothing but the field's own headings stands attached before it.
 OTHER_NUMBER = re.compile(r"\b(?:field|locality|accession|accn?|loan|invoice|band|collector(?:'?s)?|orig(?:inal)?|old)"
-    r"\.?\s*(?:no\.?|number|#)|\b(?:count|date|accession|loan)\s*[:#]|"
+    r"\.?\s*(?:no\.?|nr\.?|num\.?|number|#)|\b(?:count|date|accession|loan)\s*[:#]|"
     r"\bno\.?\s+of\s+specimens\b|\b\d+\s+(?:specimens|examples)\b", re.IGNORECASE)
 
 

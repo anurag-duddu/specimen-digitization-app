@@ -493,8 +493,16 @@ def test_an_insect_slide_without_its_code_is_still_held_by_its_labels_doubt(tmp_
     ("394548/1", "394548", False),
     ("394548-2", "394548", False),
     ("A-394548", "394548", False),
+    # A number stands apart: a hyphen, a query or a letter of any script beside it is not plain.
+    ("-394548-", "394548", False),
+    ("394548?", "394548", False),
+    ("394548\u03b1", "394548", False),
     ("394548 UC", "394548", False),
-    ("Chicago 394548", "394548", True),  # a word, not capitals: no series
+    ("Chicago 394548", "394548", False),  # one word of the museum's name is not its name
+    ("Chicago Natural 394548 History Museum", "394548", True),  # the name around the number, as tags print it
+    ("Field Museum No. 394548", "394548", True),
+    ("Field Nr. 394548", "394548", False),  # "Field" alone is not "Field Museum"
+    ("Museum No. 394548", "394548", False),  # nor is "Museum": it may be another museum's
 ])
 def test_a_reading_writes_a_bare_number_whole_only_away_from_other_series(line, literal, whole):
     rule, heads = BIRDS.catalogue_number, headings(BIRDS)
@@ -522,6 +530,12 @@ def test_a_prefixed_number_is_whole_with_or_without_the_museums_lead_in():
     ("394548/1", "394548/2", None, "catalogue_literal_not_whole"),
     ("Accession No. 394548", "Accession No. 394548", None, "catalogue_other_number"),
     ("Loan 394548", "Loan 394548", None, "catalogue_literal_not_whole"),
+    # What the review of ff6d2cbd found: a field number under another word for "number", a form
+    # the rule does not name, and two identifiers that differ by a letter of another script.
+    ("Field Nr. 394548", "Field Nr. 394548", None, "catalogue_other_number"),
+    ("Field Num 394548", "Field Num 394548", None, "catalogue_other_number"),
+    ("-394548-", "-394548-", None, "catalogue_literal_not_whole"),
+    ("394548\u03b1", "394548\u03b2", None, "catalogue_literal_not_whole"),
 ])
 def test_the_step_refuses_a_number_the_expert_would_refuse(first, second, quote, code, tmp_path):
     """The scripted answer never met the expert's check, as an answer the settlement rule makes
@@ -636,12 +650,18 @@ def test_a_number_joined_to_more_of_an_identifier_is_not_listed_and_two_joined_n
         assert birds.numbers(line) == [], line
     assert fossils.numbers("PE 12345/2") == [] and fossils.numbers("A-PE 12345") == []
     # A mark with a space beside it, or at the line's edge, joins nothing.
-    assert birds.numbers("183446 - Chicago") == [(0, 6, "183446")] == birds.numbers("183446-")
+    assert birds.numbers("183446 - Chicago") == [(0, 6, "183446")] and birds.numbers("183446-") == []
     assert birds.numbers("FMNH-183446") == [(0, 11, "183446")]
     # Two numbers joined to each other are two numbers: a pair, a range.
     assert [value for *_, value in birds.numbers("183446-183450")] == ["183446", "183450"]
     assert [value for *_, value in fossils.numbers("PE 12345/P23456")] == ["PE 12345", "P 23456"]
     assert birds.read("183446/1") is None and birds.alone("No. 183446/1", headings(BIRDS)) is None
+    # A form the rule does not name ("-22066-", on one jar in the inventory) is no number, cut or not.
+    herps, heads = HERPS.catalogue_number, headings(HERPS)
+    for line in ("-22066-", "22066?", "22066\u03b1", "\u03b122066", "22066*"):
+        assert herps.numbers(line) == [] and herps.alone(line, heads) is None, line
+    assert herps.alone("No. 251836", heads) == "251836" and herps.alone("No. 251836 ?", heads) is None
+    assert herps.alone("No. - 251836", heads) is None and herps.alone("No.: (251836).", heads) == "251836"
 
 
 def test_a_reader_who_wrote_a_longer_name_did_not_write_the_name(tmp_path):
