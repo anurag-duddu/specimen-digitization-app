@@ -292,6 +292,28 @@ run's execution limits from the published profile (`application/lane.py:178`
 and `:184`; `application/api.py:2868`, `:2951`); a new run is not required. Whether the Cloud Billing
 budget alert is moved is Not confirmed (owner to check).
 
+2026-12-04 (owner, in the collections program's coordinator session, Claude Code
+desktop): the cumulative program allowance (G30) goes from USD 40 to USD 50,
+through one reviewed PR, so that the 219 photos of the nine collections
+published that day, which share the one ledger with Insects, do not use it up
+partway (the coordinator's reason and estimate: about USD 6.30 at list against
+"about USD 7.96 is left" on 2026-11-23). The coordinator asked, in one message,
+"Raise the production allowance from USD 40 to USD 50 before you submit? It would go in as a reviewed pull request. (Yes, USD 50 / a different amount / No)" and "For the four photos over 25 MB: will you export smaller copies, or skip them?". The owner answered, exactly:
+
+- "Ok go head"
+
+His words name no figure; the coordinator's reading, not the owner's words, is
+yes to USD 50, and the second question was not answered. The exchange is as the
+coordinator recorded and relayed it; the session that wrote the change did not
+see it. The published profiles' `processing.program_allowance.allowance_micros`
+is therefore 50000000 in each of the ten, and the research broker's cap
+(`MAX_PROGRAM_ALLOWANCE_MICROS`) moves from 40000000 to 50000000, the least
+value that admits it: a necessary consequence, not a separate owner ruling on
+G9's ceiling, which the owner has not restated (USD 30, 2026-10-17). Existing
+cumulative ledger charges and reservations remain; there is no reset or credit.
+The USD 1 specimen-run limit is unchanged. Whether the Cloud Billing budget
+alert is moved is Not confirmed (owner to check).
+
 #### Skeletal records, 2026-11-18 (the autonomy program's work package K1)
 
 The owner typed, on 2026-11-18 in coordinator session f9614090:
@@ -421,12 +443,12 @@ be extracted and shown.
 
 The USD 30 ceiling (G9, raised from USD 25 on 2026-10-17; section 2.1) covers
 everything as the owner last ruled it. The USD 40 allowance the owner approved on 2026-11-20 exceeds G9's USD 30 ceiling of 2026-10-17: the owner approved the allowance and was told the research broker's cap moves with it; he has not restated G9. The research broker's cap moved to
-USD 40 with the allowance (section 2.1). The pipeline records every paid
+USD 40 with the allowance, and to USD 50 with it on 2026-12-04 (section 2.1). The pipeline records every paid
 call's cost on the run and refuses a paid step whose worst-case reservation
 would cross the configured model allowance; a Cloud Billing budget alert
 watches the whole project (its threshold after 2026-10-17 is Not confirmed;
-section 2.1). The production model allowance is USD 40 (G30,
-raised from USD 28 on 2026-11-20; section 2.1). By
+section 2.1). The production model allowance is USD 50 (G30,
+raised from USD 28 to USD 40 on 2026-11-20 and to USD 50 on 2026-12-04; section 2.1). By
 coordinator ruling on the mechanism:
 - Each paid call reserves its worst-case cost before it starts, in one atomic
   check-and-reserve on a shared ledger: S3's `worker_cursor` document, written

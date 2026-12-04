@@ -157,7 +157,9 @@ What `POST /specimens/{id}/process` does depends on the current run:
   allowance (G30: USD 5 when chosen, USD 28 since 2026-10-17, USD 40 since
   2026-11-20, the owner's "Yes, USD 40"; PLAN 2.1). The USD 40 allowance the owner approved on 2026-11-20 exceeds G9's USD 30 ceiling of 2026-10-17: the owner approved the allowance and was told the research broker's cap moves with it; he has not restated G9. The research broker's
   cap moved to USD 40 with the allowance, the coordinator's necessary
-  consequence.
+  consequence. Since 2026-12-04 the allowance and the cap are USD 50 (the
+  owner's "Ok go head" to the coordinator's question about USD 50, as the
+  coordinator read it; PLAN 2.1).
 
 A request copies both into the run's `profile.execution` as
 `approved_cost_limit_micros` and `stage_cost_reservations`. The existing workflow

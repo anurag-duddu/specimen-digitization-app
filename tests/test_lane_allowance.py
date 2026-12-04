@@ -96,9 +96,10 @@ def seed(repository, reserved_total_micros):
 
 def test_the_pilot_carries_the_program_allowance():
     allowance = published_registry().resolve("insects").profile.processing.program_allowance
-    # The owner-approved G30 allowance, USD 40 since 2026-11-20 ("Yes, USD 40").
+    # The G30 allowance, USD 50 since 2026-12-04 (the owner's "Ok go head" to the
+    # coordinator's question about USD 50; USD 40 from 2026-11-20, "Yes, USD 40").
     assert (allowance.allowance_micros, allowance.ledger_collection) == (
-        40_000_000,
+        50_000_000,
         "insects",
     )
 
