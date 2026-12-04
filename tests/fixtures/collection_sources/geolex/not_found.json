@@ -1,0 +1,12 @@
+{
+ "name": "not_found",
+ "method": "GET",
+ "url": "https://ngmdb.usgs.gov/connect/apiv1/geolex/units/?units_in=Zzyqxv&format=json",
+ "form": null,
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}",
+ "recorded": "2026-12-03T22:59:37Z"
+}

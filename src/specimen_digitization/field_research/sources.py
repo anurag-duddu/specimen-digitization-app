@@ -66,9 +66,14 @@ from specimen_digitization.application.storage import BlobStore
 from specimen_digitization.application.taxonomy_tool import COL_URL, Verification, verify_taxon
 from specimen_digitization.research_harness import historical_gazetteers
 from specimen_digitization.research_harness.contracts import FieldKey, SourceQuery
-from specimen_digitization.research_harness.source_readiness import SOURCE_READINESS
+from specimen_digitization.research_harness.source_readiness import (
+    COLLECTION_SOURCE_READINESS,
+    SOURCE_READINESS,
+)
 from specimen_digitization.research_harness.sources import (
     _USA,
+    COLLECTION_PACER,
+    COLLECTION_REQUEST_INTERVAL_SECONDS,
     GEOLOCATE_ENDPOINT,
     SOURCE_PACER,
     SOURCE_REQUEST_INTERVAL_SECONDS,
@@ -77,12 +82,14 @@ from specimen_digitization.research_harness.sources import (
     SourcePolicy,
     SourceRegistry,
     _fold_words,
+    collections_registry,
     geolocate_interpretation,
     geolocate_verdict,
     insects_registry,
     validate_destination,
 )
 
+from . import collection_sources
 from .contracts import PLACE_SOURCES, PlaceRef, SourceAnswer, SourceCandidate
 
 LOGGER = logging.getLogger(__name__)
@@ -93,7 +100,13 @@ NAMES = {
     "tgn": "Getty TGN",
     "wikidata": "Wikidata",
     "nga": "NGA GEOnet Names Server",
+    # The museum-named collection sources (collection_sources.SOURCE_TABLE). A
+    # record asks them only when its `sources` name them; the default, SOURCES,
+    # does not.
+    **{row.id: row.name for row in collection_sources.SOURCE_TABLE},
 }
+# The collection sources, apart from SOURCES so an insect record's sources stay those five.
+COLLECTION_SOURCES = collection_sources.SOURCE_IDS
 SUPPORT = {"col": "Catalogue of Life", "gnv": "Global Names Verifier"}
 # Where verify_taxon asks GBIF (application.lookup.GbifTaxonomy), for its log line.
 GBIF_MATCH_URL = "https://api.gbif.org/v2/species/match"
@@ -179,6 +192,20 @@ def approved_registry() -> SourceRegistry:
         qualification_overrides={
             source_id: dict(row)
             for source_id, row in SOURCE_READINESS.items()
+            if source_id in present
+        }
+    )
+
+
+@cache
+def collection_registry() -> SourceRegistry:
+    """The collection sources' registry (research_harness.sources.collections_registry)
+    with their committed readiness rows (source_readiness.COLLECTION_SOURCE_READINESS)."""
+    present = {policy.id for policy in collections_registry().policies}
+    return collections_registry(
+        qualification_overrides={
+            source_id: dict(row)
+            for source_id, row in COLLECTION_SOURCE_READINESS.items()
             if source_id in present
         }
     )
@@ -779,6 +806,11 @@ class ApprovedSources:
             if sleep is asyncio.sleep and clock is time.monotonic
             else RequestPacer(SOURCE_REQUEST_INTERVAL_SECONDS, clock=clock, sleep=sleep)
         )
+        self._collection_pacer = (
+            COLLECTION_PACER
+            if sleep is asyncio.sleep and clock is time.monotonic
+            else RequestPacer(COLLECTION_REQUEST_INTERVAL_SECONDS, clock=clock, sleep=sleep)
+        )
         self._slots = SOURCE_SLOTS if slots is None else slots
         self._answers: dict[tuple[str, str], asyncio.Task[SourceAnswer]] = {}
         # A GET by its URL, a POST by its URL and form.
@@ -809,7 +841,7 @@ class ApprovedSources:
         return future
 
     async def lookup(self, source_id: str, query: str, *, field_key: str) -> SourceAnswer:
-        if source_id not in self.sources or source_id not in SOURCES:
+        if source_id not in self.sources or source_id not in (*SOURCES, *COLLECTION_SOURCES):
             return _answer(
                 source_id,
                 query,
@@ -838,6 +870,8 @@ class ApprovedSources:
         return answer if answer.query == query else dataclasses.replace(answer, query=query)
 
     async def _ask(self, source_id: str, query: str, field_key: str) -> SourceAnswer:
+        if source_id in COLLECTION_SOURCES:
+            return await self._collection(collection_registry().get(source_id), query)
         policy = self._registry.get(source_id)
         if not policy.ready:
             return _answer(
@@ -1189,6 +1223,109 @@ class ApprovedSources:
             record: wikidata.levels_reached(found, superclasses) for record, found in kinds.items()
         }
 
+    # --- The museum-named collection sources (collection_sources) ---
+
+    async def _collection(self, policy: SourcePolicy, query: str) -> SourceAnswer:
+        """One collection source's lookup: its adapter builds the requests and reads
+        the answers (collection_sources.base); this sends them under the source's
+        policy (_response: its allow-list, 15 s, ATTEMPTS with backoff, no redirect,
+        every 200 body stored once), and keeps one record naming every request it
+        sent and the final answer to each, or for a bundled table its version and the
+        rows matched, as the evidence. As for the insect sources, an attempt retried
+        after a timeout, a 429 or a server error is not an exchange of its own: the
+        record names the request once, with the answer it finally read.
+
+        A refusal (401, 403), a redirect or any other status outside
+        collection_sources.ANSWER_CODES ends the lookup with no evidence, as
+        `_refused` words it. A success is exactly one candidate that is not a
+        fallback (Outcome.deciding); an adapter's success that is not becomes
+        ambiguous, so a value never settles on a fallback or on one of several."""
+        source_id, name = policy.id, NAMES[policy.id]
+        row = collection_sources.SOURCES[source_id]
+        if not policy.ready:
+            why = row.not_ready or f"{name} is not qualified for use"
+            return _answer(source_id, query, LookupStatus.POLICY, f"{why}; nothing was sent")
+        searched = " ".join(query.split())
+        if not searched or len(searched) > QUERY_LIMIT:
+            return _answer(
+                source_id,
+                query,
+                LookupStatus.POLICY,
+                f"A {name} query is one name of 1 to {QUERY_LIMIT} characters; nothing was sent",
+            )
+        fetched: list[_Fetched] = []
+
+        async def fetch(url: str, params: Mapping[str, str]) -> tuple[int, bytes]:
+            if source_id in collection_sources.LOCAL:
+                raise _Unanswered(LookupStatus.POLICY, f"{name} is a bundled table; nothing was sent")
+            target = url + ("?" + urlencode(dict(params)) if params else "")
+            response = await self._response(policy, target)
+            fetched.append(response)
+            if response.status_code not in collection_sources.ANSWER_CODES:
+                refused = _refused(source_id, query, response.status_code)
+                raise _Unanswered(refused.status, refused.note)
+            return response.status_code, response.body
+
+        try:
+            outcome = await collection_sources.ADAPTERS[source_id](searched, fetch)
+        except _Unanswered as failure:
+            return _answer(source_id, query, failure.status, failure.note)
+        except (ValueError, TypeError, KeyError, AttributeError, ArithmeticError, RecursionError) as error:
+            # An answer the adapter could not read (base.Unreadable is a ValueError).
+            _log_unreadable(
+                source_id,
+                fetched[-1].url if fetched else policy.terms_locator,
+                status=LookupStatus.MALFORMED,
+                error=type(error).__name__,
+            )
+            outcome = collection_sources.Outcome(
+                LookupStatus.MALFORMED, f"{name}'s answer could not be read"
+            )
+        status, note = outcome.status, outcome.note
+        deciding = outcome.deciding()
+        if status == LookupStatus.SUCCESS and deciding is None:
+            status = LookupStatus.AMBIGUOUS
+            note = f"{note} (more than one record, or only a fallback, answers it: not a success)"
+        if status not in ANSWERED or (source_id not in collection_sources.LOCAL and not fetched):
+            return _answer(source_id, query, status, note)
+        prefix = row.authority_prefix
+        candidates = tuple(
+            item.source_candidate(prefix)
+            for item in outcome.candidates[: collection_sources.base.MAX_CANDIDATES]
+        )
+        record = json.dumps(
+            {
+                "source": source_id,
+                "query": query,
+                "searched": searched,
+                "status": status.value,
+                "exchanges": [
+                    {
+                        "url": item.url,
+                        "http_status": item.status_code,
+                        "raw_ref": item.raw_ref,
+                        "sha256": item.digest,
+                    }
+                    for item in fetched
+                ],
+                **({"record": dict(outcome.record)} if outcome.record else {}),
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+        ).encode()
+        raw_ref = await asyncio.to_thread(self.blobs.put, record)
+        shown = (
+            deciding.source_candidate(prefix)
+            if status == LookupStatus.SUCCESS and deciding is not None
+            else None
+        )
+        evidence = _evidence(
+            source_id, status, note, candidates, raw_ref, hashlib.sha256(record).hexdigest(),
+            deciding=shown,
+        )
+        return _answer(source_id, query, status, note, candidates, evidence)
+
     # --- HTTP ---
 
     async def _response(
@@ -1255,7 +1392,8 @@ class ApprovedSources:
             try:
                 # GEOLocate's turn (SOURCE_PACER) further off than a slot's
                 # wait is busy too; the request takes no turn.
-                if not await self._pacer.wait(policy.id, limit=SLOT_WAIT_SECONDS):
+                pacer = self._collection_pacer if policy.id in COLLECTION_SOURCES else self._pacer
+                if not await pacer.wait(policy.id, limit=SLOT_WAIT_SECONDS):
                     raise SlotBusy(policy.id)
                 async with self._slots.slot(policy.id):
                     code, body, headers = await self._read(url, policy.max_response_bytes, name, form)

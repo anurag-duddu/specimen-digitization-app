@@ -1,0 +1,13 @@
+{
+  "name": "fluorite_documented_shape",
+  "method": "GET",
+  "url": "https://api.mindat.org/v1/geomaterials/?name=Fluorite&fields=id%2Cname%2Centrytype%2Centrytype_text%2Cima_status%2Cmindat_formula%2Cima_formula%2Csynid%2Cvarietyof&format=json",
+  "form": null,
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":1576,\"name\":\"Fluorite\",\"entrytype\":0,\"entrytype_text\":\"mineral\",\"mindat_formula\":\"CaF<sub>2</sub>\",\"ima_formula\":\"\",\"ima_status\":[\"APPROVED\"],\"synid\":0,\"varietyof\":0}]}",
+  "recorded": null,
+  "constructed_from": "Mindat OpenAPI schema https://api.mindat.org/v1/schema/ (MineralList), read 2026-12-03; not a live answer: Mindat answers no request without an API key"
+}

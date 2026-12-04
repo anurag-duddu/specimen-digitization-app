@@ -1,0 +1,12 @@
+{
+ "name": "aphia_605402",
+ "method": "GET",
+ "url": "https://www.marinespecies.org/rest/AphiaRecordByAphiaID/605402",
+ "form": null,
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": "{\"AphiaID\":605402,\"url\":\"https:\\/\\/www.marinespecies.org\\/aphia.php?p=taxdetails&id=605402\",\"scientificname\":\"Anodontia edentula\",\"authority\":\"(Linnaeus, 1758)\",\"status\":\"nomen dubium\",\"unacceptreason\":null,\"taxonRankID\":220,\"rank\":\"Species\",\"valid_AphiaID\":null,\"valid_name\":null,\"valid_authority\":null,\"parentNameUsageID\":138143,\"originalNameUsageID\":492776,\"kingdom\":\"Animalia\",\"phylum\":\"Mollusca\",\"class\":\"Bivalvia\",\"order\":\"Lucinida\",\"family\":\"Lucinidae\",\"genus\":\"Anodontia\",\"citation\":\"MolluscaBase eds. (2026). MolluscaBase. Anodontia edentula (Linnaeus, 1758). Accessed through: World Register of Marine Species at: https:\\/\\/www.marinespecies.org\\/aphia.php?p=taxdetails&id=605402 on 2026-12-04\",\"lsid\":\"urn:lsid:marinespecies.org:taxname:605402\",\"isMarine\":1,\"isBrackish\":null,\"isFreshwater\":null,\"isTerrestrial\":null,\"isExtinct\":null,\"match_type\":\"exact\",\"modified\":\"2013-02-01T20:32:46.040Z\"}",
+ "recorded": "2026-12-03T23:01:23Z"
+}
