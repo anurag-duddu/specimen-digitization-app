@@ -190,11 +190,11 @@ def host_heic_decode(monkeypatch):
     decode = image_codecs.decode_image
     policies = []
 
-    def on_host(data, hint, policy):
+    def on_host(data, hint, policy, **kwargs):
         policies.append(policy)
         if sys.platform == "darwin":
             policy = policy.model_copy(update={"require_memory_limit": False})
-        return decode(data, hint, policy)
+        return decode(data, hint, policy, **kwargs)
 
     monkeypatch.setattr(image_codecs, "decode_image", on_host)
     monkeypatch.setattr(image_preflight, "decode_image", on_host)
@@ -343,9 +343,9 @@ def decoder_policies(monkeypatch):
     decode = image_codecs.decode_image
     policies = []
 
-    def recording(data, hint, policy):
+    def recording(data, hint, policy, **kwargs):
         policies.append(policy)
-        return decode(data, hint, policy.model_copy(update={"enable_heic": False}))
+        return decode(data, hint, policy.model_copy(update={"enable_heic": False}), **kwargs)
 
     monkeypatch.setattr(image_codecs, "decode_image", recording)
     monkeypatch.setattr(image_preflight, "decode_image", recording)

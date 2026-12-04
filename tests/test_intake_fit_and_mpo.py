@@ -1,0 +1,420 @@
+"""Offline intake contract: frame zero, fitted coordinates and retained evidence."""
+
+import hashlib
+import io
+import json
+import random
+import struct
+import sys
+import time
+
+import pytest
+from PIL import Image, ImageDraw, ImageOps
+
+from specimen_digitization.application.image_codecs import CodecPolicy, codec_policy_for, decode_image
+from specimen_digitization.application.intake_image import verify_photo
+from specimen_digitization.application.storage import LocalBlobs
+
+
+def policy(**kwargs):
+    # Same explicit host exception as test_image_codecs: Darwin has no RLIMIT_AS.
+    return CodecPolicy(require_memory_limit=sys.platform != "darwin", **kwargs)
+
+
+def encoded(image, fmt="JPEG", orientation=1):
+    out = io.BytesIO()
+    if fmt == "JPEG":
+        exif = Image.Exif()
+        exif[274] = orientation
+        image.save(out, fmt, quality=95, subsampling=0, exif=exif)
+    else:
+        image.save(out, fmt)
+    return out.getvalue()
+
+
+def square_image(size=(240, 160)):
+    image = Image.new("RGB", size, "red")
+    ImageDraw.Draw(image).rectangle((size[0] // 4, size[1] // 4, size[0] // 2, size[1] // 2), fill="blue")
+    return image
+
+
+def mpo(orientation=1):
+    first = square_image()
+    second = Image.new("RGB", first.size, "green")
+    exif = Image.Exif()
+    exif[274] = orientation
+    out = io.BytesIO()
+    first.save(out, "MPO", save_all=True, append_images=[second], quality=95, subsampling=0, exif=exif)
+    return out.getvalue()
+
+
+def verify(data, blobs, active=None, media="image/jpeg", size=None):
+    return verify_photo(data, dict(media_type=media, width=size[0] if size else None,
+                                   height=size[1] if size else None), blobs, active)
+
+
+def as_specimen(result, data):
+    from test_sam_canonical_source import fixed
+
+    specimen = fixed()
+    asset = specimen.asset.model_copy(update={**result, "sha256": hashlib.sha256(data).hexdigest(),
+                                                "size_bytes": len(data)})
+    return specimen.model_copy(update={"asset": asset})
+
+
+def region(specimen, x, y, width, height):
+    from specimen_digitization.application.domain import Region
+
+    return Region(asset_id=specimen.asset.id, x=x, y=y, width=width, height=height,
+                  order=0, method="fixture", version="1")
+
+
+def blue(pixel):
+    assert pixel[2] > 180 and pixel[0] < 70 and pixel[1] < 70
+
+
+@pytest.mark.parametrize("orientation", [1, 6, 8])
+def test_mpo_primary_frame_canonical_view_and_crop(tmp_path, orientation):
+    from specimen_digitization.application.source_pixels import source_image
+    from specimen_digitization.application.workflow import crop_bytes
+
+    data = mpo(orientation)
+    blobs = LocalBlobs(tmp_path)
+    active = codec_policy_for(("JPEG", "PNG", "MPO"), policy(enable_mpo=True))
+    result = verify(data, blobs, active, size=(240, 160))
+    assert blobs.get(result["blob_ref"]) == data
+    assert (result["width"], result["height"]) == (240, 160)
+    assert result["media_type"] == "image/jpeg"
+    metadata = result["processing_derivative"]
+    assert metadata["actual_format"] == "MPO" and metadata["codec"] == "Pillow"
+    assert metadata["conversion"] == ["mpo_primary_frame", "exif_orientation", "rgb8", "metadata_strip"]
+    assert "source_width" not in metadata and "source_height" not in metadata
+    assert metadata["coordinate_space"] == "original_pixel_edges"
+    specimen = as_specimen(result, data)
+    with source_image(specimen.asset, blobs) as image:
+        blue(image.getpixel((90, 60)))
+        assert image.getpixel((10, 10))[0] > 180
+    for key in ("processing_derivative", "view_derivative"):
+        with Image.open(io.BytesIO(blobs.get(result[key]["blob_ref"]))) as image:
+            assert image.format == "PNG" and getattr(image, "n_frames", 1) == 1 and not image.info
+            assert all(g < 70 for r, g, b in image.get_flattened_data())
+    pixels = crop_bytes(blobs, specimen, region(specimen, 75, 50, 20, 20))
+    with Image.open(io.BytesIO(pixels)) as image:
+        blue(image.getpixel((10, 10)))
+    with Image.open(io.BytesIO(data)) as original:
+        expected = ImageOps.exif_transpose(original).convert("RGB")
+        with Image.open(io.BytesIO(blobs.get(result["view_derivative"]["blob_ref"]))) as view:
+            assert view.tobytes() == expected.tobytes()
+
+
+def test_mpo_corrupt_offsets_still_decode_physical_frame_zero(tmp_path):
+    data = bytearray(mpo())
+    start = data.index(b"MPF\0") + 4
+    endian = "<" if data[start:start + 2] == b"II" else ">"
+    ifd = start + struct.unpack_from(endian + "I", data, start + 4)[0]
+    count = struct.unpack_from(endian + "H", data, ifd)[0]
+    for index in range(count):
+        entry = ifd + 2 + index * 12
+        if struct.unpack_from(endian + "H", data, entry)[0] == 0xB002:
+            offset = start + struct.unpack_from(endian + "I", data, entry + 8)[0]
+            struct.pack_into(endian + "I", data, offset + 8, 123456789)
+            struct.pack_into(endian + "I", data, offset + 16 + 8, 987654321)
+            break
+    else:
+        pytest.fail("fixture has no MP entries")
+    blobs = LocalBlobs(tmp_path)
+    result = verify(bytes(data), blobs, policy(enable_mpo=True))
+    with Image.open(io.BytesIO(blobs.get(result["processing_derivative"]["blob_ref"]))) as image:
+        blue(image.getpixel((90, 60)))
+        assert image.getpixel((10, 10))[0] > 180
+
+
+@pytest.mark.parametrize("active", [None, codec_policy_for(("JPEG", "PNG"))])
+def test_mpo_disabled_keeps_exact_refusal(tmp_path, active):
+    assert decode_image(mpo(), "MPO", active or CodecPolicy())[0].reason == "codec_disabled"
+    with pytest.raises(ValueError, match="^Image decoder format not supported$"):
+        verify(mpo(), LocalBlobs(tmp_path), active)
+
+
+@pytest.mark.parametrize("orientation", [1, 6])
+def test_fitted_grid_crop_and_mapping_to_original(tmp_path, orientation):
+    from specimen_digitization.application.source_pixels import source_image
+    from specimen_digitization.application.workflow import crop_bytes
+
+    data = encoded(square_image(), orientation=orientation)
+    blobs = LocalBlobs(tmp_path)
+    active = policy(fit_max_pixels=10_000)
+    result = verify(data, blobs, active, size=(240, 160))
+    specimen = as_specimen(result, data)
+    width, height = result["width"], result["height"]
+    metadata = result["processing_derivative"]
+    assert width * height <= active.fit_max_pixels
+    assert len(blobs.get(metadata["blob_ref"])) <= active.max_output_bytes
+    assert (metadata["source_width"], metadata["source_height"]) == (240, 160)
+    assert metadata["transform"]["original_width"] == width
+    assert metadata["transform"]["original_height"] == height
+    assert metadata["transform"]["orientation"] == orientation
+    assert result["pixel_basis"] == metadata["coordinate_space"] == "scaled_original_pixel_edges"
+    assert metadata["conversion"][-1] == "fit_sam_input_lanczos"
+    assert blobs.get(result["blob_ref"]) == data
+    x, y = int(width * .375), int(height * .375)
+    with source_image(specimen.asset, blobs) as image:
+        assert image.size == (width, height)
+        blue(image.getpixel((x, y)))
+    pixels = crop_bytes(blobs, specimen, region(specimen, x - 2, y - 2, 4, 4))
+    with Image.open(io.BytesIO(pixels)) as image:
+        blue(image.getpixel((2, 2)))
+    with Image.open(io.BytesIO(data)) as original:
+        blue(original.getpixel((int(x * metadata["source_width"] / width),
+                                int(y * metadata["source_height"] / height))))
+    with pytest.raises(ValueError, match="^Declared image dimensions mismatch$"):
+        verify(data, blobs, active, size=(239, 160))
+
+
+def test_byte_fitting_and_exhausted_output_limit(tmp_path, monkeypatch):
+    from specimen_digitization.application import image_codecs
+
+    noise = Image.frombytes("RGB", (200, 160), random.Random(8).randbytes(200 * 160 * 3))
+    data = encoded(noise, "PNG")
+    active = policy(max_output_bytes=4_000)
+    assert len(data) > active.max_output_bytes
+    result, output = decode_image(data, "RASTER", active, fit=True)
+    assert result.status == "decoded", result.reason
+    assert len(output) <= active.max_output_bytes
+    assert result.provenance.source_width == 200
+    assert result.provenance.source_height == 160
+    with Image.open(io.BytesIO(output)) as image:
+        assert image.width * image.height < 200 * 160
+    # Force an encoder that cannot satisfy the cap, to exercise all three retries.
+    (tmp_path / "input").write_bytes(data)
+    saves = []
+
+    def cannot_fit(self, fp, **kwargs):
+        saves.append(self.size)
+        fp.write(b"x" * (active.max_output_bytes + 1))
+
+    monkeypatch.setattr(image_codecs, "_limits", lambda _: (True, True))
+    monkeypatch.setattr(Image.Image, "save", cannot_fit)
+    image_codecs._decode_worker(dict(directory=str(tmp_path), family="RASTER", fit=True,
+                                    policy=active.model_dump(mode="json")))
+    assert len(saves) == 4
+    assert json.loads((tmp_path / "result.json").read_text()) == {
+        "status": "rejected", "error": "codec_output_limit_exceeded"}
+
+
+def test_fitted_sam_request_uses_derivative_and_fitted_dimensions(tmp_path, monkeypatch):
+    from test_sam_canonical_source import sent_requests
+
+    blobs = LocalBlobs(tmp_path / "blobs")
+    data = encoded(square_image(), orientation=6)
+    result = verify(data, blobs, policy(fit_max_pixels=10_000))
+    derivative = result["processing_derivative"]
+    requests = sent_requests(monkeypatch, tmp_path / "sam", as_specimen(result, data))
+    for request in requests:
+        assert request["blob_ref"] == derivative["blob_ref"]
+        assert request["sha256"] == derivative["derivative_sha256"]
+        assert request["width"] * request["height"] <= 10_000
+        assert (request["width"], request["height"]) == (result["width"], result["height"])
+
+
+def large_jpeg(size=(8192, 5464)):
+    image = Image.linear_gradient("L").resize(size).convert("RGB")
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((1000, 800, 2200, 1800), fill="blue")
+    draw.ellipse((4000, 3000, 5000, 4000), fill="red")
+    data = encoded(image)
+    image.close()
+    return data
+
+
+@pytest.fixture(scope="module")
+def large_files():
+    return large_jpeg(), encoded(Image.new("RGB", (7072, 7072), "white"))
+
+
+def test_real_size_default_policy_and_hard_ceiling(tmp_path, large_files, monkeypatch):
+    from specimen_digitization.application import image_codecs
+
+    original_decode = image_codecs.decode_image
+    requested = []
+
+    def host_decode(data, hint, active, **kwargs):
+        requested.append(active)
+        if sys.platform == "darwin":
+            active = active.model_copy(update={"require_memory_limit": False})
+        return original_decode(data, hint, active, **kwargs)
+
+    monkeypatch.setattr(image_codecs, "decode_image", host_decode)
+    blobs = LocalBlobs(tmp_path)
+    started = time.monotonic()
+    result = verify(large_files[0], blobs, size=(8192, 5464))
+    elapsed = time.monotonic() - started
+    print(f"8192x5464 verify_photo wall_seconds={elapsed:.3f}")
+    assert requested == [CodecPolicy()]
+    assert result["width"] * result["height"] <= 16_000_000
+    assert len(blobs.get(result["processing_derivative"]["blob_ref"])) <= 25_000_000
+    assert result["processing_derivative"]["source_width"] == 8192
+    assert result["processing_derivative"]["source_height"] == 5464
+    with pytest.raises(ValueError, match="^Decoded image resolution limit exceeded$"):
+        verify(large_files[1], blobs)
+
+
+def test_fitted_asset_regions_and_derivative_integrity(tmp_path):
+    from specimen_digitization.application.integrity import EvidenceIntegrityError, verify_evidence
+
+    blobs = LocalBlobs(tmp_path)
+    data = encoded(square_image(), orientation=6)
+    result = verify(data, blobs, policy(fit_max_pixels=10_000))
+    specimen = as_specimen(result, data)
+    specimen = specimen.model_copy(update={"run": specimen.run.model_copy(update={
+        "regions": [region(specimen, 0, 0, result["width"], result["height"])],
+    })})
+    verify_evidence(specimen, blobs)
+    ref = result["processing_derivative"]["blob_ref"]
+    original_get = blobs.get_bounded
+    blobs.get_bounded = lambda key, limit: b"altered" if key == ref else original_get(key, limit)
+    with pytest.raises(EvidenceIntegrityError, match="evidence_integrity_failure"):
+        verify_evidence(specimen, blobs)
+
+
+@pytest.mark.parametrize("kind", ["over_ceiling", "mpo", "bytes", "unknown"])
+def test_bulk_staging_rejection_is_actionable(tmp_path, large_files, kind):
+    from specimen_digitization.application.api import local_app, SYNTHETIC_COLLECTION
+    from specimen_digitization.application.domain import Principal, Scope
+    from specimen_digitization.application.intake_models import DraftInput, DraftItemInput
+    from specimen_digitization.application.intake_worker import IntakeWorker
+    from test_application import TOKEN, PREFIX
+
+    service = local_app(tmp_path, TOKEN).state.intake
+    p = Principal(user_id="synthetic-reviewer", role="reviewer", scope=Scope(
+        organization_id=PREFIX.split("/")[-1], collection_id=SYNTHETIC_COLLECTION))
+    data = {"over_ceiling": large_files[1], "mpo": mpo(), "bytes": b"x" * 25_000_001,
+            "unknown": b"not an image"}[kind]
+    draft = service.create_draft(p, DraftInput(client_id="fit-errors"))
+    # The byte-ceiling case models a remote reader returning too many bytes.
+    size = min(len(data), 25_000_000)
+    item = service.add_item(p, draft["id"], DraftItemInput(
+        client_id="photo", filename="photo.jpeg", media_type="image/jpeg",
+        size_bytes=size, sha256=hashlib.sha256(data).hexdigest(), source={"provider": "files"}))
+    current = service.item(p, item["id"])
+    current.update(chunks=[{"ref": service.blobs.put(data)}], offset=size)
+    service.save(p, "intake_item", current)
+    service.enqueue(p, item["id"], "stage", wake=False)
+    IntakeWorker(service).drain(p)
+    saved = service.item(p, item["id"])
+    assert saved["state"] == "needs_attention"
+    details = saved["error"]
+    assert (details["code"], details["action"], details["retryable"]) == ("image_rejected", "replace", False)
+    expected = {
+        "over_ceiling": "Photos must be 50 megapixels or smaller, and at most 20,000 pixels on each side. Upload a smaller copy and keep the original.",
+        "mpo": "This photo format is not accepted for this collection. Upload a JPEG or PNG copy and keep the original.",
+        "bytes": "Photos must be 25 MB or smaller. Export a smaller copy, for example a JPEG at a lower quality setting, and upload that. Keep the original.",
+        "unknown": "This photo could not be read. Upload it again or choose another file.",
+    }
+    assert details["message"] == expected[kind]
+
+
+# Computed using this module's generated fixtures on detached deb4d54a.
+INVARIANT_PINS = {
+    "JPEG": (
+        "5754e45fc4a7c41da9c2dde7bd8ddf228686ffb435e9b3bc83a5cf8fe473529b",  # pragma: allowlist secret
+        "a1d6e42c4a76f082ca4663134704c83d437d2987d4a679cedf5b406a2653b349",  # pragma: allowlist secret
+    ),
+    "PNG": (
+        "c6137c90503857eb433c86c5faabb0cc1b91917d8f10d8759c2d32a0f269d201",  # pragma: allowlist secret
+        "48de44e87d83cfa3ed1468a81cd7edeaa7379f9eb42b9276812767df5cf06328",  # pragma: allowlist secret
+    ),
+}
+
+
+def invariant_data(fmt):
+    return encoded(square_image((3000, 2000)), orientation=6) if fmt == "JPEG" else encoded(square_image((1200, 900)), "PNG")
+
+
+def hashes(result, blobs):
+    view = blobs.get(result["view_derivative"]["blob_ref"])
+    return (hashlib.sha256(view).hexdigest(), hashlib.sha256(json.dumps(
+        result, sort_keys=True, separators=(",", ":")).encode()).hexdigest())
+
+
+@pytest.mark.parametrize("fmt", ["JPEG", "PNG"])
+def test_insect_invariance_and_fit_false_raster(tmp_path, fmt):
+    blobs = LocalBlobs(tmp_path)
+    data = invariant_data(fmt)
+    result = verify(data, blobs, codec_policy_for(("JPEG", "PNG")), media="image/jpeg" if fmt == "JPEG" else "image/png")
+    assert hashes(result, blobs) == INVARIANT_PINS[fmt]
+    assert blobs.get(result["blob_ref"]) == data
+    assert result["processing_derivative"] is None
+    assert result["pixel_basis"] == "original_pixel_edges"
+    decoded, output = decode_image(data, "RASTER", policy())
+    assert decoded.status == "decoded", decoded.reason
+    assert output == blobs.get(result["view_derivative"]["blob_ref"])
+    # Entire fit=False provenance equals the old record, with no new nullable fields.
+    view = dict(result["view_derivative"])
+    view.pop("blob_ref")
+    assert decoded.provenance.model_dump(mode="json") == {
+        **view, "family": "RASTER", "actual_format": fmt, "codec": "Pillow", "codec_version": "12.3.0",
+        "native_library_version": None, "coordinate_space": "original_pixel_edges", "sensor_crop": None,
+        "conversion": ["exif_orientation", "rgb8", "metadata_strip"],
+        "memory_limit_enforced": sys.platform != "darwin", "cpu_limit_enforced": True,
+        "metadata_policy": "strip_all", "algorithm_version": "bounded-codec-png-v1",
+    }
+
+
+def test_sam_limits_match_codec_contract():
+    from specimen_digitization.application import image_codecs, sam3_server
+
+    assert image_codecs.SAM_MAX_PIXELS == sam3_server.MAX_PIXELS == 16_000_000
+    assert image_codecs.SAM_MAX_BYTES == sam3_server.MAX_BYTES == 25_000_000
+
+
+def test_mpo_policy_gates_preserve_limits_and_worker_checks_source(tmp_path):
+    from specimen_digitization.application.image_quality import ImageLimits
+
+    active = policy(enable_mpo=True, fit_max_pixels=10_000, max_output_bytes=5_000,
+                    fit_source_limits=ImageLimits(max_pixels=50_000))
+    approved = codec_policy_for(iter(("JPEG", "MPO")), active)
+    assert approved == active
+    assert codec_policy_for(("MPO",)).enable_mpo
+    assert not codec_policy_for(("JPEG",), active).enable_mpo
+    assert not codec_policy_for(("MPO",), policy()).enable_mpo
+    assert decode_image(encoded(square_image()), "MPO", active, fit=True)[0].reason == "mpo_signature_missing"
+    invalid = encoded(square_image(), orientation=9)
+    assert decode_image(invalid, "RASTER", active, fit=True)[0].reason == "invalid_exif_orientation"
+    out = io.BytesIO()
+    first = square_image()
+    first.save(out, "TIFF", save_all=True, append_images=[first])
+    assert decode_image(out.getvalue(), "RASTER", active, fit=True)[0].reason == "multi_frame_image_not_supported"
+    # The source ceiling is checked before fitting or loading pixels.
+    too_big = encoded(square_image((300, 200)))
+    assert decode_image(too_big, "RASTER", active, fit=True)[0].reason == "resolution_limit_exceeded"
+
+
+def test_canonical_png_parent_enforces_byte_limit(tmp_path, monkeypatch):
+    active = policy(enable_mpo=True, max_output_bytes=5_000)
+    real_save = Image.Image.save
+
+    def oversized_canonical(self, fp, *args, **kwargs):
+        real_save(self, fp, *args, **kwargs)
+        fp.write(b"x" * active.max_output_bytes)
+
+    data = mpo()
+    monkeypatch.setattr(Image.Image, "save", oversized_canonical)
+    with pytest.raises(ValueError, match="^Canonical image byte limit exceeded$"):
+        verify(data, LocalBlobs(tmp_path), active)
+
+
+def test_heic_fit_retains_primary_grid_source_dimensions(tmp_path):
+    from test_image_codecs import heic
+
+    data = heic(6)
+    active = policy(enable_heic=True, fit_max_pixels=1_000)
+    unfitted, _ = decode_image(data, "HEIC", active)
+    assert unfitted.status == "decoded", unfitted.reason
+    original_size = (unfitted.provenance.transform.original_width,
+                     unfitted.provenance.transform.original_height)
+    result = verify(data, LocalBlobs(tmp_path), active, media="image/heic", size=original_size)
+    assert result["width"] * result["height"] <= active.fit_max_pixels
+    assert result["pixel_basis"] == "scaled_decoded_heif_primary_pixel_edges"
+    assert (result["processing_derivative"]["source_width"],
+            result["processing_derivative"]["source_height"]) == original_size

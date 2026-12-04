@@ -721,9 +721,17 @@ class BulkIntakeController extends ChangeNotifier {
       Future<_PreparedPhoto> prepare(XFile file) async {
         try {
           final size = await file.length();
-          if (size == 0 || size > 25000000) {
+          if (size == 0) {
             throw const ApiFailure(
-              'Photos must be non-empty and 25 MB or smaller.',
+              'This photo is empty. Choose another file.',
+              code: 'image_size',
+            );
+          }
+          if (size > 25000000) {
+            throw const ApiFailure(
+              'Photos must be 25 MB or smaller. Export a smaller copy, for '
+              'example a JPEG at a lower quality setting, and add that instead. '
+              'Keep the original.',
               code: 'image_size',
             );
           }

@@ -125,7 +125,9 @@ API = {
 # Provider applications remain unavailable until their reviewed configuration
 # names real client IDs, callback URLs, and pinned client-secret versions.
 INTAKE = {
-    "service_account": API["service_account"], "cpu": "1", "memory": "1Gi",
+    # 2Gi: staging decodes an original of up to 50 MP in the bounded codec child (about 0.5 GB measured for a
+    # 44.8 MP camera JPEG) while the parent holds the upload; 1Gi left too little room (application/intake_image.py).
+    "service_account": API["service_account"], "cpu": "1", "memory": "2Gi",
     "timeout_seconds": 3600, "max_retries": 2,
     "command": ["python"],
     "args": ["-m", "specimen_digitization.application.intake_worker", "--max-seconds", "3300"],

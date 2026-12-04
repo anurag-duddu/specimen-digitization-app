@@ -15,7 +15,7 @@ from .collection_profiles import FrozenRecord
 class ImageLimits(FrozenRecord):
     max_bytes: int = Field(default=25_000_000, gt=0, le=25_000_000)
     max_axis: int = Field(default=20_000, gt=0, le=20_000)
-    max_pixels: int = Field(default=40_000_000, gt=0, le=40_000_000)
+    max_pixels: int = Field(default=40_000_000, gt=0, le=50_000_000)
     allowed_formats: tuple[Literal["JPEG", "PNG", "TIFF"], ...] = ("JPEG", "PNG")
     sample_axis: int = Field(default=256, ge=8, le=512)
 
