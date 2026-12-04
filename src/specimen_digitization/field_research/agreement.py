@@ -1623,7 +1623,7 @@ def written_alike(readings: Sequence[Reading], literal: str) -> bool:
     return True
 
 
-def image_names(reading: Reading, literal: str, *, exact: bool = False) -> bool:
+def image_names(reading: Reading, literal: str, *, exact: bool = False, beside: bool = True) -> bool:
     """Whether the first pass names this reading's text at the literal (rule 3's IMAGE):
     at every place the reading writes it, every covering unit's image is the reading's own
     text there, letter case and spacing aside (agreement_key), or character for character
@@ -1633,7 +1633,8 @@ def image_names(reading: Reading, literal: str, *, exact: bool = False) -> bool:
     plexippus"), or a text the readers write differently there ("cloud" and "rain" before
     "forest"), is not on the label. A unit the readers write alike bounds nothing. A unit
     whose image is uncertain, or another reader's different text, names nothing for it.
-    The units' fields advice takes no part."""
+    The units' fields advice takes no part. With `beside` false the units next to the
+    covering units are not read (image_backs)."""
     from specimen_digitization.application.reading_units import NOT_VISIBLE, UNCERTAIN
 
     places = covering_units(reading, literal)
@@ -1647,6 +1648,8 @@ def image_names(reading: Reading, literal: str, *, exact: bool = False) -> bool:
             if unit.image in (UNCERTAIN, NOT_VISIBLE) or (
                     unit.image != own if exact else agreement_key(unit.image) != agreement_key(own)):
                 return False
+        if not beside:
+            continue
         first, last = units.index(cover[0]), units.index(cover[-1])
         for step, at in ((-1, first - 1), (1, last + 1)):
             while 0 <= at < len(units) and _differs(units[at]):
@@ -1654,6 +1657,39 @@ def image_names(reading: Reading, literal: str, *, exact: bool = False) -> bool:
                     return False
                 at += step
     return True
+
+
+def image_backs(task: FieldTask, group: Sequence[Reading], each: Sequence[frozenset[str]], reading: Reading,
+        text: str, *, exact: bool = False) -> bool:
+    """image_names for a candidate's text of one reader of a label (`group`, its readings; `each`,
+    the texts offered for the field that each of them writes), as the settlement rule asks it.
+    On a run whose profile declares its fields (FieldTask.declared), a text every reader of the
+    label writes alike (written_alike: each writes it, and no unit it covers differs between
+    them) is named by the image at its own units alone: a unit beside it that the readers
+    write differently, or that one of them leaves out, bounds nothing. The owner's ruling of
+    2026-12-04 on that condition: "Yeah I mean the whole harness is there to catch and fix
+    right. It can relax. We're relying on the harness for final not on first readings alone".
+    Not where a reader's own text offered for the field runs on past it (_runs_on: one
+    reader's "Bituminous Shale, 'Pyrolusite'" around every reader's "Bituminous Shale,"): there
+    the label itself offers the longer value, and the units beside the text are read as before.
+    What answers for a value no reader's candidate runs past: the second opinion, which fills
+    the record on its own and marks every settled field but the catalogue number that it reads
+    otherwise or did not judge (second_opinion.derived; a mark on a mandatory field holds the
+    record), and, for the catalogue number, the place check of every reading's own line
+    (checks.catalogue_refusal), which reads a number joined to more of an identifier as not
+    the number. Where one reader writes the text otherwise, and on an insect run, the units
+    beside it are read as before."""
+    alone = (task.declared and written_alike(group, text)
+        and not any(_runs_on(other, text, own) for other, own in zip(group, each)))
+    return image_names(reading, text, exact=exact, beside=not alone)
+
+
+def _runs_on(reading: Reading, text: str, texts: Iterable[str]) -> bool:
+    """Whether some place the reading writes `text` lies inside a longer place of another of
+    `texts` in it (_within asks it of every place)."""
+    return any(low <= start and end <= high and (low, high) != (start, end)
+        for start, end in literal_places(reading.text, text)
+        for one in texts if one != text for low, high in literal_places(reading.text, one))
 
 
 def _key_offset(text: str, key: str) -> int | None:
@@ -1807,7 +1843,7 @@ def _spelled(task: FieldTask, group: Sequence[Reading], each: Sequence[frozenset
     texts a source confirms); else the first reader's spelling (_spelling)."""
     for reading, own in zip(group, each):
         for text in sorted(own):
-            if agreement_key(text) in keys and image_names(reading, text, exact=True):
+            if agreement_key(text) in keys and image_backs(task, group, each, reading, text, exact=True):
                 return text
     for reading, own in zip(group, each):
         for text in sorted(own):
@@ -1872,7 +1908,13 @@ def labels_by_rule(task: FieldTask, regions: Mapping[str, Sequence[Reading]],
     5. Several have (a candidate inside a backed one at the same place, _nested, is no
        rival of it at those places and takes no part): with an IMAGE or a SOURCE backing among them, the best-backed settles
        (SOURCE above IMAGE above TEXT, then more readers, then the earlier reader), marked
-       (CONTESTED), the others listed in Label.others; when two or more rank first alike
+       (CONTESTED), the others listed in Label.others; on a run whose profile declares its
+       fields, a candidate the image names and no source backs ranks last where, at
+       every place it is written, another backed candidate is written over the same units
+       by MIN_BACKING_READERS readers or more and by more readers than write it there
+       (the owner, 2026-12-04, of one reader's "Nininge"
+       settled over two readers' "Nininger": "Nininger should have been fixed by
+       harness"); when two or more rank first alike
        (the same first reader too), the label does not settle and their texts are its
        options (Label.tied); with no IMAGE or SOURCE backing among them, the label does not
        settle, and the backed candidates' texts are its options.
@@ -1935,7 +1977,7 @@ def _settle_by_rule(task: FieldTask, group: Sequence[Reading], each: Sequence[fr
     order = {reading.observation_id: index for index, reading in enumerate(group)}
 
     def named(keys: frozenset[str]) -> bool:
-        return any(image_names(reading, text) for reading, own in zip(group, each) for text in own
+        return any(image_backs(task, group, each, reading, text) for reading, own in zip(group, each) for text in own
             if key_of.get(text, agreement_key(text)) in keys)
 
     confirmed, basis = (_confirmed_group(task, list(by_key.values()), answers, blocked) if sourced else (None, None))
@@ -2000,8 +2042,46 @@ def _settle_by_rule(task: FieldTask, group: Sequence[Reading], each: Sequence[fr
         return Label(texts, candidates=tuple(candidates), blocked=blocked,
             options=tuple(literal_of[candidate] for candidate in sorted(backed, key=lambda c: c.first)))
 
+    def votes() -> dict[tuple[str, ...], dict[int, set[str]]]:
+        """At each place (the units a text covers, whole), the readers that write each
+        backed candidate there, by the candidate's index in `backed`. A reader that writes
+        one candidate's text inside another's at a place ("Gomphoceras" inside its own
+        "(Gomphoceras-") writes the outer one there and is counted for it alone."""
+        at: dict[tuple[str, ...], dict[int, set[str]]] = {}
+        for reading, own in zip(group, each):
+            spans = [(start, end, tuple(unit.id for unit in cover), index)
+                for index, candidate in enumerate(backed) for text in sorted(own & candidate.texts)
+                for (start, end), cover in _covered(reading, text) if cover]
+            for start, end, place, index in spans:
+                if not any(other != index and where == place and low <= start and end <= high
+                        and (low, high) != (start, end) for low, high, where, other in spans):
+                    at.setdefault(place, {}).setdefault(index, set()).add(reading.observation_id)
+        return at
+
+    def outvoted(candidate: Backed, at: Mapping[tuple[str, ...], Mapping[int, set[str]]]) -> bool:
+        """On a declared run, a candidate the image names and no source backs that ranks
+        below every other backed candidate, because at every
+        place it is written another backed candidate is written over the same units by
+        MIN_BACKING_READERS readers or more and by more readers than write it there: one
+        reader's spelling against two ("Nininge" beside two "Nininger"). The image's
+        judgement there is a choice between the readers' texts, so it repeats the one
+        reader and does not outweigh the others. The readers are counted at the place
+        itself (votes): a text more readers write somewhere else on the label outvotes
+        nothing."""
+        if not (task.declared and IMAGE in candidate.backings and SOURCE not in candidate.backings):
+            return False
+        mine = backed.index(candidate)
+        own = [counts for counts in at.values() if mine in counts]
+        return bool(own) and all(any(index != mine and MIN_BACKING_READERS <= len(readers) > len(counts[mine])
+            for index, readers in counts.items()) for counts in own)
+
+    cast = votes() if task.declared and len(backed) > 1 else {}
+
     def rank(candidate: Backed) -> tuple[int, int, int]:
-        return max(STRENGTH[kind] for kind in candidate.backings), candidate.readers, -candidate.first
+        # An outvoted candidate ranks below every other: Backed.readers also counts a reader
+        # whose longer text holds the candidate's, so the count alone could still put it first.
+        strength = 0 if outvoted(candidate, cast) else max(STRENGTH[kind] for kind in candidate.backings)
+        return strength, candidate.readers, -candidate.first
 
     best = max(backed, key=rank)
     if sum(rank(candidate) == rank(best) for candidate in backed) > 1:
