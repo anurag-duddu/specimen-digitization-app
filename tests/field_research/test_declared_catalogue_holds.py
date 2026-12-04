@@ -866,33 +866,82 @@ def test_a_reason_that_names_the_name_keeps_the_doubt_on_it(tmp_path, monkeypatc
     assert "name" not in field_step.read_alike(run, region, run.reasons)
 
 
-# A number one label writes whole and another inside a longer identifier ------------------------
+# A number one label writes whole and another writes differently -------------------------------
+# What the reviews of a4133889 and ce315f0d found: a check keyed on the answer's spelling
+# ("P 10018" in the text) is blind to the same number in another spacing on another label.
 
 
-@pytest.mark.parametrize(("line", "numbers"), [
-    ("P10018/1", {"P 10018"}), ("P 10018/1", {"P 10018"}), ("P 10018-a", {"P 10018"}),
-    ("P 10018", set()), ("FMNH P 10018.", set()), ("P 10018/P 10019", set()), ("No. P10018,", set()),
+@pytest.mark.parametrize(("line", "places"), [
+    ("P 10018", [True]), ("FMNH P 10018.", [True]), ("No. P10018,", [True]), ("p. 10018", [True]),
+    ("Field No. P10018", [True]),  # whole; what its line says is checks.OTHER_NUMBER's to read
+    ("P10018/1", [False]), ("P 10018/1", [False]), ("P 10018-a", [False]), ("P10018a", [False]),
+    ("P 100189", [False]), ("XP 10018", [False]), ("P 10018 and P10018b", [True, False]),
+    ("P-10018", [False]), ("P#10018a", [False]), ("P. - 10018", [False]), ("P ---- 10018", []),
+    ("P 10019", []), ("10018", []), ("Sandusky, Ohio", []),
 ])
-def test_a_number_written_inside_something_longer_is_listed_as_joined(line, numbers):
+def test_every_place_a_line_writes_a_numbers_characters_is_whole_or_not(line, places):
     rule = FOSSILS.catalogue_number
-    assert rule.joined(line) == {rule.read(number) for number in numbers}
+    assert rule.read("P10018") == "P 10018"
+    assert [whole for _, _, whole in rule.written("P 10018", line)] == places
 
 
-@pytest.mark.parametrize("longer", ["P10018/1", "P 10018/1", "P10018-a", "FMNH P10018/2"])
-def test_a_number_another_label_writes_inside_a_longer_identifier_does_not_settle(longer):
-    """What the review of a4133889 found: two readers write "P 10018" on one label and two
-    write the longer identifier on another, spaced differently, so the literal is in neither
-    of their texts and no line of theirs lists a second number."""
+def test_a_word_after_the_number_that_starts_with_its_series_letter_is_no_series():
+    """fossil-inverts/p1035-label in the paid sample: "Catalog #: P 1035 # pieces: 1". The
+    profile also takes the series after the digits ("56649 UC"), and "pieces" starts with P."""
+    rule = FOSSILS.catalogue_number
+    assert rule.prefix_after
+    assert [whole for _, _, whole in rule.written("P 1035", "Catalog #: P 1035 # pieces: 1")] == [True]
+    assert [whole for _, _, whole in rule.written("P 1035", "P 1035 pieces")] == [True]
+    assert [whole for _, _, whole in rule.written("P 1035", "1035 P and 1035-P. and 21035 P")] == [True, False, False]
+
+
+def test_a_bare_numbers_places_are_its_digits_wherever_they_stand():
+    rule = BIRDS.catalogue_number
+    assert rule.written("394548", "No. 394548") == [(4, 10, True)]
+    assert [whole for _, _, whole in rule.written("394548", "39454899 and PE394548 and 394548/1")] == [False] * 3
+
+
+@pytest.mark.parametrize(("other", "code"), [
+    ("P10018/1", "catalogue_literal_not_whole"), ("P 10018/1", "catalogue_literal_not_whole"),
+    ("P10018-a", "catalogue_literal_not_whole"), ("FMNH P10018/2", "catalogue_literal_not_whole"),
+    ("P10018a", "catalogue_literal_not_whole"), ("p10018A", "catalogue_literal_not_whole"),
+    ("Field No. P10018", "catalogue_other_number"), ("Loan: P.10018", "catalogue_other_number"),
+    ("USNM P10018", "catalogue_literal_not_whole"), ("XP10018", "catalogue_literal_not_whole"),
+    ("P-10018a", "catalogue_literal_not_whole"), ("P#10018", "catalogue_literal_not_whole"),
+])
+def test_a_number_another_label_writes_differently_does_not_settle(other, code):
+    """Two readers write "P 10018" on one label and two write `other` on another. The answer's
+    spelling is in neither of the second label's texts, and its lines list no second number."""
     from specimen_digitization.field_research import checks
 
     rule, heads = FOSSILS.catalogue_number, headings(FOSSILS)
-    assert checks.catalogue_refusal(rule, "P 10018", ["P 10018", "P 10018"], heads) is None
-    refusal = checks.catalogue_refusal(rule, "P 10018", ["P 10018", "P 10018", longer, longer], heads)
-    assert refusal is not None and refusal[0] == "catalogue_literal_not_whole"
+    assert checks.catalogue_refusal(rule, "P 10018", ["P 10018", "P 10018", "P10018", "FMNH P. 10018"], heads) is None
+    refusal = checks.catalogue_refusal(rule, "P 10018", ["P 10018", "P 10018", other, other], heads)
+    assert refusal is not None and refusal[0] == code
 
 
-def test_the_expert_refuses_a_number_another_label_writes_inside_a_longer_identifier():
+@pytest.mark.parametrize("other", ["P10018/1", "P10018a", "Field No. P10018"])
+def test_the_expert_refuses_a_number_another_label_writes_differently(other):
     script = Script(call("check_catalog_number", literal="P 10018"), answer("P 10018"),
-        {"outcome": "several_possibilities", "options": ["P 10018", "P10018/1"], "explanation": "Labels differ."})
-    ask(script, FOSSILS, KEY, four("P 10018", "P10018/1"), offered("P 10018", "P10018"))
-    assert "whole catalogue number" in retries(script.seen[2][0])[0]
+        {"outcome": "several_possibilities", "options": ["P 10018", "P10018"], "explanation": "Labels differ."})
+    ask(script, FOSSILS, KEY, four("P 10018", other), offered("P 10018", "P10018"))
+    assert len(retries(script.seen[2][0])) == 1
+
+
+@pytest.mark.parametrize(("other", "refusal"), [("P10018a", "catalogue_literal_not_whole"),
+    ("P10018/1", "catalogue_literal_not_whole"), ("Field No. P10018", "catalogue_other_number")])
+def test_the_step_refuses_a_number_another_label_writes_differently(other, refusal, tmp_path):
+    """Through the step, as test_one_number_spaced_two_ways_on_two_labels_settles: label 2's
+    readers agree with each other, and the scripted answer never met the expert's check."""
+    rig = headed(FOSSILS, tmp_path, **{KEY: "P 10018", "name": "Trilobita"})
+    two_labels(rig, KEY, "P 10018", other)
+    settle(rig, script_for(rig, **{KEY: resolved("P 10018"), "name": resolved("Trilobita")}))
+    run = rig.specimen.run
+    number = run.fields[KEY]
+    assert len(run.regions) == 2
+    assert number.state == ValueState.UNRESOLVED and not number.parsed
+    assert f"mandatory_unresolved:{KEY}" in run.reasons and run.disposition == Disposition.REVIEW
+    from specimen_digitization.field_research import checks
+
+    texts = [item.literal_text for item in run.observations]
+    assert checks.catalogue_refusal(FOSSILS.catalogue_number, "P 10018", texts, headings(FOSSILS))[0] == refusal

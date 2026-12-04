@@ -301,14 +301,6 @@ class CatalogueNumberRule(FrozenRecord):
         that write "183446/1" and "183446/2" do not both write "183446". Two whole
         numbers joined to each other by a stroke or a hyphen are both listed ("PE
         12345/P 23456", a range "183446-183450")."""
-        spans, _ = self._scan(line)
-        return [(start, end, value) for low, high, start, end, value in spans if not any(
-            a <= low and high <= b and (a, b) != (low, high) for a, b, *_ in spans)]
-
-    def _scan(self, line: str) -> tuple[list[tuple[int, int, int, int, str]], list[tuple[int, int, int, int, str]]]:
-        """The spans of one line the rule reads as a number, as (first word's start, last
-        word's end, text start, text end, number): those that stand apart (numbers), then
-        those that do not (joined)."""
         marks = ".,;:()[]{}\"'"
         words = list(re.finditer(r"[A-Za-z0-9.#]+", line))
         spans: list[tuple[int, int, int, int, str]] = []
@@ -319,24 +311,39 @@ class CatalogueNumberRule(FrozenRecord):
                 if value := self.read(literal):
                     start = word.start() + len(text) - len(text.lstrip(marks))
                     spans.append((word.start(), last.end(), start, start + len(literal), value))
-        read = list(spans)
         while True:
             starts, ends = {span[0] for span in spans}, {span[1] for span in spans}
             kept = [span for span in spans if _stands_apart(line, span[0], span[1], starts, ends)]
             if len(kept) == len(spans):
                 break
             spans = kept
-        return spans, [span for span in read if span not in spans]
+        return [(start, end, value) for low, high, start, end, value in spans if not any(
+            a <= low and high <= b and (a, b) != (low, high) for a, b, *_ in spans)]
 
-    def joined(self, line: str) -> frozenset[str]:
-        """The numbers of this rule's form one line writes only as part of something
-        longer: text the rule reads as a number that does not stand apart (numbers) and
-        does not lie inside a whole number of the line. "P10018/1" writes P 10018 so, and
-        "183446-2" writes 183446 so. A reading that writes a number this way wrote a
-        longer identifier, whatever its spacing, so the number is not whole in it."""
-        whole, parts = self._scan(line)
-        return frozenset(value for low, high, *_, value in parts
-            if not any(a <= low and high <= b for a, b, *_ in whole))
+    def written(self, number: str, line: str) -> list[tuple[int, int, bool]]:
+        """Every place one line writes the characters of `number` (a value `read` gives),
+        whatever stands around them: where, and whether a whole number of the line that
+        reads as `number` holds the place (numbers), in which case the place is that
+        number's own. The characters are the series as `read` takes it (any case, a full
+        stop after a letter), up to three characters that are no letter or digit, and the
+        digits; or the digits alone for a bare number. So "P10018/1", "P10018a",
+        "P 100189", "XP 10018" and "P-10018" (a form `read` does not take) each write
+        P 10018 and not whole, in any spacing; "Field No. P10018" writes it whole, and
+        what its line says about it is the caller's to read (writes, checks.OTHER_NUMBER)."""
+        series, _, digits = number.rpartition(" ")
+        letters = "".join(rf"{re.escape(letter)}\.?" for letter in series)
+        between = r"[^0-9A-Za-z\n]{0,3}"
+        forms = [rf"{letters}{between}{re.escape(digits)}" if series else re.escape(digits)]
+        if series and self.prefix_after:
+            # The series after the digits ends there: "1035 # pieces" does not write "1035 P".
+            forms.append(rf"{re.escape(digits)}{between}{letters}(?![A-Za-z])")
+        whole = [(start, end) for start, end, value in self.numbers(line) if value == number]
+        places: dict[tuple[int, int], bool] = {}
+        for form in forms:
+            for match in re.finditer(form, line, re.ASCII | re.IGNORECASE):
+                held = next(((start, end) for start, end in whole if start <= match.start() and match.end() <= end), None)
+                places[held or match.span()] = held is not None
+        return [(start, end, held) for (start, end), held in sorted(places.items())]
 
     def writes(self, text: str, literal: str, headings: Sequence[str] = ()) -> bool:
         """Whether a reading writes `literal` as a whole number of this rule's form: on one

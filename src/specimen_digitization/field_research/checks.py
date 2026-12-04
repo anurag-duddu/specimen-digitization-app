@@ -1208,31 +1208,36 @@ def catalogue_refusal(rule, literal: str, texts: Sequence[str], headings: Sequen
     """Why a literal the profile's rule reads as a number may not settle a declared catalogue
     number from these readings, as (code, what to tell the expert); None when it may. One
     function for the expert's answer check and for the step, which repeats it on the answer
-    it is about to store, an answer the settlement rule made from options included:
+    it is about to store, an answer the settlement rule made from options included.
+
+    The readings are asked what they write by the rule's own reading of them
+    (CatalogueNumberRule.written: every place a line writes the number's characters, in any
+    spacing), never by the answer's spelling: "P 10018" on one label does not hide
+    "P10018a" or "Field No. P10018" on another.
     - a reading says the specimen is uncatalogued;
-    - a line that writes the literal marks its number as a field or locality number, a
-      count or a date;
+    - a line that writes the number, or the literal, marks it as a field, locality,
+      accession or loan number, a count or a date;
     - the readings write two different numbers of the rule's form (CatalogueNumberRule.numbers);
-    - the literal is not the one whole number the readings write, or a reading that holds
-      its text does not write it whole (CatalogueNumberRule.writes: digits from inside a
-      longer run or identifier, beside another series' letters, or after any word that is
-      not the field's own heading, the museum's name or a plain word for a number), or a
-      reading writes the number, in any spelling, as part of a longer identifier
-      (CatalogueNumberRule.joined: "P10018/1" beside another label's "P 10018")."""
+    - the literal is not the one whole number the readings write; or a line writes the
+      number's characters and not whole (inside a longer run or identifier: "39454899",
+      "183446/1", "P10018a"); or a line writes it whole and not as this field's number
+      (CatalogueNumberRule.writes: beside another series' letters, or after any word that
+      is not the field's own heading, the museum's name or a plain word for a number)."""
     number = rule.read(literal)
+    lines = [line for text in texts for line in text.splitlines()]
+    places = [(line, place) for line in lines for place in (rule.written(number, line) if number else ())]
     if any(UNCATALOGUED.search(text) for text in texts):
         return ("catalogue_uncatalogued", "A reading says this specimen is uncatalogued "
             "or not cataloged. No catalogue number can resolve from these readings.")
-    if any(literal in line and OTHER_NUMBER.search(line) for text in texts for line in text.splitlines()):
+    if any(OTHER_NUMBER.search(line) for line in {*(line for line, _ in places), *(line for line in lines if literal in line)}):
         return ("catalogue_other_number", "This literal is written with a field, locality, accession "
             "or loan number, count or date marker. It cannot settle the catalogue number.")
-    found = {value for text in texts for line in text.splitlines() for _, _, value in rule.numbers(line)}
+    found = {value for line in lines for _, _, value in rule.numbers(line)}
     if len(found) > 1:
         return ("catalogue_numbers_differ", "The readings write two different accepted "
             "catalogue numbers. Answer several_possibilities with each number; never choose one.")
     if (number is None or found != {number}
-            or any(literal in text and not rule.writes(text, literal, headings) for text in texts)
-            or any(number in rule.joined(line) for text in texts for line in text.splitlines())):
+            or any(not whole or not rule.writes(line, line[start:end], headings) for line, (start, end, whole) in places)):
         return ("catalogue_literal_not_whole", "The literal must be a whole catalogue "
             "number of this collection as the readings write it, including its series. "
             "Never take bare digits from a prefixed number, a number from inside another token, "
