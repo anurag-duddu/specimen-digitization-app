@@ -22,7 +22,7 @@ import test_step as rig_module
 from PIL import Image
 from test_step import make_specimen
 
-from specimen_digitization.application import upright, upright_step
+from specimen_digitization.application import bounded_effect, lane_allowance, tenant_budget, upright, upright_step
 from specimen_digitization.application.collection_profiles import (
     CollectionProfile,
     UprightRule,
@@ -628,6 +628,8 @@ def test_the_whole_frame_fallback_region_gets_its_turn_too(tmp_path):
     ("no_adapter", "switched_off"),
     ("unpriced", "unconfigured"),
     ("no_cost_room", "budget"),
+    ("no_allowance_room", "budget"),
+    ("no_cap_room", "budget"),
     ("attempts", "attempts_used"),
     ("no_token_room", "run_limit"),
     ("no_call_room", "run_limit"),
@@ -651,6 +653,10 @@ def test_a_step_that_cannot_ask_ends_not_decided_and_reserves_nothing(tmp_path, 
         # Room for the largest reservation ahead, and not for the label's call beside it.
         run.profile.execution = policy.model_copy(update={"approved_cost_limit_micros":
             run.usage.reserved_cost_micros + upright_step._ahead(run)[2] + 1})
+    elif change in ("no_allowance_room", "no_cap_room"):
+        # The shared ledger has the label's two calls, and not the largest reservation ahead
+        # beside them: the first pass could not reserve once the step had.
+        shared_ledger(workflow, run, change == "no_cap_room", label_cost(run) + upright_step._ahead(run)[2] - 1)
     elif change == "attempts":
         run.attempts["upright"] = policy.max_attempts
     elif change == "no_token_room":
@@ -673,7 +679,8 @@ def test_a_step_that_cannot_ask_ends_not_decided_and_reserves_nothing(tmp_path, 
         ahead = upright_step._seconds_ahead(run)
         assert ahead == len(run.profile.routes) * policy.reader_timeout_seconds + 4 * policy.external_timeout_seconds
         run.profile.execution = policy.model_copy(update={"max_active_seconds":
-            run.usage.active_seconds + run.usage.reserved_active_seconds + ahead + upright_step.MIN_CALL_SECONDS - 1})
+            run.usage.active_seconds + run.usage.reserved_active_seconds + ahead
+            + upright_step.MIN_CALL_SECONDS + upright_step.CLEANUP_SECONDS - 1})
     elif change == "no_record_room":
         from specimen_digitization.application import second_opinion_step
 
@@ -689,6 +696,8 @@ def test_a_step_that_cannot_ask_ends_not_decided_and_reserves_nothing(tmp_path, 
     assert upright_calls(ended) == [] and turn_rows(ended) == []
     assert ended.regions[0].rotation_quarter_turns == 0
     assert getattr(adapters, "asked", []) == []
+    if change in ("no_allowance_room", "no_cap_room"):
+        assert reserved_on(workflow, ended, change == "no_cap_room") == 0
     # It is not asked again: the next step is the first reading.
     assert not upright_step.pending(ended)
     step()
@@ -786,10 +795,118 @@ def test_the_step_takes_only_the_time_the_mandatory_steps_ahead_cannot_need(tmp_
     adapters.upright_turn = watched
     decided = step().run
     assert seen == {"reserved": segmented.run.usage.reserved_active_seconds + 40, "intent": 40}
-    assert all(upright_step.MIN_CALL_SECONDS <= asked[2] <= 40 for asked in adapters.asked)
+    # Each call's deadline ends before the step's time does, by the child's cleanup.
+    assert all(upright_step.MIN_CALL_SECONDS <= asked[2] <= 40 - upright_step.CLEANUP_SECONDS for asked in adapters.asked)
     assert decided.regions[0].rotation_quarter_turns == 1
     left = decided.profile.execution.max_active_seconds - decided.usage.active_seconds - decided.usage.reserved_active_seconds
     assert left >= ahead
+
+
+def test_a_call_that_runs_to_its_deadline_and_is_cleaned_up_stays_inside_the_time_reserved(tmp_path):
+    """A child that stalls to its deadline is then ended and killed (bounded_effect._cleanup:
+    three seconds at most). That time is charged, and still falls inside what the step
+    reserved, so the steps ahead keep all their time."""
+    assert upright_step.CLEANUP_SECONDS > bounded_effect.TERMINATE_GRACE_SECONDS + bounded_effect.KILL_GRACE_SECONDS
+    canvas, box = photo(1)
+    now = {"at": 100.0}
+    step, adapters, workflow, _ = start(tmp_path, lambda blobs: Asked(blobs, [box], [reply(2)]), canvas,
+        monotonic=lambda: now["at"])
+    segmented = step()
+    run = segmented.run
+    ahead = upright_step._seconds_ahead(run)
+    run.profile.execution = run.profile.execution.model_copy(update={
+        "max_active_seconds": run.usage.active_seconds + run.usage.reserved_active_seconds + ahead + 40})
+    segmented = workflow.repository.save(rig_module.worker_principal(), segmented, segmented.version, "test-stall", "stall")
+    first_call = adapters.upright_turn
+
+    def stalled(specimen, region, route, seconds, order=None):
+        now["at"] += seconds + bounded_effect.TERMINATE_GRACE_SECONDS + bounded_effect.KILL_GRACE_SECONDS
+        return first_call(specimen, region, route, seconds, order)
+
+    adapters.upright_turn = stalled
+    decided = step().run
+    # The confirming call is not made: no time for it is left.
+    assert len(adapters.asked) == 1 and decided.regions[0].rotation_quarter_turns == 0
+    spent = decided.usage.active_seconds - segmented.run.usage.active_seconds
+    assert 0 < spent <= 40 and decided.usage.reserved_active_seconds == segmented.run.usage.reserved_active_seconds
+    left = decided.profile.execution.max_active_seconds - decided.usage.active_seconds - decided.usage.reserved_active_seconds
+    assert left >= ahead
+
+
+def label_cost(run) -> int:
+    """What the step reserves for one label: both of its calls, each at its worst case."""
+    return upright.CALLS * upright.call_bound_micros(upright.route_price(run))
+
+
+def shared_ledger(workflow, run, monthly_cap: bool, micros: int) -> None:
+    """Give the run a monthly cap of `micros` on its organization, or a program allowance of
+    `micros`: the two ledgers that runs share."""
+    scope = rig_module.worker_principal().scope
+    if monthly_cap:
+        workflow.repository.tenant_caps = lambda asked: {
+            "caps": [{"collection_key": tenant_budget.ORGANIZATION, "monthly_cap_micros": micros}],
+            "collections": [{"id": scope.collection_id, "parent_id": None}]}
+    else:
+        # A new, empty fixture ledger (test_lane_costs.seed_synthetic_ledger).
+        ledger = lane_allowance.ProgramLedger(workflow.repository, scope)
+        workflow.repository.put_document(scope, lane_allowance.LEDGER_KIND, ledger.ident,
+            {"sensitive": False, "reserved_total_micros": 0}, 0)
+        run.profile.execution = run.profile.execution.model_copy(update={
+            "program_allowance_micros": micros, "program_ledger_collection": scope.collection_id})
+
+
+def reserved_on(workflow, run, monthly_cap: bool) -> int:
+    scope = rig_module.worker_principal().scope
+    if monthly_cap:
+        ledger = tenant_budget.TenantLedger(workflow.repository, scope, tenant_budget.ORGANIZATION,
+            tenant_budget.month_of(NOON))
+    else:
+        ledger = lane_allowance.ProgramLedger(workflow.repository, scope)
+    return ledger.read()["reserved_total_micros"]
+
+
+@pytest.mark.parametrize("monthly_cap", [False, True])
+def test_a_shared_ledger_with_room_for_the_largest_reservation_ahead_lets_the_label_be_asked(tmp_path, monthly_cap):
+    """The same room the cost ceiling keeps, on the ledgers that runs share: the step is
+    admitted where its reservation and the largest single reservation ahead fit together,
+    and what it holds afterwards is what its calls cost."""
+    canvas, box = photo(1)
+    step, adapters, workflow, _ = start(tmp_path, lambda blobs: Asked(blobs, [box], [reply(2)]), canvas)
+    segmented = step()
+    run = segmented.run
+    ahead = upright_step._ahead(run)[2]
+    assert ahead > 0
+    shared_ledger(workflow, run, monthly_cap, label_cost(run) + ahead)
+    workflow.repository.save(rig_module.worker_principal(), segmented, segmented.version, "test-shared", "shared")
+    decided = step().run
+    assert decided.upright["status"] == "decided" and decided.regions[0].rotation_quarter_turns == 1
+    spent = sum(call["cost_micros"] for call in upright_calls(decided))
+    assert 0 < spent < label_cost(run) and reserved_on(workflow, decided, monthly_cap) == spent
+    # The largest reservation ahead still fits.
+    assert reserved_on(workflow, decided, monthly_cap) + ahead <= label_cost(run) + ahead
+
+
+@pytest.mark.parametrize("monthly_cap", [False, True])
+def test_an_attempt_that_already_holds_on_a_shared_ledger_is_not_counted_again(tmp_path, monthly_cap):
+    """A worker that reserved and stopped before it saved the intent leaves a hold. The next
+    worker replays it: the room is not asked for a second time, and the hold is settled."""
+    canvas, box = photo(1)
+    step, adapters, workflow, _ = start(tmp_path, lambda blobs: Asked(blobs, [box], [reply(2)]), canvas)
+    segmented = step()
+    principal = rig_module.worker_principal()
+    run = segmented.run
+    cost, ahead = label_cost(run), upright_step._ahead(run)[2]
+    shared_ledger(workflow, run, monthly_cap, cost + ahead)
+    assert upright_step._shared_room(workflow, principal, segmented, cost + ahead)
+    assert not upright_step._shared_room(workflow, principal, segmented, cost + ahead + 1)
+    reserve = tenant_budget.reserve_step if monthly_cap else lane_allowance.reserve_step
+    assert reserve(workflow.repository, principal, segmented, "upright", cost, workflow.clock) is None
+    assert reserved_on(workflow, run, monthly_cap) == cost
+    # The hold is this attempt's own: the same room still admits it. Another step's would not.
+    assert upright_step._shared_room(workflow, principal, segmented, cost + ahead)
+    other = segmented.model_copy(deep=True)
+    other.run.id = "another-run"
+    assert not upright_step._shared_room(workflow, principal, other, cost + ahead)
 
 
 def test_a_completed_call_keeps_the_requests_it_made_though_its_tokens_are_not_known(tmp_path):

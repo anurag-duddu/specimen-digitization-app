@@ -34,16 +34,23 @@ ITS LIFECYCLE is a paid step's:
   limits on tokens and external calls decide how many labels are asked: the mandatory steps
   ahead (every label's readings and first pass, the organiser's step, field research, the
   second opinion) keep the room they reserve when each is done once, and the labels asked
-  are as many of the first `max_regions` as fit beside it; the cost ceiling keeps room for
-  the largest single reservation among them (`_ahead`). Then the reservations (the retained research cost, any monthly cap, the
-  program's allowance), all inside one handler: a refusal or an error there releases what the
+  are as many of the first `max_regions` as fit beside it. Money is settled call by call, so
+  its room is the largest single reservation among those steps (`_ahead`): the step is
+  admitted only where that and its own reservation fit together under the cost ceiling,
+  under every monthly cap that applies and under the program's allowance (`_shared_room`
+  reads the two ledgers and reserves nothing). So the step's reservation never takes the
+  room the next paid step needs; what its calls cost is spent, as any paid step's is, and
+  a run that close to a ceiling ends that much sooner. Then the reservations (the retained
+  research cost, any monthly cap, the program's allowance), all inside one handler: a refusal or an error there releases what the
   monthly caps held and ends the step "not decided", so nothing is retried in a loop.
 - The intent, saved before the first request: status `asking`, the attempt, a lease, the
   reserved cost (the worst case of both calls a label may take, upright.call_bound_micros,
   times the labels asked), tokens and time. It sets no blocker.
 - The calls, one label after another, each in the model child with its own deadline
   (CALL_SECONDS) and all inside the step's (the profile's external timeout or the time left
-  beside the mandatory steps, `_seconds_left`, and the worker's deadline less a margin). A call the time does not reach is not made; a label whose
+  beside the mandatory steps, `_seconds_left`, and the worker's deadline less a margin). A
+  call's deadline ends CLEANUP_SECONDS before the step's time does, so the child's bounded
+  cleanup after a deadline falls inside the time the step reserved. A call the time does not reach is not made; a label whose
   confirming call is not made keeps its turn at 0.
 - The result: one paid-call row a call, at what the provider reported; a call that was never
   sent, or was refused before any work, is a known zero; a confirming call that was not
@@ -71,6 +78,7 @@ import logging
 from datetime import timedelta
 
 from . import upright
+from .bounded_effect import KILL_GRACE_SECONDS, TERMINATE_GRACE_SECONDS
 from .domain import AuditEvent
 from .storage import digest
 
@@ -85,6 +93,10 @@ DUE, ASKING, DECIDED, NOT_DECIDED = "due", "asking", "decided", "not_decided"
 CALL_SECONDS = 45.0
 # A call is not started with less than this left of the step's time.
 MIN_CALL_SECONDS = 15.0
+# What a call may take beyond its own deadline, kept inside the step's time: the model
+# child's cleanup once a deadline has passed (bounded_effect._cleanup: a second to end and
+# two to kill, at most) and the step's own work around a call.
+CLEANUP_SECONDS = TERMINATE_GRACE_SECONDS + KILL_GRACE_SECONDS + 2.0
 # What the step leaves of the worker's deadline for its own save and the ledgers.
 MARGIN_SECONDS = 30.0
 # What one ordinary paid step reserves of the run's tokens, and the external calls it counts
@@ -236,8 +248,10 @@ def _refusal(workflow, principal, specimen, cost: int, timeout: float, calls: in
     if attempts_used(run, STEP) >= policy.max_attempts:
         return "attempts_used"
     # This step is one more, and every mandatory step ahead still needs its own.
-    # And no time for one call beside the time the mandatory steps ahead may take.
-    if calls < 1 or run.usage.steps + 1 + _ahead(run)[3] > policy.max_steps or timeout < MIN_CALL_SECONDS:
+    # And no time for one call, and its cleanup, beside the time the mandatory steps ahead
+    # may take.
+    if (calls < 1 or run.usage.steps + 1 + _ahead(run)[3] > policy.max_steps
+            or timeout < MIN_CALL_SECONDS + CLEANUP_SECONDS):
         return "run_limit"
     if run.profile.synthetic:
         return None
@@ -254,7 +268,31 @@ def _refusal(workflow, principal, specimen, cost: int, timeout: float, calls: in
             return "budget"
     if run.usage.reserved_cost_micros + retained + cost > policy.approved_cost_limit_micros:
         return "budget"
-    return None
+    return None if _shared_room(workflow, principal, specimen, cost) else "budget"
+
+
+def _shared_room(workflow, principal, specimen, cost: int) -> bool:
+    """Whether every monthly cap that applies and the program's allowance have `cost` left:
+    the step's reservation and the largest single reservation ahead, together. Read only;
+    nothing is reserved. An attempt that already holds on a ledger (a worker reserved and
+    stopped before it saved the intent) was admitted when it reserved and is not counted
+    again. A ledger that cannot be read decides nothing here: `_reserve` meets it."""
+    from .lane_allowance import EXHAUSTED
+    from .tenant_budget import _program_admits, room
+
+    run = specimen.run
+    try:
+        left, held = room(workflow.repository, principal, specimen, STEP, workflow.clock)
+    except Exception:  # noqa: BLE001 - caps that cannot be read decide nothing here
+        left, held = None, None
+    if left is not None and held is None and cost > left:
+        return False
+    try:
+        issue = _program_admits(workflow.repository, principal, specimen, STEP, cost,
+            run.attempts.get(STEP, 0) + 1, workflow.clock)
+    except Exception:  # noqa: BLE001 - an unreadable ledger decides nothing here
+        return True
+    return issue != EXHAUSTED
 
 
 def _reserve(workflow, principal, specimen, cost: int):
@@ -480,7 +518,9 @@ def run_step(workflow, principal, specimen, revision):
     started = workflow.monotonic()
 
     def call(region, order=None):
-        left = timeout - (workflow.monotonic() - started)
+        # Its deadline ends before the step's time does: a child that runs to its deadline
+        # is cleaned up inside the time reserved.
+        left = timeout - (workflow.monotonic() - started) - CLEANUP_SECONDS
         if deadline is not None:
             left = min(left, deadline.remaining() - MARGIN_SECONDS)
         if left < MIN_CALL_SECONDS:
