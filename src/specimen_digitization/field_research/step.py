@@ -1485,6 +1485,7 @@ def _settled(run, task, outcome, *, by_name, evidence, asset_id, blobs, date_rul
         return None
     profile = declared_profile_of(run)
     catalogue_rule = profile.catalogue_number if profile is not None else None
+    text_field = profile is not None and profile.field_spec(task.key).kind == "text"
     identifier = profile is not None and task.key == contracts.catalogue_field(profile)
     checked_number = None
     if identifier:
@@ -1530,7 +1531,10 @@ def _settled(run, task, outcome, *, by_name, evidence, asset_id, blobs, date_rul
         and by_name[c.reading].observation_id not in settled_by and collapse(c.literal) != collapse(literal)]
     cited = [e for e in answer.source_evidence_ids if e in evidence and evidence[e].kind != "literal"]
     for evidence_id in cited:
-        relations[evidence_id] = "decides" if evidence[evidence_id].source in DECIDING_SOURCES else "supports"
+        if text_field:
+            relations[evidence_id] = "supports"
+        else:
+            relations[evidence_id] = "decides" if evidence[evidence_id].source in DECIDING_SOURCES else "supports"
     value = checked_number if identifier else answer.value if answer.value not in (None, literal) else None
     parsed, normalized = literal, None
     if identifier or value is not None and set(task.tools) & CHECKS:
@@ -1555,7 +1559,8 @@ def _settled(run, task, outcome, *, by_name, evidence, asset_id, blobs, date_rul
     # verbatim layer); any other is settled by its sources and checks.
     settled = FieldValue(state=ValueState.SUPPORTED, literal=literal, parsed=parsed, normalized=normalized,
         authority_id=answer.authority_id, evidence_ids=list(relations), evidence_relations=relations,
-        reason=reason, layer="settled" if task.tools else "verbatim",
+        reason=reason, layer=("verbatim" if profile is not None and profile.field_spec(task.key).kind == "text"
+                             else "settled" if task.tools else "verbatim"),
         **_lineage(named, literal, others))
     # A habitat read from the transcript over consecutive lines is marked as this value; any other
     # habitat this settles (a whole organiser candidate, a literal on one line) removes the mark.
@@ -1645,15 +1650,26 @@ def _field_value(run, task, outcome, *, readings, by_name, evidence, asset_id, b
         decision["rule"] = PARTS
         return _unsettled(task, ValueState.AMBIGUOUS, cited=cited, reason=_parts_reason(parts, readings, answer))
     if answer.outcome == "resolved":
-        if (profile is not None and profile.field_spec(task.key).kind == "text"
-                and (answer.value not in (None, answer.literal) or answer.authority_id is not None)):
-            decision["refusal"] = "text_must_be_literal"
-            return _unsettled(task, ValueState.UNRESOLVED, cited=cited,
-                reason="A text field keeps the label's wording exactly. " + answer.explanation)
-        reconciled = outcome.finalized_without_model and answer.explanation.startswith(
+        text_field = profile is not None and profile.field_spec(task.key).kind == "text"
+        deciding = None
+        if text_field:
+            from .declared_sources import deciding_answer
+
+            if answer.value is not None and (profile.field_spec(task.key).sources or answer.value != answer.literal):
+                decision["refusal"] = "text_must_be_literal"
+                return _unsettled(task, ValueState.UNRESOLVED, cited=cited,
+                    reason="A text field keeps value empty and the label's wording exactly. " + answer.explanation)
+            if answer.authority_id:
+                deciding = deciding_answer(profile.field_spec(task.key), answer, sources)
+                if deciding is None or evidence.get(deciding.evidence.id) != deciding.evidence:
+                    decision["refusal"] = "text_authority_not_supported"
+                    return _unsettled(task, ValueState.UNRESOLVED, cited=cited,
+                        reason="The cited source does not support this text field's authority. " + answer.explanation)
+        reconciled = not text_field and outcome.finalized_without_model and answer.explanation.startswith(
             "Resolved by location reconciliation:")
         if not reconciled:
-            refused = _refusal(task, answer, readings=readings, by_name=by_name, sources=sources,
+            refused = _refusal(replace(task, tools=()) if text_field else task, answer,
+                readings=readings, by_name=by_name, sources=() if text_field else sources,
                 elevations=elevations, date_rules=date_rules)
             if refused is not None:
                 decision["refusal"] = refusal_code(refused.reason)
@@ -1683,6 +1699,8 @@ def _field_value(run, task, outcome, *, readings, by_name, evidence, asset_id, b
         settled = _settled(run, task, outcome, by_name=by_name, evidence=evidence, asset_id=asset_id,
             blobs=blobs, date_rules=date_rules)
         if settled is not None:
+            if text_field and deciding is not None:
+                settled.evidence_relations[deciding.evidence.id] = "decides"
             _place_basis(run, task, answer, sources, settled)
             return settled
         decision["refusal"] = "literal_not_in_readings"
@@ -5792,7 +5810,16 @@ async def _production_tools(run, profile, blobs):
 
     places = [run.fields[key].literal for key in PLACE_FIELDS if key in run.fields and run.fields[key].literal]
     async with httpx.AsyncClient() as client:
-        sources = ApprovedSources(blobs=blobs, client=client, place_text=places)
+        if profile.declares_fields:
+            from .declared_sources import TABLE, DeclaredSources
+            from .sources import SOURCES
+
+            collection = tuple(dict.fromkeys(source for spec in profile.fields
+                for source in spec.sources if source in TABLE))
+            sources = DeclaredSources(blobs=blobs, client=client, place_text=places,
+                sources=(*SOURCES, *collection), gbif_scope=profile.gbif_scope)
+        else:
+            sources = ApprovedSources(blobs=blobs, client=client, place_text=places)
         try:
             yield sources
         finally:

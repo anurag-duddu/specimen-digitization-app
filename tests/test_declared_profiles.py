@@ -181,7 +181,13 @@ def test_a_declared_profiles_tools_follow_each_fields_kind():
             contracts.field_tools(profile, key)
     fields = [dict(entry, sources=["mindat", "tgn"]) if entry["key"] in ("name", "country") else entry
         for entry in FIELDS]
-    extended = declared_profile(fields=fields)
+    with pytest.raises(ValueError):
+        declared_profile(fields=fields)
+    # Pin the helper's ordered union independently of schema admission: these
+    # formerly valid sources are now refused (unready, unknown, or non-text).
+    extended = profile.model_copy(update={"fields": tuple(
+        profile.field_spec(entry["key"]).model_copy(update={"sources": tuple(entry.get("sources", ()))})
+        for entry in fields)})
     assert contracts.field_tools(extended, "name") == ("mindat", "tgn")
     assert contracts.field_tools(extended, "country") == ("tgn", "wikidata", "nga", "mindat")
 

@@ -205,8 +205,17 @@ class FieldSpec(FrozenRecord):
             raise ValueError("a source is named by its id")
         if len(set(self.sources)) != len(self.sources):
             raise ValueError("a source is named once")
-        if self.kind == "identifier" and self.sources:
-            raise ValueError("the catalogue number is checked by its rule, not looked up")
+        if self.sources:
+            from specimen_digitization.field_research.collection_sources import (
+                SOURCE_TABLE,
+            )
+
+            known = {source.id: source for source in SOURCE_TABLE}
+            if self.kind != "text":
+                raise ValueError("only a text field may name lookup sources")
+            if any(source != "gbif" and (source not in known or known[source].not_ready)
+                   for source in self.sources):
+                raise ValueError("a field names only known, ready lookup sources")
         if (self.kind == "shared") != (self.key in SHARED_FIELD_KEYS):
             raise ValueError("a shared field is one of the shared keys, and only those are shared")
         if self.key in INSECT_ONLY_FIELD_KEYS:
@@ -402,6 +411,13 @@ class ProcessingPolicy(FrozenRecord):
         return self
 
 
+class GbifScopeRule(FrozenRecord):
+    """The classification boundary a declared collection pins for GBIF."""
+
+    kingdom: str = Field(min_length=1)
+    class_name: str | None = Field(default=None, min_length=1)
+
+
 class CollectionProfile(FrozenRecord):
     id: str = Field(min_length=1)
     version: str = Field(min_length=1)
@@ -450,6 +466,9 @@ class CollectionProfile(FrozenRecord):
         default=None, min_length=1, exclude_if=lambda value: value is None
     )
     date_rules: DateRules | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    gbif_scope: GbifScopeRule | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
     # What a profile that declares its own fields carries (collections program,
@@ -546,7 +565,7 @@ class CollectionProfile(FrozenRecord):
         """A profile declares its own fields whole or not at all."""
         declared = (self.collection_name, self.specimen_term, self.catalogue_number)
         if not self.fields:
-            if any(value is not None for value in declared) or self.not_on_label_fields:
+            if any(value is not None for value in declared) or self.not_on_label_fields or self.gbif_scope:
                 raise ValueError("only a profile that declares its fields carries their rules")
             return
         if any(value is None for value in declared):
@@ -554,6 +573,8 @@ class CollectionProfile(FrozenRecord):
                 "a profile that declares its fields names its collection, its specimen "
                 "and its catalogue number"
             )
+        if any("gbif" in spec.sources for spec in self.fields) and self.gbif_scope is None:
+            raise ValueError("a profile naming GBIF must declare its scope")
         active = self.mandatory_fields + self.optional_fields
         if tuple(spec.key for spec in self.fields) != active:
             raise ValueError(

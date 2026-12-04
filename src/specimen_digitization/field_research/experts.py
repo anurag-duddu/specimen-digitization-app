@@ -275,7 +275,10 @@ class _Expert:
         self.texts = [r.text for r in self.readings]
         self.tools = tools
         self.date_rules = date_rules
-        self.sources = tuple(s for s in task.tools if s in tools.sources)
+        from .contracts import field_tools
+
+        allowed = field_tools(self.profile, task.key) if self.profile is not None else task.tools
+        self.sources = tuple(s for s in allowed if s in tools.sources)
         self.calls: list[_Call] = []
         self.checks: list[checks.CheckResult] = []
         self.request_limit = request_limit
@@ -647,6 +650,17 @@ class _Expert:
         if refused is not None:
             raise Refused(_refusal_code(refused.reason), refused.retry)
         cited = [received[i] for i in answer.source_evidence_ids]
+        value = answer.value
+        text_field = self.spec is not None and self.spec.kind == "text"
+        if text_field:
+            from .declared_sources import deciding_answer
+
+            if value is not None and (self.spec.sources or value != literal):
+                raise Refused("text_value", "Leave value empty; the literal is the label's own wording.")
+            if answer.authority_id and deciding_answer(self.spec, answer, cited) is None:
+                raise Refused("text_authority_not_supported",
+                    "This authority needs a cited, successful deciding source named by this field, "
+                    "with exactly one non-fallback candidate for the literal's own queried name.")
         candidates = [c for a in cited for c in a.candidates]
         if answer.authority_id and not any(
             c.authority_id == answer.authority_id for c in candidates
@@ -655,12 +669,6 @@ class _Expert:
                 "authority_id must be copied from a candidate of a source answer whose "
                 "evidence_id you cite."
             )
-        value = answer.value
-        if self.spec is not None and self.spec.kind == "text" and (
-            answer.authority_id or value not in (None, literal)
-        ):
-            raise Refused("text_value", "This field is the label's own wording: leave value and "
-                "authority_id empty; the literal is the value.")
         if self.spec is not None and self.spec.kind == "identifier":
             self._validate_identifier(answer)
         # PRD 515: verbatim locality text, checked against places and never replaced.
@@ -685,14 +693,14 @@ class _Expert:
             self._validate_taxon(answer, cited,
                 agreement.candidate_literal(self.task, self.readings, literal, named) or literal)
         refused = agreement.refusal(
-            self.task,
+            replace(self.task, tools=()) if text_field else self.task,
             self.readings,
             literal=literal,
             named=named,
             value=value,
             authority_id=answer.authority_id,
-            cited=cited,
-            received=self.received,
+            cited=() if text_field else cited,
+            received=() if text_field else self.received,
             elevations=agreement.ANY_ELEVATION,
             date_rules=self.date_rules,
         )

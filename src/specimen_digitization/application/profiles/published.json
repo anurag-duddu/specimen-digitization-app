@@ -573,7 +573,11 @@
             "Name,",
             "Name:"
           ],
-          "group": "taxa"
+          "group": "taxa",
+          "sources": [
+            "paleobiodb",
+            "fossiilid"
+          ]
         },
         {
           "key": "horizon",
@@ -592,7 +596,11 @@
             "Geol. Age:",
             "Geol. age:"
           ],
-          "group": "collection"
+          "group": "collection",
+          "sources": [
+            "geolex",
+            "time_scale"
+          ]
         },
         {
           "key": "country",
@@ -953,7 +961,11 @@
             "NAME:",
             "Taxon:"
           ],
-          "group": "taxa"
+          "group": "taxa",
+          "sources": [
+            "paleobiodb",
+            "fossiilid"
+          ]
         },
         {
           "key": "horizon",
@@ -969,7 +981,11 @@
             "Strat.:",
             "Formation"
           ],
-          "group": "collection"
+          "group": "collection",
+          "sources": [
+            "geolex",
+            "time_scale"
+          ]
         },
         {
           "key": "country",
@@ -1309,7 +1325,11 @@
           "headings": [
             "Taxon"
           ],
-          "group": "taxa"
+          "group": "taxa",
+          "sources": [
+            "paleobiodb",
+            "fossiilid"
+          ]
         },
         {
           "key": "horizon",
@@ -1322,7 +1342,11 @@
             "Formation:",
             "Group:"
           ],
-          "group": "collection"
+          "group": "collection",
+          "sources": [
+            "geolex",
+            "time_scale"
+          ]
         },
         {
           "key": "country",
@@ -2012,7 +2036,10 @@
           "kind": "text",
           "meaning": "The name the label gives the animal (a scientific name at any rank, with its author when written), exactly as written",
           "headings": [],
-          "group": "taxa"
+          "group": "taxa",
+          "sources": [
+            "gbif"
+          ]
         },
         {
           "key": "country",
@@ -2105,7 +2132,10 @@
         "city",
         "precise_location",
         "sex"
-      ]
+      ],
+      "gbif_scope": {
+        "kingdom": "Animalia"
+      }
     },
     {
       "id": "zoology_fishes_labels",
@@ -2328,7 +2358,10 @@
           "kind": "text",
           "meaning": "The name the label gives the animal (a scientific name at any rank, with its author when written), exactly as written",
           "headings": [],
-          "group": "taxa"
+          "group": "taxa",
+          "sources": [
+            "gbif"
+          ]
         },
         {
           "key": "country",
@@ -2428,7 +2461,10 @@
         "precise_location",
         "identified_by",
         "specimen_count"
-      ]
+      ],
+      "gbif_scope": {
+        "kingdom": "Animalia"
+      }
     },
     {
       "id": "zoology_amphibians_reptiles_labels",
@@ -2655,7 +2691,10 @@
           "headings": [
             "Species"
           ],
-          "group": "taxa"
+          "group": "taxa",
+          "sources": [
+            "gbif"
+          ]
         },
         {
           "key": "country",
@@ -2752,7 +2791,10 @@
         "city",
         "precise_location",
         "description"
-      ]
+      ],
+      "gbif_scope": {
+        "kingdom": "Animalia"
+      }
     },
     {
       "id": "zoology_invertebrates_labels",
@@ -2981,7 +3023,11 @@
             "Species",
             "NAME"
           ],
-          "group": "taxa"
+          "group": "taxa",
+          "sources": [
+            "gbif",
+            "worms"
+          ]
         },
         {
           "key": "country",
@@ -3101,7 +3147,10 @@
         "identified_by",
         "specimen_count",
         "acquisition"
-      ]
+      ],
+      "gbif_scope": {
+        "kingdom": "Animalia"
+      }
     },
     {
       "id": "zoology_mammals_labels",
@@ -3323,7 +3372,10 @@
           "kind": "text",
           "meaning": "The name the label gives the animal (a scientific name at any rank, with its author when written), exactly as written",
           "headings": [],
-          "group": "taxa"
+          "group": "taxa",
+          "sources": [
+            "gbif"
+          ]
         },
         {
           "key": "country",
@@ -3416,7 +3468,10 @@
         "city",
         "precise_location",
         "sex"
-      ]
+      ],
+      "gbif_scope": {
+        "kingdom": "Animalia"
+      }
     }
   ],
   "mappings": [

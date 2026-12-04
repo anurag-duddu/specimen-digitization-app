@@ -6,6 +6,7 @@ import re
 import time
 import unicodedata
 from collections.abc import Callable, Sequence
+from contextvars import ContextVar
 from dataclasses import dataclass, replace
 
 import httpx
@@ -169,6 +170,23 @@ CAPITALIZED_EPITHET = re.compile(r"[A-Z][a-z]+(?:i|ae|orum|arum|ensis)\Z")
 INITIALS = re.compile(r"(?:[A-Z]\.)+\Z")  # "F." or "F.G."
 YEAR = re.compile(r"[12]\d{3}\Z")
 QUALIFIER = re.compile(r"([A-Za-z]+)[^A-Za-z]*\Z")  # "sp.", "Sp.#1", "cf."
+
+
+@dataclass(frozen=True)
+class GbifScope:
+    """The explicit classification boundary of a GBIF lookup."""
+
+    kingdom: str = "Animalia"
+    class_name: str | None = "Insecta"
+
+    def params(self) -> dict[str, str]:
+        return {"kingdom": self.kingdom, **({"class": self.class_name} if self.class_name else {})}
+
+
+DEFAULT_GBIF_SCOPE = GbifScope()
+# verify_taxon constructs its own adapter. A worker-local scope lets a declared
+# record supply that adapter's boundary without changing the insect verifier.
+GBIF_SCOPE = ContextVar("gbif_scope", default=DEFAULT_GBIF_SCOPE)
 
 
 @dataclass(frozen=True)
@@ -571,13 +589,20 @@ def _class_of(classification) -> str | None:
     )
 
 
-def _in_insecta(classification) -> bool:
+def _in_insecta(classification, scope: GbifScope = DEFAULT_GBIF_SCOPE) -> bool:
     """A compatible classification: class Insecta, the class the query takes
     from the profile (the coordinator's ruling of 22:46Z on 2026-09-25)."""
-    return _class_of(classification) == "Insecta"
+    return _scope_level(classification, scope) == (scope.class_name or scope.kingdom)
 
 
-def homonym_conflict(usage: dict, alternatives: list) -> bool:
+def _scope_level(classification, scope: GbifScope) -> str | None:
+    if scope.class_name is not None:
+        return _class_of(classification)
+    return next((level.get("name") for level in classification or []
+                 if isinstance(level, dict) and level.get("rank") == "KINGDOM"), None)
+
+
+def homonym_conflict(usage: dict, alternatives: list, scope: GbifScope = DEFAULT_GBIF_SCOPE) -> bool:
     """GBIF.md 129 as the coordinator ruled (22:46Z on 2026-09-25): another
     EXACT alternative with the same canonical name and other authorship, in
     class Insecta, whatever its status. Non-exact alternatives and those outside
@@ -597,14 +622,15 @@ def homonym_conflict(usage: dict, alternatives: list) -> bool:
             continue
         if authorship and (found.get("authorship") or "").strip() == authorship:
             continue  # The same name and authorship again.
-        found_class = _class_of(other.get("classification"))
-        if found_class is not None and found_class != "Insecta":
+        found_class = _scope_level(other.get("classification"), scope)
+        if found_class is not None and found_class != (scope.class_name or scope.kingdom):
             continue
         return True
     return False
 
 
-def row_one(name: ScientificName, usage, classification, alternatives) -> bool:
+def row_one(name: ScientificName, usage, classification, alternatives,
+            scope: GbifScope = DEFAULT_GBIF_SCOPE) -> bool:
     """Row 1 (GBIF.md 126): an accepted usage with a key, with the label's
     canonical name at the label's rank, a compatible classification and no
     homonym conflict."""
@@ -614,12 +640,13 @@ def row_one(name: ScientificName, usage, classification, alternatives) -> bool:
         and bool(usage.get("key"))
         and usage.get("canonicalName") == name.canonical
         and usage.get("rank") == name.rank
-        and _in_insecta(classification)
-        and not homonym_conflict(usage, alternatives)
+        and _in_insecta(classification, scope)
+        and not homonym_conflict(usage, alternatives, scope)
     )
 
 
-def cleared_synonym(name: ScientificName, usage, accepted, classification, alternatives):
+def cleared_synonym(name: ScientificName, usage, accepted, classification, alternatives,
+                    scope: GbifScope = DEFAULT_GBIF_SCOPE):
     """Row 2 (GBIF.md 127) as the coordinator ruled at 22:46Z (G28, G1): an
     exact synonym of the label's name clears when its accepted usage passes row
     1's test, the accepted usage GBIF returns at the label's rank, in Insecta,
@@ -637,8 +664,8 @@ def cleared_synonym(name: ScientificName, usage, accepted, classification, alter
         and bool(accepted.get("key"))
         and accepted.get("status") in (None, "ACCEPTED")
         and accepted.get("rank") == name.rank
-        and _in_insecta(classification)
-        and not homonym_conflict(usage, alternatives)
+        and _in_insecta(classification, scope)
+        and not homonym_conflict(usage, alternatives, scope)
     )
 
 
@@ -842,9 +869,11 @@ def no_name_lookup(literal: str) -> Lookup:
 
 
 class GbifTaxonomy:
-    def __init__(self, blobs: BlobStore, client: httpx.Client | None = None):
+    def __init__(self, blobs: BlobStore, client: httpx.Client | None = None,
+                 *, scope: GbifScope | None = None):
         self.blobs = blobs
         self.client = client
+        self.scope = scope if scope is not None else GBIF_SCOPE.get()
 
     def lookup(self, name: str | ScientificName, timeout: float = 20) -> Lookup:
         parsed = name if isinstance(name, ScientificName) else scientific_name(name)
@@ -856,8 +885,7 @@ class GbifTaxonomy:
         query = {
             "scientificName": parsed.query,
             "taxonRank": parsed.rank,
-            "kingdom": "Animalia",
-            "class": "Insecta",
+            **self.scope.params(),
             "checklistKey": COL_XR,
             "verbose": "true",
         }
@@ -947,7 +975,7 @@ class GbifTaxonomy:
                 "requested_rank": parsed.rank,
             }
             synonym = match_type == "EXACT" and cleared_synonym(
-                parsed, usage, accepted, classification, alternatives
+                parsed, usage, accepted, classification, alternatives, self.scope
             )
             # A cleared synonym's accepted usage is the settled candidate; the
             # synonym and the other candidates stay on the record for review.
@@ -959,7 +987,7 @@ class GbifTaxonomy:
                 result.status = LookupStatus.NO_MATCH
             elif synonym or (
                 match_type == "EXACT"
-                and row_one(parsed, usage, classification, alternatives)
+                and row_one(parsed, usage, classification, alternatives, self.scope)
             ):
                 result.status = LookupStatus.SUCCESS
             elif match_type in GBIF_MATCH_TYPES:

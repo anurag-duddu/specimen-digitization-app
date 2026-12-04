@@ -1,0 +1,2147 @@
+{
+  "Cynomys": {
+    "requests": [
+      "https://api.gbif.org/v2/species/match?scientificName=Cynomys&taxonRank=GENUS&kingdom=Animalia&class=Insecta&checklistKey=7ddf754f-d193-4cc9-b351-99906754a03b&verbose=true",
+      "https://api.gbif.org/v2/species/match/metadata"
+    ],
+    "answer": {
+      "provider": "gbif",
+      "adapter_version": "species-match-v2.3",
+      "query": {
+        "scientificName": "Cynomys",
+        "taxonRank": "GENUS",
+        "kingdom": "Animalia",
+        "class": "Insecta",
+        "checklistKey": "7ddf754f-d193-4cc9-b351-99906754a03b",
+        "verbose": "true"
+      },
+      "status": "ambiguous",
+      "candidates": [
+        {
+          "key": "N",
+          "name": "Animalia",
+          "canonicalName": "Animalia",
+          "rank": "KINGDOM",
+          "status": "ACCEPTED",
+          "scientificName": "Animalia"
+        },
+        {
+          "usage": {
+            "key": "3YKX",
+            "name": "Cynomys Rafinesque, 1817",
+            "canonicalName": "Cynomys",
+            "authorship": "Rafinesque, 1817",
+            "rank": "GENUS",
+            "status": "ACCEPTED",
+            "scientificName": "Cynomys Rafinesque, 1817"
+          },
+          "diagnostics": {
+            "matchType": "EXACT",
+            "confidence": 93,
+            "note": "Similarity: name=100; authorship=0; classification=-6; rank=6; status=1; score=101",
+            "timeTaken": 0
+          },
+          "classification": [
+            {
+              "key": "CS5HF",
+              "name": "Eukaryota",
+              "rank": "DOMAIN"
+            },
+            {
+              "key": "N",
+              "name": "Animalia",
+              "rank": "KINGDOM"
+            },
+            {
+              "key": "CH2",
+              "name": "Chordata",
+              "rank": "PHYLUM"
+            },
+            {
+              "key": "8V4V3",
+              "name": "Vertebrata",
+              "rank": "SUBPHYLUM"
+            },
+            {
+              "key": "8V4V5",
+              "name": "Gnathostomata",
+              "rank": "INFRAPHYLUM"
+            },
+            {
+              "key": "8VVWB",
+              "name": "Osteichthyes",
+              "rank": "PARVPHYLUM"
+            },
+            {
+              "key": "9CK8W",
+              "name": "Tetrapoda",
+              "rank": "MEGACLASS"
+            },
+            {
+              "key": "6224G",
+              "name": "Mammalia",
+              "rank": "CLASS"
+            },
+            {
+              "key": "6226C",
+              "name": "Theria",
+              "rank": "SUBCLASS"
+            },
+            {
+              "key": "LG",
+              "name": "Eutheria",
+              "rank": "INFRACLASS"
+            },
+            {
+              "key": "3Z5",
+              "name": "Rodentia",
+              "rank": "ORDER"
+            },
+            {
+              "key": "4FD",
+              "name": "Sciuromorpha",
+              "rank": "SUBORDER"
+            },
+            {
+              "key": "G48",
+              "name": "Sciuridae",
+              "rank": "FAMILY"
+            },
+            {
+              "key": "KHX",
+              "name": "Xerinae",
+              "rank": "SUBFAMILY"
+            },
+            {
+              "key": "KYW",
+              "name": "Marmotini",
+              "rank": "TRIBE"
+            },
+            {
+              "key": "3YKX",
+              "name": "Cynomys",
+              "rank": "GENUS"
+            }
+          ]
+        },
+        {
+          "usage": {
+            "key": "8NNMP",
+            "name": "Cynomys Rafinesque, 1817",
+            "canonicalName": "Cynomys",
+            "authorship": "Rafinesque, 1817",
+            "rank": "SUBGENUS",
+            "status": "ACCEPTED",
+            "scientificName": "Cynomys Rafinesque, 1817"
+          },
+          "diagnostics": {
+            "matchType": "EXACT",
+            "confidence": 90,
+            "note": "Similarity: name=100; authorship=0; classification=-6; rank=-1; status=1; score=94",
+            "timeTaken": 0
+          },
+          "classification": [
+            {
+              "key": "CS5HF",
+              "name": "Eukaryota",
+              "rank": "DOMAIN"
+            },
+            {
+              "key": "N",
+              "name": "Animalia",
+              "rank": "KINGDOM"
+            },
+            {
+              "key": "CH2",
+              "name": "Chordata",
+              "rank": "PHYLUM"
+            },
+            {
+              "key": "8V4V3",
+              "name": "Vertebrata",
+              "rank": "SUBPHYLUM"
+            },
+            {
+              "key": "8V4V5",
+              "name": "Gnathostomata",
+              "rank": "INFRAPHYLUM"
+            },
+            {
+              "key": "8VVWB",
+              "name": "Osteichthyes",
+              "rank": "PARVPHYLUM"
+            },
+            {
+              "key": "9CK8W",
+              "name": "Tetrapoda",
+              "rank": "MEGACLASS"
+            },
+            {
+              "key": "6224G",
+              "name": "Mammalia",
+              "rank": "CLASS"
+            },
+            {
+              "key": "6226C",
+              "name": "Theria",
+              "rank": "SUBCLASS"
+            },
+            {
+              "key": "LG",
+              "name": "Eutheria",
+              "rank": "INFRACLASS"
+            },
+            {
+              "key": "3Z5",
+              "name": "Rodentia",
+              "rank": "ORDER"
+            },
+            {
+              "key": "4FD",
+              "name": "Sciuromorpha",
+              "rank": "SUBORDER"
+            },
+            {
+              "key": "G48",
+              "name": "Sciuridae",
+              "rank": "FAMILY"
+            },
+            {
+              "key": "KHX",
+              "name": "Xerinae",
+              "rank": "SUBFAMILY"
+            },
+            {
+              "key": "KYW",
+              "name": "Marmotini",
+              "rank": "TRIBE"
+            },
+            {
+              "key": "3YKX",
+              "name": "Cynomys",
+              "rank": "GENUS"
+            },
+            {
+              "key": "8NNMP",
+              "name": "Cynomys",
+              "rank": "SUBGENUS"
+            }
+          ]
+        }
+      ],
+      "metadata": {
+        "diagnostics": {
+          "matchType": "HIGHERRANK",
+          "confidence": 93,
+          "note": "nextMatch=0",
+          "timeTaken": 8,
+          "alternatives": [
+            {
+              "usage": {
+                "key": "3YKX",
+                "name": "Cynomys Rafinesque, 1817",
+                "canonicalName": "Cynomys",
+                "authorship": "Rafinesque, 1817",
+                "rank": "GENUS",
+                "code": "ZOOLOGICAL",
+                "status": "ACCEPTED",
+                "type": "SCIENTIFIC",
+                "formattedName": "<i>Cynomys</i> Rafinesque, 1817"
+              },
+              "classification": [
+                {
+                  "key": "CS5HF",
+                  "name": "Eukaryota",
+                  "rank": "DOMAIN"
+                },
+                {
+                  "key": "N",
+                  "name": "Animalia",
+                  "rank": "KINGDOM"
+                },
+                {
+                  "key": "CH2",
+                  "name": "Chordata",
+                  "rank": "PHYLUM"
+                },
+                {
+                  "key": "8V4V3",
+                  "name": "Vertebrata",
+                  "rank": "SUBPHYLUM"
+                },
+                {
+                  "key": "8V4V5",
+                  "name": "Gnathostomata",
+                  "rank": "INFRAPHYLUM"
+                },
+                {
+                  "key": "8VVWB",
+                  "name": "Osteichthyes",
+                  "rank": "PARVPHYLUM"
+                },
+                {
+                  "key": "9CK8W",
+                  "name": "Tetrapoda",
+                  "rank": "MEGACLASS"
+                },
+                {
+                  "key": "6224G",
+                  "name": "Mammalia",
+                  "rank": "CLASS"
+                },
+                {
+                  "key": "6226C",
+                  "name": "Theria",
+                  "rank": "SUBCLASS"
+                },
+                {
+                  "key": "LG",
+                  "name": "Eutheria",
+                  "rank": "INFRACLASS"
+                },
+                {
+                  "key": "3Z5",
+                  "name": "Rodentia",
+                  "rank": "ORDER"
+                },
+                {
+                  "key": "4FD",
+                  "name": "Sciuromorpha",
+                  "rank": "SUBORDER"
+                },
+                {
+                  "key": "G48",
+                  "name": "Sciuridae",
+                  "rank": "FAMILY"
+                },
+                {
+                  "key": "KHX",
+                  "name": "Xerinae",
+                  "rank": "SUBFAMILY"
+                },
+                {
+                  "key": "KYW",
+                  "name": "Marmotini",
+                  "rank": "TRIBE"
+                },
+                {
+                  "key": "3YKX",
+                  "name": "Cynomys",
+                  "rank": "GENUS"
+                }
+              ],
+              "diagnostics": {
+                "matchType": "EXACT",
+                "confidence": 93,
+                "note": "Similarity: name=100; authorship=0; classification=-6; rank=6; status=1; score=101",
+                "timeTaken": 0
+              }
+            },
+            {
+              "usage": {
+                "key": "8NNMP",
+                "name": "Cynomys Rafinesque, 1817",
+                "canonicalName": "Cynomys",
+                "authorship": "Rafinesque, 1817",
+                "rank": "SUBGENUS",
+                "code": "ZOOLOGICAL",
+                "status": "ACCEPTED",
+                "infragenericEpithet": "Cynomys",
+                "type": "SCIENTIFIC",
+                "formattedName": "subgen. <i>Cynomys</i> Rafinesque, 1817"
+              },
+              "classification": [
+                {
+                  "key": "CS5HF",
+                  "name": "Eukaryota",
+                  "rank": "DOMAIN"
+                },
+                {
+                  "key": "N",
+                  "name": "Animalia",
+                  "rank": "KINGDOM"
+                },
+                {
+                  "key": "CH2",
+                  "name": "Chordata",
+                  "rank": "PHYLUM"
+                },
+                {
+                  "key": "8V4V3",
+                  "name": "Vertebrata",
+                  "rank": "SUBPHYLUM"
+                },
+                {
+                  "key": "8V4V5",
+                  "name": "Gnathostomata",
+                  "rank": "INFRAPHYLUM"
+                },
+                {
+                  "key": "8VVWB",
+                  "name": "Osteichthyes",
+                  "rank": "PARVPHYLUM"
+                },
+                {
+                  "key": "9CK8W",
+                  "name": "Tetrapoda",
+                  "rank": "MEGACLASS"
+                },
+                {
+                  "key": "6224G",
+                  "name": "Mammalia",
+                  "rank": "CLASS"
+                },
+                {
+                  "key": "6226C",
+                  "name": "Theria",
+                  "rank": "SUBCLASS"
+                },
+                {
+                  "key": "LG",
+                  "name": "Eutheria",
+                  "rank": "INFRACLASS"
+                },
+                {
+                  "key": "3Z5",
+                  "name": "Rodentia",
+                  "rank": "ORDER"
+                },
+                {
+                  "key": "4FD",
+                  "name": "Sciuromorpha",
+                  "rank": "SUBORDER"
+                },
+                {
+                  "key": "G48",
+                  "name": "Sciuridae",
+                  "rank": "FAMILY"
+                },
+                {
+                  "key": "KHX",
+                  "name": "Xerinae",
+                  "rank": "SUBFAMILY"
+                },
+                {
+                  "key": "KYW",
+                  "name": "Marmotini",
+                  "rank": "TRIBE"
+                },
+                {
+                  "key": "3YKX",
+                  "name": "Cynomys",
+                  "rank": "GENUS"
+                },
+                {
+                  "key": "8NNMP",
+                  "name": "Cynomys",
+                  "rank": "SUBGENUS"
+                }
+              ],
+              "diagnostics": {
+                "matchType": "EXACT",
+                "confidence": 90,
+                "note": "Similarity: name=100; authorship=0; classification=-6; rank=-1; status=1; score=94",
+                "timeTaken": 0
+              }
+            }
+          ]
+        },
+        "classification": [
+          {
+            "key": "CS5HF",
+            "name": "Eukaryota",
+            "rank": "DOMAIN"
+          },
+          {
+            "key": "N",
+            "name": "Animalia",
+            "rank": "KINGDOM"
+          }
+        ],
+        "checklist_key": "7ddf754f-d193-4cc9-b351-99906754a03b",
+        "accepted_usage": null,
+        "requested_rank": "GENUS",
+        "index": {
+          "usage": {
+            "key": "N",
+            "name": "Animalia",
+            "canonicalName": "Animalia",
+            "rank": "KINGDOM",
+            "status": "ACCEPTED",
+            "type": "SCIENTIFIC",
+            "formattedName": "<i>Animalia</i>"
+          },
+          "classification": [
+            {
+              "key": "CS5HF",
+              "name": "Eukaryota",
+              "rank": "DOMAIN"
+            },
+            {
+              "key": "N",
+              "name": "Animalia",
+              "rank": "KINGDOM"
+            }
+          ],
+          "synonym": false,
+          "diagnostics": {
+            "matchType": "HIGHERRANK",
+            "confidence": 93,
+            "note": "nextMatch=0",
+            "timeTaken": 8,
+            "alternatives": [
+              {
+                "usage": {
+                  "key": "3YKX",
+                  "name": "Cynomys Rafinesque, 1817",
+                  "canonicalName": "Cynomys",
+                  "authorship": "Rafinesque, 1817",
+                  "rank": "GENUS",
+                  "code": "ZOOLOGICAL",
+                  "status": "ACCEPTED",
+                  "type": "SCIENTIFIC",
+                  "formattedName": "<i>Cynomys</i> Rafinesque, 1817"
+                },
+                "classification": [
+                  {
+                    "key": "CS5HF",
+                    "name": "Eukaryota",
+                    "rank": "DOMAIN"
+                  },
+                  {
+                    "key": "N",
+                    "name": "Animalia",
+                    "rank": "KINGDOM"
+                  },
+                  {
+                    "key": "CH2",
+                    "name": "Chordata",
+                    "rank": "PHYLUM"
+                  },
+                  {
+                    "key": "8V4V3",
+                    "name": "Vertebrata",
+                    "rank": "SUBPHYLUM"
+                  },
+                  {
+                    "key": "8V4V5",
+                    "name": "Gnathostomata",
+                    "rank": "INFRAPHYLUM"
+                  },
+                  {
+                    "key": "8VVWB",
+                    "name": "Osteichthyes",
+                    "rank": "PARVPHYLUM"
+                  },
+                  {
+                    "key": "9CK8W",
+                    "name": "Tetrapoda",
+                    "rank": "MEGACLASS"
+                  },
+                  {
+                    "key": "6224G",
+                    "name": "Mammalia",
+                    "rank": "CLASS"
+                  },
+                  {
+                    "key": "6226C",
+                    "name": "Theria",
+                    "rank": "SUBCLASS"
+                  },
+                  {
+                    "key": "LG",
+                    "name": "Eutheria",
+                    "rank": "INFRACLASS"
+                  },
+                  {
+                    "key": "3Z5",
+                    "name": "Rodentia",
+                    "rank": "ORDER"
+                  },
+                  {
+                    "key": "4FD",
+                    "name": "Sciuromorpha",
+                    "rank": "SUBORDER"
+                  },
+                  {
+                    "key": "G48",
+                    "name": "Sciuridae",
+                    "rank": "FAMILY"
+                  },
+                  {
+                    "key": "KHX",
+                    "name": "Xerinae",
+                    "rank": "SUBFAMILY"
+                  },
+                  {
+                    "key": "KYW",
+                    "name": "Marmotini",
+                    "rank": "TRIBE"
+                  },
+                  {
+                    "key": "3YKX",
+                    "name": "Cynomys",
+                    "rank": "GENUS"
+                  }
+                ],
+                "diagnostics": {
+                  "matchType": "EXACT",
+                  "confidence": 93,
+                  "note": "Similarity: name=100; authorship=0; classification=-6; rank=6; status=1; score=101",
+                  "timeTaken": 0
+                }
+              },
+              {
+                "usage": {
+                  "key": "8NNMP",
+                  "name": "Cynomys Rafinesque, 1817",
+                  "canonicalName": "Cynomys",
+                  "authorship": "Rafinesque, 1817",
+                  "rank": "SUBGENUS",
+                  "code": "ZOOLOGICAL",
+                  "status": "ACCEPTED",
+                  "infragenericEpithet": "Cynomys",
+                  "type": "SCIENTIFIC",
+                  "formattedName": "subgen. <i>Cynomys</i> Rafinesque, 1817"
+                },
+                "classification": [
+                  {
+                    "key": "CS5HF",
+                    "name": "Eukaryota",
+                    "rank": "DOMAIN"
+                  },
+                  {
+                    "key": "N",
+                    "name": "Animalia",
+                    "rank": "KINGDOM"
+                  },
+                  {
+                    "key": "CH2",
+                    "name": "Chordata",
+                    "rank": "PHYLUM"
+                  },
+                  {
+                    "key": "8V4V3",
+                    "name": "Vertebrata",
+                    "rank": "SUBPHYLUM"
+                  },
+                  {
+                    "key": "8V4V5",
+                    "name": "Gnathostomata",
+                    "rank": "INFRAPHYLUM"
+                  },
+                  {
+                    "key": "8VVWB",
+                    "name": "Osteichthyes",
+                    "rank": "PARVPHYLUM"
+                  },
+                  {
+                    "key": "9CK8W",
+                    "name": "Tetrapoda",
+                    "rank": "MEGACLASS"
+                  },
+                  {
+                    "key": "6224G",
+                    "name": "Mammalia",
+                    "rank": "CLASS"
+                  },
+                  {
+                    "key": "6226C",
+                    "name": "Theria",
+                    "rank": "SUBCLASS"
+                  },
+                  {
+                    "key": "LG",
+                    "name": "Eutheria",
+                    "rank": "INFRACLASS"
+                  },
+                  {
+                    "key": "3Z5",
+                    "name": "Rodentia",
+                    "rank": "ORDER"
+                  },
+                  {
+                    "key": "4FD",
+                    "name": "Sciuromorpha",
+                    "rank": "SUBORDER"
+                  },
+                  {
+                    "key": "G48",
+                    "name": "Sciuridae",
+                    "rank": "FAMILY"
+                  },
+                  {
+                    "key": "KHX",
+                    "name": "Xerinae",
+                    "rank": "SUBFAMILY"
+                  },
+                  {
+                    "key": "KYW",
+                    "name": "Marmotini",
+                    "rank": "TRIBE"
+                  },
+                  {
+                    "key": "3YKX",
+                    "name": "Cynomys",
+                    "rank": "GENUS"
+                  },
+                  {
+                    "key": "8NNMP",
+                    "name": "Cynomys",
+                    "rank": "SUBGENUS"
+                  }
+                ],
+                "diagnostics": {
+                  "matchType": "EXACT",
+                  "confidence": 90,
+                  "note": "Similarity: name=100; authorship=0; classification=-6; rank=-1; status=1; score=94",
+                  "timeTaken": 0
+                }
+              }
+            ]
+          }
+        },
+        "metadata_raw_ref": "sha256:25ab02ac6964d5330c3eb9d2a7cf397551e4fbb8f464813b7f958985bab1e394"
+      },
+      "digest": "sha256:25ab02ac6964d5330c3eb9d2a7cf397551e4fbb8f464813b7f958985bab1e394",
+      "retry_after_seconds": null
+    }
+  },
+  "Citellus": {
+    "requests": [
+      "https://api.gbif.org/v2/species/match?scientificName=Citellus&taxonRank=GENUS&kingdom=Animalia&class=Insecta&checklistKey=7ddf754f-d193-4cc9-b351-99906754a03b&verbose=true",
+      "https://api.gbif.org/v2/species/match/metadata"
+    ],
+    "answer": {
+      "provider": "gbif",
+      "adapter_version": "species-match-v2.3",
+      "query": {
+        "scientificName": "Citellus",
+        "taxonRank": "GENUS",
+        "kingdom": "Animalia",
+        "class": "Insecta",
+        "checklistKey": "7ddf754f-d193-4cc9-b351-99906754a03b",
+        "verbose": "true"
+      },
+      "status": "ambiguous",
+      "candidates": [
+        {
+          "key": "3Q9L",
+          "name": "Citellus Oken, 1816",
+          "canonicalName": "Citellus",
+          "authorship": "Oken, 1816",
+          "rank": "GENUS",
+          "status": "SYNONYM",
+          "scientificName": "Citellus Oken, 1816"
+        },
+        {
+          "key": "7KBZ",
+          "name": "Spermophilus F. Cuvier, 1825",
+          "canonicalName": "Spermophilus",
+          "authorship": "F. Cuvier, 1825",
+          "rank": "GENUS",
+          "scientificName": "Spermophilus F. Cuvier, 1825"
+        }
+      ],
+      "metadata": {
+        "diagnostics": {
+          "matchType": "EXACT",
+          "confidence": 95,
+          "note": "Similarity: name=100; authorship=0; classification=-6; rank=6; status=0; score=100; nextMatch=5",
+          "timeTaken": 16,
+          "alternatives": []
+        },
+        "classification": [
+          {
+            "key": "CS5HF",
+            "name": "Eukaryota",
+            "rank": "DOMAIN"
+          },
+          {
+            "key": "N",
+            "name": "Animalia",
+            "rank": "KINGDOM"
+          },
+          {
+            "key": "CH2",
+            "name": "Chordata",
+            "rank": "PHYLUM"
+          },
+          {
+            "key": "8V4V3",
+            "name": "Vertebrata",
+            "rank": "SUBPHYLUM"
+          },
+          {
+            "key": "8V4V5",
+            "name": "Gnathostomata",
+            "rank": "INFRAPHYLUM"
+          },
+          {
+            "key": "8VVWB",
+            "name": "Osteichthyes",
+            "rank": "PARVPHYLUM"
+          },
+          {
+            "key": "9CK8W",
+            "name": "Tetrapoda",
+            "rank": "MEGACLASS"
+          },
+          {
+            "key": "6224G",
+            "name": "Mammalia",
+            "rank": "CLASS"
+          },
+          {
+            "key": "6226C",
+            "name": "Theria",
+            "rank": "SUBCLASS"
+          },
+          {
+            "key": "LG",
+            "name": "Eutheria",
+            "rank": "INFRACLASS"
+          },
+          {
+            "key": "3Z5",
+            "name": "Rodentia",
+            "rank": "ORDER"
+          },
+          {
+            "key": "4FD",
+            "name": "Sciuromorpha",
+            "rank": "SUBORDER"
+          },
+          {
+            "key": "G48",
+            "name": "Sciuridae",
+            "rank": "FAMILY"
+          },
+          {
+            "key": "KHX",
+            "name": "Xerinae",
+            "rank": "SUBFAMILY"
+          },
+          {
+            "key": "KYW",
+            "name": "Marmotini",
+            "rank": "TRIBE"
+          },
+          {
+            "key": "7KBZ",
+            "name": "Spermophilus",
+            "rank": "GENUS"
+          }
+        ],
+        "checklist_key": "7ddf754f-d193-4cc9-b351-99906754a03b",
+        "accepted_usage": {
+          "key": "7KBZ",
+          "name": "Spermophilus F. Cuvier, 1825",
+          "canonicalName": "Spermophilus",
+          "authorship": "F. Cuvier, 1825",
+          "rank": "GENUS",
+          "code": "ZOOLOGICAL",
+          "type": "SCIENTIFIC",
+          "formattedName": "<i>Spermophilus</i> F. Cuvier, 1825"
+        },
+        "requested_rank": "GENUS",
+        "index": {
+          "usage": {
+            "key": "3Q9L",
+            "name": "Citellus Oken, 1816",
+            "canonicalName": "Citellus",
+            "authorship": "Oken, 1816",
+            "rank": "GENUS",
+            "code": "ZOOLOGICAL",
+            "status": "SYNONYM",
+            "type": "SCIENTIFIC",
+            "formattedName": "<i>Citellus</i> Oken, 1816"
+          },
+          "acceptedUsage": {
+            "key": "7KBZ",
+            "name": "Spermophilus F. Cuvier, 1825",
+            "canonicalName": "Spermophilus",
+            "authorship": "F. Cuvier, 1825",
+            "rank": "GENUS",
+            "code": "ZOOLOGICAL",
+            "type": "SCIENTIFIC",
+            "formattedName": "<i>Spermophilus</i> F. Cuvier, 1825"
+          },
+          "classification": [
+            {
+              "key": "CS5HF",
+              "name": "Eukaryota",
+              "rank": "DOMAIN"
+            },
+            {
+              "key": "N",
+              "name": "Animalia",
+              "rank": "KINGDOM"
+            },
+            {
+              "key": "CH2",
+              "name": "Chordata",
+              "rank": "PHYLUM"
+            },
+            {
+              "key": "8V4V3",
+              "name": "Vertebrata",
+              "rank": "SUBPHYLUM"
+            },
+            {
+              "key": "8V4V5",
+              "name": "Gnathostomata",
+              "rank": "INFRAPHYLUM"
+            },
+            {
+              "key": "8VVWB",
+              "name": "Osteichthyes",
+              "rank": "PARVPHYLUM"
+            },
+            {
+              "key": "9CK8W",
+              "name": "Tetrapoda",
+              "rank": "MEGACLASS"
+            },
+            {
+              "key": "6224G",
+              "name": "Mammalia",
+              "rank": "CLASS"
+            },
+            {
+              "key": "6226C",
+              "name": "Theria",
+              "rank": "SUBCLASS"
+            },
+            {
+              "key": "LG",
+              "name": "Eutheria",
+              "rank": "INFRACLASS"
+            },
+            {
+              "key": "3Z5",
+              "name": "Rodentia",
+              "rank": "ORDER"
+            },
+            {
+              "key": "4FD",
+              "name": "Sciuromorpha",
+              "rank": "SUBORDER"
+            },
+            {
+              "key": "G48",
+              "name": "Sciuridae",
+              "rank": "FAMILY"
+            },
+            {
+              "key": "KHX",
+              "name": "Xerinae",
+              "rank": "SUBFAMILY"
+            },
+            {
+              "key": "KYW",
+              "name": "Marmotini",
+              "rank": "TRIBE"
+            },
+            {
+              "key": "7KBZ",
+              "name": "Spermophilus",
+              "rank": "GENUS"
+            }
+          ],
+          "synonym": true,
+          "diagnostics": {
+            "matchType": "EXACT",
+            "confidence": 95,
+            "note": "Similarity: name=100; authorship=0; classification=-6; rank=6; status=0; score=100; nextMatch=5",
+            "timeTaken": 16,
+            "alternatives": []
+          }
+        },
+        "metadata_raw_ref": "sha256:ca3660ef3e5ea7d0e6da23215f0224cb2d5123ffbe71b4e801a5dfef7bd11a86"
+      },
+      "digest": "sha256:ca3660ef3e5ea7d0e6da23215f0224cb2d5123ffbe71b4e801a5dfef7bd11a86",
+      "retry_after_seconds": null
+    }
+  },
+  "Canis familiaris": {
+    "requests": [
+      "https://api.gbif.org/v2/species/match?scientificName=Canis+familiaris&taxonRank=SPECIES&kingdom=Animalia&class=Insecta&checklistKey=7ddf754f-d193-4cc9-b351-99906754a03b&verbose=true",
+      "https://api.gbif.org/v2/species/match/metadata"
+    ],
+    "answer": {
+      "provider": "gbif",
+      "adapter_version": "species-match-v2.3",
+      "query": {
+        "scientificName": "Canis familiaris",
+        "taxonRank": "SPECIES",
+        "kingdom": "Animalia",
+        "class": "Insecta",
+        "checklistKey": "7ddf754f-d193-4cc9-b351-99906754a03b",
+        "verbose": "true"
+      },
+      "status": "ambiguous",
+      "candidates": [
+        {
+          "key": "QLXF",
+          "name": "Canis familiaris Linnaeus, 1758",
+          "canonicalName": "Canis familiaris",
+          "authorship": "Linnaeus, 1758",
+          "rank": "SPECIES",
+          "status": "ACCEPTED",
+          "scientificName": "Canis familiaris Linnaeus, 1758"
+        }
+      ],
+      "metadata": {
+        "diagnostics": {
+          "matchType": "EXACT",
+          "confidence": 98,
+          "note": "Similarity: name=110; authorship=0; classification=-6; rank=6; status=1; score=111; singleMatch=5",
+          "timeTaken": 8,
+          "alternatives": []
+        },
+        "classification": [
+          {
+            "key": "CS5HF",
+            "name": "Eukaryota",
+            "rank": "DOMAIN"
+          },
+          {
+            "key": "N",
+            "name": "Animalia",
+            "rank": "KINGDOM"
+          },
+          {
+            "key": "CH2",
+            "name": "Chordata",
+            "rank": "PHYLUM"
+          },
+          {
+            "key": "8V4V3",
+            "name": "Vertebrata",
+            "rank": "SUBPHYLUM"
+          },
+          {
+            "key": "8V4V5",
+            "name": "Gnathostomata",
+            "rank": "INFRAPHYLUM"
+          },
+          {
+            "key": "8VVWB",
+            "name": "Osteichthyes",
+            "rank": "PARVPHYLUM"
+          },
+          {
+            "key": "9CK8W",
+            "name": "Tetrapoda",
+            "rank": "MEGACLASS"
+          },
+          {
+            "key": "6224G",
+            "name": "Mammalia",
+            "rank": "CLASS"
+          },
+          {
+            "key": "6226C",
+            "name": "Theria",
+            "rank": "SUBCLASS"
+          },
+          {
+            "key": "LG",
+            "name": "Eutheria",
+            "rank": "INFRACLASS"
+          },
+          {
+            "key": "VS",
+            "name": "Carnivora",
+            "rank": "ORDER"
+          },
+          {
+            "key": "4CT",
+            "name": "Caniformia",
+            "rank": "SUBORDER"
+          },
+          {
+            "key": "C3K84",
+            "name": "Canidae",
+            "rank": "FAMILY"
+          },
+          {
+            "key": "3GTH",
+            "name": "Canis",
+            "rank": "GENUS"
+          },
+          {
+            "key": "QLXF",
+            "name": "Canis familiaris",
+            "rank": "SPECIES"
+          }
+        ],
+        "checklist_key": "7ddf754f-d193-4cc9-b351-99906754a03b",
+        "accepted_usage": null,
+        "requested_rank": "SPECIES",
+        "index": {
+          "usage": {
+            "key": "QLXF",
+            "name": "Canis familiaris Linnaeus, 1758",
+            "canonicalName": "Canis familiaris",
+            "authorship": "Linnaeus, 1758",
+            "rank": "SPECIES",
+            "code": "ZOOLOGICAL",
+            "status": "ACCEPTED",
+            "genericName": "Canis",
+            "specificEpithet": "familiaris",
+            "type": "SCIENTIFIC",
+            "formattedName": "<i>Canis</i> <i>familiaris</i> Linnaeus, 1758"
+          },
+          "classification": [
+            {
+              "key": "CS5HF",
+              "name": "Eukaryota",
+              "rank": "DOMAIN"
+            },
+            {
+              "key": "N",
+              "name": "Animalia",
+              "rank": "KINGDOM"
+            },
+            {
+              "key": "CH2",
+              "name": "Chordata",
+              "rank": "PHYLUM"
+            },
+            {
+              "key": "8V4V3",
+              "name": "Vertebrata",
+              "rank": "SUBPHYLUM"
+            },
+            {
+              "key": "8V4V5",
+              "name": "Gnathostomata",
+              "rank": "INFRAPHYLUM"
+            },
+            {
+              "key": "8VVWB",
+              "name": "Osteichthyes",
+              "rank": "PARVPHYLUM"
+            },
+            {
+              "key": "9CK8W",
+              "name": "Tetrapoda",
+              "rank": "MEGACLASS"
+            },
+            {
+              "key": "6224G",
+              "name": "Mammalia",
+              "rank": "CLASS"
+            },
+            {
+              "key": "6226C",
+              "name": "Theria",
+              "rank": "SUBCLASS"
+            },
+            {
+              "key": "LG",
+              "name": "Eutheria",
+              "rank": "INFRACLASS"
+            },
+            {
+              "key": "VS",
+              "name": "Carnivora",
+              "rank": "ORDER"
+            },
+            {
+              "key": "4CT",
+              "name": "Caniformia",
+              "rank": "SUBORDER"
+            },
+            {
+              "key": "C3K84",
+              "name": "Canidae",
+              "rank": "FAMILY"
+            },
+            {
+              "key": "3GTH",
+              "name": "Canis",
+              "rank": "GENUS"
+            },
+            {
+              "key": "QLXF",
+              "name": "Canis familiaris",
+              "rank": "SPECIES"
+            }
+          ],
+          "synonym": false,
+          "diagnostics": {
+            "matchType": "EXACT",
+            "confidence": 98,
+            "note": "Similarity: name=110; authorship=0; classification=-6; rank=6; status=1; score=111; singleMatch=5",
+            "timeTaken": 8,
+            "alternatives": []
+          }
+        },
+        "metadata_raw_ref": "sha256:df29aed44b2ca3a70dfcc9a2b1e48fc29a2998e285e6ff42de4303a1e8785ab8"
+      },
+      "digest": "sha256:df29aed44b2ca3a70dfcc9a2b1e48fc29a2998e285e6ff42de4303a1e8785ab8",
+      "retry_after_seconds": null
+    }
+  },
+  "Thomomys": {
+    "requests": [
+      "https://api.gbif.org/v2/species/match?scientificName=Thomomys&taxonRank=GENUS&kingdom=Animalia&class=Insecta&checklistKey=7ddf754f-d193-4cc9-b351-99906754a03b&verbose=true",
+      "https://api.gbif.org/v2/species/match/metadata"
+    ],
+    "answer": {
+      "provider": "gbif",
+      "adapter_version": "species-match-v2.3",
+      "query": {
+        "scientificName": "Thomomys",
+        "taxonRank": "GENUS",
+        "kingdom": "Animalia",
+        "class": "Insecta",
+        "checklistKey": "7ddf754f-d193-4cc9-b351-99906754a03b",
+        "verbose": "true"
+      },
+      "status": "ambiguous",
+      "candidates": [
+        {
+          "key": "7W5J",
+          "name": "Thomomys Wied-Neuwied, 1839",
+          "canonicalName": "Thomomys",
+          "authorship": "Wied-Neuwied, 1839",
+          "rank": "GENUS",
+          "status": "ACCEPTED",
+          "scientificName": "Thomomys Wied-Neuwied, 1839"
+        },
+        {
+          "usage": {
+            "key": "8P24D",
+            "name": "Thomomys Wied-Neuwied, 1839",
+            "canonicalName": "Thomomys",
+            "authorship": "Wied-Neuwied, 1839",
+            "rank": "SUBGENUS",
+            "status": "SYNONYM",
+            "scientificName": "Thomomys Wied-Neuwied, 1839"
+          },
+          "diagnostics": {
+            "matchType": "EXACT",
+            "confidence": 90,
+            "note": "Similarity: name=100; authorship=0; classification=-6; rank=-1; status=0; score=93",
+            "timeTaken": 0
+          },
+          "classification": [
+            {
+              "key": "CS5HF",
+              "name": "Eukaryota",
+              "rank": "DOMAIN"
+            },
+            {
+              "key": "N",
+              "name": "Animalia",
+              "rank": "KINGDOM"
+            },
+            {
+              "key": "CH2",
+              "name": "Chordata",
+              "rank": "PHYLUM"
+            },
+            {
+              "key": "8V4V3",
+              "name": "Vertebrata",
+              "rank": "SUBPHYLUM"
+            },
+            {
+              "key": "8V4V5",
+              "name": "Gnathostomata",
+              "rank": "INFRAPHYLUM"
+            },
+            {
+              "key": "8VVWB",
+              "name": "Osteichthyes",
+              "rank": "PARVPHYLUM"
+            },
+            {
+              "key": "9CK8W",
+              "name": "Tetrapoda",
+              "rank": "MEGACLASS"
+            },
+            {
+              "key": "6224G",
+              "name": "Mammalia",
+              "rank": "CLASS"
+            },
+            {
+              "key": "6226C",
+              "name": "Theria",
+              "rank": "SUBCLASS"
+            },
+            {
+              "key": "LG",
+              "name": "Eutheria",
+              "rank": "INFRACLASS"
+            },
+            {
+              "key": "3Z5",
+              "name": "Rodentia",
+              "rank": "ORDER"
+            },
+            {
+              "key": "4CW",
+              "name": "Castorimorpha",
+              "rank": "SUBORDER"
+            },
+            {
+              "key": "6247K",
+              "name": "Geomyidae",
+              "rank": "FAMILY"
+            },
+            {
+              "key": "VCBZH",
+              "name": "Geomyinae",
+              "rank": "SUBFAMILY"
+            },
+            {
+              "key": "VC97Q",
+              "name": "Thomomyini",
+              "rank": "TRIBE"
+            },
+            {
+              "key": "7W5J",
+              "name": "Thomomys",
+              "rank": "GENUS"
+            }
+          ]
+        }
+      ],
+      "metadata": {
+        "diagnostics": {
+          "matchType": "EXACT",
+          "confidence": 95,
+          "note": "Similarity: name=100; authorship=0; classification=-6; rank=6; status=1; score=101; nextMatch=4",
+          "timeTaken": 12,
+          "alternatives": [
+            {
+              "usage": {
+                "key": "8P24D",
+                "name": "Thomomys Wied-Neuwied, 1839",
+                "canonicalName": "Thomomys",
+                "authorship": "Wied-Neuwied, 1839",
+                "rank": "SUBGENUS",
+                "code": "ZOOLOGICAL",
+                "status": "SYNONYM",
+                "infragenericEpithet": "Thomomys",
+                "type": "SCIENTIFIC",
+                "formattedName": "subgen. <i>Thomomys</i> Wied-Neuwied, 1839"
+              },
+              "acceptedUsage": {
+                "key": "7W5J",
+                "name": "Thomomys Wied-Neuwied, 1839",
+                "canonicalName": "Thomomys",
+                "authorship": "Wied-Neuwied, 1839",
+                "rank": "GENUS",
+                "code": "ZOOLOGICAL",
+                "type": "SCIENTIFIC",
+                "formattedName": "<i>Thomomys</i> Wied-Neuwied, 1839"
+              },
+              "classification": [
+                {
+                  "key": "CS5HF",
+                  "name": "Eukaryota",
+                  "rank": "DOMAIN"
+                },
+                {
+                  "key": "N",
+                  "name": "Animalia",
+                  "rank": "KINGDOM"
+                },
+                {
+                  "key": "CH2",
+                  "name": "Chordata",
+                  "rank": "PHYLUM"
+                },
+                {
+                  "key": "8V4V3",
+                  "name": "Vertebrata",
+                  "rank": "SUBPHYLUM"
+                },
+                {
+                  "key": "8V4V5",
+                  "name": "Gnathostomata",
+                  "rank": "INFRAPHYLUM"
+                },
+                {
+                  "key": "8VVWB",
+                  "name": "Osteichthyes",
+                  "rank": "PARVPHYLUM"
+                },
+                {
+                  "key": "9CK8W",
+                  "name": "Tetrapoda",
+                  "rank": "MEGACLASS"
+                },
+                {
+                  "key": "6224G",
+                  "name": "Mammalia",
+                  "rank": "CLASS"
+                },
+                {
+                  "key": "6226C",
+                  "name": "Theria",
+                  "rank": "SUBCLASS"
+                },
+                {
+                  "key": "LG",
+                  "name": "Eutheria",
+                  "rank": "INFRACLASS"
+                },
+                {
+                  "key": "3Z5",
+                  "name": "Rodentia",
+                  "rank": "ORDER"
+                },
+                {
+                  "key": "4CW",
+                  "name": "Castorimorpha",
+                  "rank": "SUBORDER"
+                },
+                {
+                  "key": "6247K",
+                  "name": "Geomyidae",
+                  "rank": "FAMILY"
+                },
+                {
+                  "key": "VCBZH",
+                  "name": "Geomyinae",
+                  "rank": "SUBFAMILY"
+                },
+                {
+                  "key": "VC97Q",
+                  "name": "Thomomyini",
+                  "rank": "TRIBE"
+                },
+                {
+                  "key": "7W5J",
+                  "name": "Thomomys",
+                  "rank": "GENUS"
+                }
+              ],
+              "diagnostics": {
+                "matchType": "EXACT",
+                "confidence": 90,
+                "note": "Similarity: name=100; authorship=0; classification=-6; rank=-1; status=0; score=93",
+                "timeTaken": 0
+              }
+            }
+          ]
+        },
+        "classification": [
+          {
+            "key": "CS5HF",
+            "name": "Eukaryota",
+            "rank": "DOMAIN"
+          },
+          {
+            "key": "N",
+            "name": "Animalia",
+            "rank": "KINGDOM"
+          },
+          {
+            "key": "CH2",
+            "name": "Chordata",
+            "rank": "PHYLUM"
+          },
+          {
+            "key": "8V4V3",
+            "name": "Vertebrata",
+            "rank": "SUBPHYLUM"
+          },
+          {
+            "key": "8V4V5",
+            "name": "Gnathostomata",
+            "rank": "INFRAPHYLUM"
+          },
+          {
+            "key": "8VVWB",
+            "name": "Osteichthyes",
+            "rank": "PARVPHYLUM"
+          },
+          {
+            "key": "9CK8W",
+            "name": "Tetrapoda",
+            "rank": "MEGACLASS"
+          },
+          {
+            "key": "6224G",
+            "name": "Mammalia",
+            "rank": "CLASS"
+          },
+          {
+            "key": "6226C",
+            "name": "Theria",
+            "rank": "SUBCLASS"
+          },
+          {
+            "key": "LG",
+            "name": "Eutheria",
+            "rank": "INFRACLASS"
+          },
+          {
+            "key": "3Z5",
+            "name": "Rodentia",
+            "rank": "ORDER"
+          },
+          {
+            "key": "4CW",
+            "name": "Castorimorpha",
+            "rank": "SUBORDER"
+          },
+          {
+            "key": "6247K",
+            "name": "Geomyidae",
+            "rank": "FAMILY"
+          },
+          {
+            "key": "VCBZH",
+            "name": "Geomyinae",
+            "rank": "SUBFAMILY"
+          },
+          {
+            "key": "VC97Q",
+            "name": "Thomomyini",
+            "rank": "TRIBE"
+          },
+          {
+            "key": "7W5J",
+            "name": "Thomomys",
+            "rank": "GENUS"
+          }
+        ],
+        "checklist_key": "7ddf754f-d193-4cc9-b351-99906754a03b",
+        "accepted_usage": null,
+        "requested_rank": "GENUS",
+        "index": {
+          "usage": {
+            "key": "7W5J",
+            "name": "Thomomys Wied-Neuwied, 1839",
+            "canonicalName": "Thomomys",
+            "authorship": "Wied-Neuwied, 1839",
+            "rank": "GENUS",
+            "code": "ZOOLOGICAL",
+            "status": "ACCEPTED",
+            "type": "SCIENTIFIC",
+            "formattedName": "<i>Thomomys</i> Wied-Neuwied, 1839"
+          },
+          "classification": [
+            {
+              "key": "CS5HF",
+              "name": "Eukaryota",
+              "rank": "DOMAIN"
+            },
+            {
+              "key": "N",
+              "name": "Animalia",
+              "rank": "KINGDOM"
+            },
+            {
+              "key": "CH2",
+              "name": "Chordata",
+              "rank": "PHYLUM"
+            },
+            {
+              "key": "8V4V3",
+              "name": "Vertebrata",
+              "rank": "SUBPHYLUM"
+            },
+            {
+              "key": "8V4V5",
+              "name": "Gnathostomata",
+              "rank": "INFRAPHYLUM"
+            },
+            {
+              "key": "8VVWB",
+              "name": "Osteichthyes",
+              "rank": "PARVPHYLUM"
+            },
+            {
+              "key": "9CK8W",
+              "name": "Tetrapoda",
+              "rank": "MEGACLASS"
+            },
+            {
+              "key": "6224G",
+              "name": "Mammalia",
+              "rank": "CLASS"
+            },
+            {
+              "key": "6226C",
+              "name": "Theria",
+              "rank": "SUBCLASS"
+            },
+            {
+              "key": "LG",
+              "name": "Eutheria",
+              "rank": "INFRACLASS"
+            },
+            {
+              "key": "3Z5",
+              "name": "Rodentia",
+              "rank": "ORDER"
+            },
+            {
+              "key": "4CW",
+              "name": "Castorimorpha",
+              "rank": "SUBORDER"
+            },
+            {
+              "key": "6247K",
+              "name": "Geomyidae",
+              "rank": "FAMILY"
+            },
+            {
+              "key": "VCBZH",
+              "name": "Geomyinae",
+              "rank": "SUBFAMILY"
+            },
+            {
+              "key": "VC97Q",
+              "name": "Thomomyini",
+              "rank": "TRIBE"
+            },
+            {
+              "key": "7W5J",
+              "name": "Thomomys",
+              "rank": "GENUS"
+            }
+          ],
+          "synonym": false,
+          "diagnostics": {
+            "matchType": "EXACT",
+            "confidence": 95,
+            "note": "Similarity: name=100; authorship=0; classification=-6; rank=6; status=1; score=101; nextMatch=4",
+            "timeTaken": 12,
+            "alternatives": [
+              {
+                "usage": {
+                  "key": "8P24D",
+                  "name": "Thomomys Wied-Neuwied, 1839",
+                  "canonicalName": "Thomomys",
+                  "authorship": "Wied-Neuwied, 1839",
+                  "rank": "SUBGENUS",
+                  "code": "ZOOLOGICAL",
+                  "status": "SYNONYM",
+                  "infragenericEpithet": "Thomomys",
+                  "type": "SCIENTIFIC",
+                  "formattedName": "subgen. <i>Thomomys</i> Wied-Neuwied, 1839"
+                },
+                "acceptedUsage": {
+                  "key": "7W5J",
+                  "name": "Thomomys Wied-Neuwied, 1839",
+                  "canonicalName": "Thomomys",
+                  "authorship": "Wied-Neuwied, 1839",
+                  "rank": "GENUS",
+                  "code": "ZOOLOGICAL",
+                  "type": "SCIENTIFIC",
+                  "formattedName": "<i>Thomomys</i> Wied-Neuwied, 1839"
+                },
+                "classification": [
+                  {
+                    "key": "CS5HF",
+                    "name": "Eukaryota",
+                    "rank": "DOMAIN"
+                  },
+                  {
+                    "key": "N",
+                    "name": "Animalia",
+                    "rank": "KINGDOM"
+                  },
+                  {
+                    "key": "CH2",
+                    "name": "Chordata",
+                    "rank": "PHYLUM"
+                  },
+                  {
+                    "key": "8V4V3",
+                    "name": "Vertebrata",
+                    "rank": "SUBPHYLUM"
+                  },
+                  {
+                    "key": "8V4V5",
+                    "name": "Gnathostomata",
+                    "rank": "INFRAPHYLUM"
+                  },
+                  {
+                    "key": "8VVWB",
+                    "name": "Osteichthyes",
+                    "rank": "PARVPHYLUM"
+                  },
+                  {
+                    "key": "9CK8W",
+                    "name": "Tetrapoda",
+                    "rank": "MEGACLASS"
+                  },
+                  {
+                    "key": "6224G",
+                    "name": "Mammalia",
+                    "rank": "CLASS"
+                  },
+                  {
+                    "key": "6226C",
+                    "name": "Theria",
+                    "rank": "SUBCLASS"
+                  },
+                  {
+                    "key": "LG",
+                    "name": "Eutheria",
+                    "rank": "INFRACLASS"
+                  },
+                  {
+                    "key": "3Z5",
+                    "name": "Rodentia",
+                    "rank": "ORDER"
+                  },
+                  {
+                    "key": "4CW",
+                    "name": "Castorimorpha",
+                    "rank": "SUBORDER"
+                  },
+                  {
+                    "key": "6247K",
+                    "name": "Geomyidae",
+                    "rank": "FAMILY"
+                  },
+                  {
+                    "key": "VCBZH",
+                    "name": "Geomyinae",
+                    "rank": "SUBFAMILY"
+                  },
+                  {
+                    "key": "VC97Q",
+                    "name": "Thomomyini",
+                    "rank": "TRIBE"
+                  },
+                  {
+                    "key": "7W5J",
+                    "name": "Thomomys",
+                    "rank": "GENUS"
+                  }
+                ],
+                "diagnostics": {
+                  "matchType": "EXACT",
+                  "confidence": 90,
+                  "note": "Similarity: name=100; authorship=0; classification=-6; rank=-1; status=0; score=93",
+                  "timeTaken": 0
+                }
+              }
+            ]
+          }
+        },
+        "metadata_raw_ref": "sha256:a860b8b8f16f3882d02d8dafe594d968eeeafc918c06baac8fc8c15d5f6c44f7"
+      },
+      "digest": "sha256:a860b8b8f16f3882d02d8dafe594d968eeeafc918c06baac8fc8c15d5f6c44f7",
+      "retry_after_seconds": null
+    }
+  },
+  "Epipsocus": {
+    "requests": [
+      "https://api.gbif.org/v2/species/match?scientificName=Epipsocus&taxonRank=GENUS&kingdom=Animalia&class=Insecta&checklistKey=7ddf754f-d193-4cc9-b351-99906754a03b&verbose=true",
+      "https://api.gbif.org/v2/species/match/metadata"
+    ],
+    "answer": {
+      "provider": "gbif",
+      "adapter_version": "species-match-v2.3",
+      "query": {
+        "scientificName": "Epipsocus",
+        "taxonRank": "GENUS",
+        "kingdom": "Animalia",
+        "class": "Insecta",
+        "checklistKey": "7ddf754f-d193-4cc9-b351-99906754a03b",
+        "verbose": "true"
+      },
+      "status": "ambiguous",
+      "candidates": [
+        {
+          "key": "8MQRG",
+          "name": "Epipsocus Hagen, 1866",
+          "canonicalName": "Epipsocus",
+          "authorship": "Hagen, 1866",
+          "rank": "GENUS",
+          "status": "ACCEPTED",
+          "scientificName": "Epipsocus Hagen, 1866"
+        },
+        {
+          "usage": {
+            "key": "8MQRH",
+            "name": "Epipsocus Badonnel, 1955",
+            "canonicalName": "Epipsocus",
+            "authorship": "Badonnel, 1955",
+            "rank": "GENUS",
+            "status": "SYNONYM",
+            "scientificName": "Epipsocus Badonnel, 1955"
+          },
+          "diagnostics": {
+            "matchType": "EXACT",
+            "confidence": 100,
+            "note": "Similarity: name=100; authorship=0; classification=19; rank=6; status=0; score=125",
+            "timeTaken": 0
+          },
+          "classification": [
+            {
+              "key": "CS5HF",
+              "name": "Eukaryota",
+              "rank": "DOMAIN"
+            },
+            {
+              "key": "N",
+              "name": "Animalia",
+              "rank": "KINGDOM"
+            },
+            {
+              "key": "RT",
+              "name": "Arthropoda",
+              "rank": "PHYLUM"
+            },
+            {
+              "key": "L2655",
+              "name": "Hexapoda",
+              "rank": "SUBPHYLUM"
+            },
+            {
+              "key": "H6",
+              "name": "Insecta",
+              "rank": "CLASS"
+            },
+            {
+              "key": "CSYS4",
+              "name": "Psocodea",
+              "rank": "ORDER"
+            },
+            {
+              "key": "8MP96",
+              "name": "Psocomorpha",
+              "rank": "SUBORDER"
+            },
+            {
+              "key": "8MP9H",
+              "name": "Epipsocetae",
+              "rank": "INFRAORDER"
+            },
+            {
+              "key": "8MPD4",
+              "name": "Epipsocidae",
+              "rank": "FAMILY"
+            },
+            {
+              "key": "8MRVC",
+              "name": "Epipsocopsis",
+              "rank": "GENUS"
+            }
+          ]
+        }
+      ],
+      "metadata": {
+        "diagnostics": {
+          "matchType": "EXACT",
+          "confidence": 100,
+          "note": "Similarity: name=100; authorship=0; classification=19; rank=6; status=1; score=126; nextMatch=0",
+          "timeTaken": 14,
+          "alternatives": [
+            {
+              "usage": {
+                "key": "8MQRH",
+                "name": "Epipsocus Badonnel, 1955",
+                "canonicalName": "Epipsocus",
+                "authorship": "Badonnel, 1955",
+                "rank": "GENUS",
+                "code": "ZOOLOGICAL",
+                "status": "SYNONYM",
+                "type": "SCIENTIFIC",
+                "formattedName": "<i>Epipsocus</i> Badonnel, 1955"
+              },
+              "acceptedUsage": {
+                "key": "8MRVC",
+                "name": "Epipsocopsis Badonnel, 1955",
+                "canonicalName": "Epipsocopsis",
+                "authorship": "Badonnel, 1955",
+                "rank": "GENUS",
+                "code": "ZOOLOGICAL",
+                "type": "SCIENTIFIC",
+                "formattedName": "<i>Epipsocopsis</i> Badonnel, 1955"
+              },
+              "classification": [
+                {
+                  "key": "CS5HF",
+                  "name": "Eukaryota",
+                  "rank": "DOMAIN"
+                },
+                {
+                  "key": "N",
+                  "name": "Animalia",
+                  "rank": "KINGDOM"
+                },
+                {
+                  "key": "RT",
+                  "name": "Arthropoda",
+                  "rank": "PHYLUM"
+                },
+                {
+                  "key": "L2655",
+                  "name": "Hexapoda",
+                  "rank": "SUBPHYLUM"
+                },
+                {
+                  "key": "H6",
+                  "name": "Insecta",
+                  "rank": "CLASS"
+                },
+                {
+                  "key": "CSYS4",
+                  "name": "Psocodea",
+                  "rank": "ORDER"
+                },
+                {
+                  "key": "8MP96",
+                  "name": "Psocomorpha",
+                  "rank": "SUBORDER"
+                },
+                {
+                  "key": "8MP9H",
+                  "name": "Epipsocetae",
+                  "rank": "INFRAORDER"
+                },
+                {
+                  "key": "8MPD4",
+                  "name": "Epipsocidae",
+                  "rank": "FAMILY"
+                },
+                {
+                  "key": "8MRVC",
+                  "name": "Epipsocopsis",
+                  "rank": "GENUS"
+                }
+              ],
+              "diagnostics": {
+                "matchType": "EXACT",
+                "confidence": 100,
+                "note": "Similarity: name=100; authorship=0; classification=19; rank=6; status=0; score=125",
+                "timeTaken": 0
+              }
+            }
+          ]
+        },
+        "classification": [
+          {
+            "key": "CS5HF",
+            "name": "Eukaryota",
+            "rank": "DOMAIN"
+          },
+          {
+            "key": "N",
+            "name": "Animalia",
+            "rank": "KINGDOM"
+          },
+          {
+            "key": "RT",
+            "name": "Arthropoda",
+            "rank": "PHYLUM"
+          },
+          {
+            "key": "L2655",
+            "name": "Hexapoda",
+            "rank": "SUBPHYLUM"
+          },
+          {
+            "key": "H6",
+            "name": "Insecta",
+            "rank": "CLASS"
+          },
+          {
+            "key": "CSYS4",
+            "name": "Psocodea",
+            "rank": "ORDER"
+          },
+          {
+            "key": "8MP96",
+            "name": "Psocomorpha",
+            "rank": "SUBORDER"
+          },
+          {
+            "key": "8MP9H",
+            "name": "Epipsocetae",
+            "rank": "INFRAORDER"
+          },
+          {
+            "key": "8MPD4",
+            "name": "Epipsocidae",
+            "rank": "FAMILY"
+          },
+          {
+            "key": "8MQRG",
+            "name": "Epipsocus",
+            "rank": "GENUS"
+          }
+        ],
+        "checklist_key": "7ddf754f-d193-4cc9-b351-99906754a03b",
+        "accepted_usage": null,
+        "requested_rank": "GENUS",
+        "index": {
+          "usage": {
+            "key": "8MQRG",
+            "name": "Epipsocus Hagen, 1866",
+            "canonicalName": "Epipsocus",
+            "authorship": "Hagen, 1866",
+            "rank": "GENUS",
+            "code": "ZOOLOGICAL",
+            "status": "ACCEPTED",
+            "type": "SCIENTIFIC",
+            "formattedName": "<i>Epipsocus</i> Hagen, 1866"
+          },
+          "classification": [
+            {
+              "key": "CS5HF",
+              "name": "Eukaryota",
+              "rank": "DOMAIN"
+            },
+            {
+              "key": "N",
+              "name": "Animalia",
+              "rank": "KINGDOM"
+            },
+            {
+              "key": "RT",
+              "name": "Arthropoda",
+              "rank": "PHYLUM"
+            },
+            {
+              "key": "L2655",
+              "name": "Hexapoda",
+              "rank": "SUBPHYLUM"
+            },
+            {
+              "key": "H6",
+              "name": "Insecta",
+              "rank": "CLASS"
+            },
+            {
+              "key": "CSYS4",
+              "name": "Psocodea",
+              "rank": "ORDER"
+            },
+            {
+              "key": "8MP96",
+              "name": "Psocomorpha",
+              "rank": "SUBORDER"
+            },
+            {
+              "key": "8MP9H",
+              "name": "Epipsocetae",
+              "rank": "INFRAORDER"
+            },
+            {
+              "key": "8MPD4",
+              "name": "Epipsocidae",
+              "rank": "FAMILY"
+            },
+            {
+              "key": "8MQRG",
+              "name": "Epipsocus",
+              "rank": "GENUS"
+            }
+          ],
+          "synonym": false,
+          "diagnostics": {
+            "matchType": "EXACT",
+            "confidence": 100,
+            "note": "Similarity: name=100; authorship=0; classification=19; rank=6; status=1; score=126; nextMatch=0",
+            "timeTaken": 14,
+            "alternatives": [
+              {
+                "usage": {
+                  "key": "8MQRH",
+                  "name": "Epipsocus Badonnel, 1955",
+                  "canonicalName": "Epipsocus",
+                  "authorship": "Badonnel, 1955",
+                  "rank": "GENUS",
+                  "code": "ZOOLOGICAL",
+                  "status": "SYNONYM",
+                  "type": "SCIENTIFIC",
+                  "formattedName": "<i>Epipsocus</i> Badonnel, 1955"
+                },
+                "acceptedUsage": {
+                  "key": "8MRVC",
+                  "name": "Epipsocopsis Badonnel, 1955",
+                  "canonicalName": "Epipsocopsis",
+                  "authorship": "Badonnel, 1955",
+                  "rank": "GENUS",
+                  "code": "ZOOLOGICAL",
+                  "type": "SCIENTIFIC",
+                  "formattedName": "<i>Epipsocopsis</i> Badonnel, 1955"
+                },
+                "classification": [
+                  {
+                    "key": "CS5HF",
+                    "name": "Eukaryota",
+                    "rank": "DOMAIN"
+                  },
+                  {
+                    "key": "N",
+                    "name": "Animalia",
+                    "rank": "KINGDOM"
+                  },
+                  {
+                    "key": "RT",
+                    "name": "Arthropoda",
+                    "rank": "PHYLUM"
+                  },
+                  {
+                    "key": "L2655",
+                    "name": "Hexapoda",
+                    "rank": "SUBPHYLUM"
+                  },
+                  {
+                    "key": "H6",
+                    "name": "Insecta",
+                    "rank": "CLASS"
+                  },
+                  {
+                    "key": "CSYS4",
+                    "name": "Psocodea",
+                    "rank": "ORDER"
+                  },
+                  {
+                    "key": "8MP96",
+                    "name": "Psocomorpha",
+                    "rank": "SUBORDER"
+                  },
+                  {
+                    "key": "8MP9H",
+                    "name": "Epipsocetae",
+                    "rank": "INFRAORDER"
+                  },
+                  {
+                    "key": "8MPD4",
+                    "name": "Epipsocidae",
+                    "rank": "FAMILY"
+                  },
+                  {
+                    "key": "8MRVC",
+                    "name": "Epipsocopsis",
+                    "rank": "GENUS"
+                  }
+                ],
+                "diagnostics": {
+                  "matchType": "EXACT",
+                  "confidence": 100,
+                  "note": "Similarity: name=100; authorship=0; classification=19; rank=6; status=0; score=125",
+                  "timeTaken": 0
+                }
+              }
+            ]
+          }
+        },
+        "metadata_raw_ref": "sha256:17d763fd2b03eace5975f3b7c1489869e1e908f97e133ced50cd44b78182099c"
+      },
+      "digest": "sha256:17d763fd2b03eace5975f3b7c1489869e1e908f97e133ced50cd44b78182099c",
+      "retry_after_seconds": null
+    }
+  }
+}

@@ -133,6 +133,34 @@ def _identifier_brief(spec: FieldSpec, rule: CatalogueNumberRule) -> str:
 
 
 def _text_brief(spec: FieldSpec) -> str:
+    if spec.sources:
+        from ..declared_sources import TABLE
+
+        plain = _text_brief(spec.model_copy(update={"sources": ()}))
+        plain = plain.replace("Leave value and authority_id empty: the literal is the value.",
+                              "Leave value empty: the literal is the value.")
+        sources = []
+        for source in spec.sources:
+            if source == "gbif":
+                # The insect taxon brief's own query rule, found by its opening words.
+                [query] = [line for line in _read("taxon.txt").splitlines()
+                    if line.startswith("- Query with the whole scientific name")]
+                sources.append('gbif (GBIF): confirms a scientific name, rank and classification; decides.\n' + query)
+            else:
+                row = TABLE[source]
+                sources.append(f'{source} ({row.name}): confirms "{row.confirms}"; {row.role}. '
+                               f"Query: {row.query_form}.")
+        return (plain + "\n\nThis field's lookup sources:\n" + "\n".join(sources) +
+            "\n- Sources never fill, change or settle this text: reader agreement must settle it on its own. "
+            "A no match, ambiguous answer or unavailable source leaves that rule unchanged.\n"
+            "- You may attach authority_id only from an answer this record received from a source this field names "
+            "whose role is decides. Cite its evidence_id in source_evidence_ids. It must have status success and "
+            "exactly one candidate, with detail not starting FALLBACK, whose authority_id you copy. "
+            "The query must ask the name the literal writes (for geolex and time_scale, the whole literal, "
+            "ignoring case, surrounding whitespace and edge punctuation). The candidate name must equal the query, "
+            "ignoring case and spacing. A cleared synonym with another name is support only: keep the label's "
+            "own name and leave authority_id empty. An authority failing any of these rules is refused. "
+            "Leave value empty in every case.")
     printed = ", ".join(f'"{heading}"' for heading in spec.headings)
     headings = (f"These labels print it under the headings {printed}; it may also stand under no heading."
         if printed else "These labels print no heading for it.")
