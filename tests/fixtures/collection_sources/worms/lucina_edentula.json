@@ -1,0 +1,12 @@
+{
+ "name": "lucina_edentula",
+ "method": "GET",
+ "url": "https://www.marinespecies.org/rest/AphiaRecordsByName/Lucina%20edentula?like=false&marine_only=false",
+ "form": null,
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": "[{\"AphiaID\":216429,\"url\":\"https:\\/\\/www.marinespecies.org\\/aphia.php?p=taxdetails&id=216429\",\"scientificname\":\"Lucina edentula\",\"authority\":\"(Linnaeus, 1758)\",\"status\":\"unaccepted\",\"unacceptreason\":null,\"taxonRankID\":220,\"rank\":\"Species\",\"valid_AphiaID\":605402,\"valid_name\":\"Anodontia edentula\",\"valid_authority\":\"(Linnaeus, 1758)\",\"parentNameUsageID\":147468,\"originalNameUsageID\":492776,\"kingdom\":\"Animalia\",\"phylum\":\"Mollusca\",\"class\":\"Bivalvia\",\"order\":\"Lucinida\",\"family\":\"Lucinidae\",\"genus\":\"Lucina\",\"citation\":\"MolluscaBase eds. (2026). MolluscaBase. Lucina edentula (Linnaeus, 1758). Accessed through: World Register of Marine Species at: https:\\/\\/www.marinespecies.org\\/aphia.php?p=taxdetails&id=216429 on 2026-12-03\",\"lsid\":\"urn:lsid:marinespecies.org:taxname:216429\",\"isMarine\":1,\"isBrackish\":null,\"isFreshwater\":null,\"isTerrestrial\":null,\"isExtinct\":null,\"match_type\":\"exact\",\"modified\":\"2013-02-01T20:32:46.040Z\"}]",
+ "recorded": "2026-12-03T22:59:44Z"
+}
