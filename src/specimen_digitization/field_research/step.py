@@ -5620,12 +5620,14 @@ def cost_meter(cap_micros: int, price):
         cached_input_micros_per_million=getattr(price, "cached_input_micros_per_million", None))
 
 
-def one_request_micros(price) -> int:
+def one_request_micros(price, profile: CollectionProfile | None = None) -> int:
     """The worst case of one expert request at the route's price: the meter's
-    input bound and its chat template, and the output cap (budget.MeteredModel)."""
-    from .budget import DEFAULT_MAX_INPUT_TOKENS, DEFAULT_MAX_TOKENS, TEMPLATE_TOKENS
+    input bound and its chat template, and the output cap of the profile's
+    experts (experts.max_output_tokens; budget.MeteredModel reserves the same)."""
+    from .budget import DEFAULT_MAX_INPUT_TOKENS, TEMPLATE_TOKENS
+    from .experts import max_output_tokens
 
-    return cost_meter(0, price).cost(DEFAULT_MAX_INPUT_TOKENS + TEMPLATE_TOKENS, DEFAULT_MAX_TOKENS)
+    return cost_meter(0, price).cost(DEFAULT_MAX_INPUT_TOKENS + TEMPLATE_TOKENS, max_output_tokens(profile))
 
 
 # The step's work after research (closing the sources, applying the outcomes,
@@ -5719,7 +5721,7 @@ class FieldResearchStep:
             # The step and reserve_step report these with their own codes.
             return headroom
         left = min(left)
-        return headroom if left < one_request_micros(price) else min(headroom, left)
+        return headroom if left < one_request_micros(price, profile) else min(headroom, left)
 
     def recheck(self, workflow, principal, specimen) -> None:
         """A run field research has completed reaches the handover again (a

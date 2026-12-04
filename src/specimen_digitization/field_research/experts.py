@@ -32,6 +32,7 @@ import logging
 import re
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
+from types import MappingProxyType
 from typing import Any
 
 import httpx
@@ -120,6 +121,35 @@ MAX_EXPLANATION = 600
 # Candidates shown to the model per lookup; validation sees them all.
 MAX_SHOWN_CANDIDATES = 20
 MODEL_SETTINGS = ModelSettings(max_tokens=DEFAULT_MAX_TOKENS, temperature=0)
+# What an expert of a profile that declares its own fields sends instead. On the 27 geology
+# and zoology label photos of 2026-12-03 (paid-sample-profiles-3), 80 of 533 expert requests
+# stopped at the 2,048-token limit, 71 of them before any check had refused an answer, and
+# their experts returned nothing. The requests that finished wrote about 670 output tokens on
+# average for a tool call or an answer of a few hundred characters: the model's hidden
+# reasoning, which the provider counts as output, fills the limit on labels that carry more
+# text than a slide's. So these experts ask for low reasoning effort (DeepInfra documents
+# `reasoning_effort` for this model family; a route's own request option still wins) and may
+# write twice as much. Not measured on real labels yet; the insect experts are unchanged.
+DECLARED_MAX_TOKENS = 4096
+DECLARED_REQUEST_OPTIONS = MappingProxyType({"reasoning_effort": "low"})
+
+
+def model_settings(profile: CollectionProfile | None, model: Model | None = None) -> ModelSettings:
+    """The settings every request of a profile's experts carries. The meter reserves each
+    request at its `max_tokens` (budget.MeteredModel), and step.one_request_micros prices
+    one request the same way."""
+    if profile is None or not profile.declares_fields:
+        return ModelSettings(**MODEL_SETTINGS)
+    # Pydantic AI replaces a model's own `extra_body` with the agent's, so the route's
+    # request options are carried over here, and win.
+    route = dict((getattr(model, "settings", None) or {}).get("extra_body") or {})
+    return ModelSettings(max_tokens=DECLARED_MAX_TOKENS, temperature=0,
+        extra_body={**DECLARED_REQUEST_OPTIONS, **route})
+
+
+def max_output_tokens(profile: CollectionProfile | None) -> int:
+    """The most output tokens one request of a profile's experts may write."""
+    return model_settings(profile)["max_tokens"]
 TAXON_QUERY = (
     "the whole scientific name exactly as a reading prints it: Genus, Genus species, or "
     "Genus species with its subspecies or variety and marker, with author and year when "
@@ -308,7 +338,7 @@ class _Expert:
             instructions=instructions(key, self.profile),
             output_type=FieldAnswer,
             retries={"tools": 1, "output": 2},
-            model_settings=ModelSettings(**MODEL_SETTINGS),
+            model_settings=model_settings(self.profile, model),
         )
         # Prompt, messages and tool calls follow the configured capture mode (G3).
         agent.instrument = agent_instrumentation()
@@ -927,6 +957,9 @@ SHORTENED_CANDIDATE_KEYS = frozenset({"name", "authority_id", "kind"})
 # openings (pydantic_ai 2.54: _agent_graph.py, _tool_manager.py), as a word for the log.
 _UNCHECKED_CAUSES = (("Model token limit", "token_limit"), ("Exceeded maximum output retries", "output_retries"),
     ("Content filter", "content_filter"))
+# Where the token limit fell: before the model wrote anything but its reasoning, or inside
+# the tool call it was writing. Both words start with the cause's own, for one search.
+_TOKEN_LIMIT_PLACES = (("before any response", "token_limit_before_answer"), ("while generating a tool call", "token_limit_in_call"))
 
 
 def _unchecked_cause(error: BaseException) -> str:
@@ -936,7 +969,10 @@ def _unchecked_cause(error: BaseException) -> str:
     message = str(error)
     if "exceeded max retries count" in message:
         return "tool_retries"
-    return next((word for opening, word in _UNCHECKED_CAUSES if message.startswith(opening)), "other")
+    cause = next((word for opening, word in _UNCHECKED_CAUSES if message.startswith(opening)), "other")
+    if cause == "token_limit":
+        return next((word for words, word in _TOKEN_LIMIT_PLACES if words in message), cause)
+    return cause
 
 
 def _retry_kinds(messages: Sequence[ModelMessage]) -> str:

@@ -783,7 +783,8 @@ def units_from_output(region_id: str, output: UnitsOutput, letters, segments, *,
 
 # Request options first_pass_units_direct's agent sends over the route's own (_agent):
 # reasoning_effort low, and temperature 0, which the field experts' model settings send too
-# (field_research/experts.py, MODEL_SETTINGS; they send no reasoning effort).
+# (field_research/experts.py, MODEL_SETTINGS; they send no reasoning effort, except for a profile
+# that declares its own fields: experts.model_settings).
 UNITS_REQUEST_OPTIONS = {"reasoning_effort": "low", "temperature": 0}
 
 

@@ -1204,7 +1204,7 @@ UNCHECKED_RUNS = {
     "not-the-answer-tool": ([{"outcome": "nonsense"}] * 3, "cause=output_retries retries=schema=2"),
     "no-tool-call": ([lambda messages, info: ModelResponse(parts=[])] * 3, "cause=output_retries retries=no_answer=2"),
     "a-tool-it-does-not-have": ([call("search_web", query="Epipsocus")] * 2, "cause=tool_retries retries=unknown_tool=1"),
-    "cut-off": ([_cut_off] * 3, "cause=token_limit retries=schema=2"),
+    "cut-off": ([_cut_off] * 3, "error=IncompleteToolCall cause=token_limit_in_call retries=schema=2"),
 }
 
 
