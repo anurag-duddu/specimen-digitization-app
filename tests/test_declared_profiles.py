@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 
 import pytest
-from declared_profile_support import FIELDS, declared_profile
+from declared_profile_support import FIELDS, PINNED_ALLOWANCE_MICROS, at_the_pinned_allowance, declared_profile
 from pydantic import ValidationError
 
 from specimen_digitization import ontology
@@ -36,8 +36,12 @@ def declared():
 def test_the_insect_profile_declares_nothing_and_keeps_its_digests():
     profile = insects()
     assert not profile.declares_fields and profile.fields == () and profile.field_spec("taxon") is None
-    assert profile.digest == INSECTS_DIGEST
-    assert insects({"SPECIMEN_NVIDIA_STAGES": "readers"}).digest == NVIDIA_READERS_DIGEST
+    # The digests were pinned at the allowance of 2026-11-20; apart from the allowance, which is
+    # part of the digest and is pinned in tests/test_lane_allowance.py, nothing has changed.
+    assert at_the_pinned_allowance(profile).digest == INSECTS_DIGEST
+    assert at_the_pinned_allowance(insects({"SPECIMEN_NVIDIA_STAGES": "readers"})).digest == NVIDIA_READERS_DIGEST
+    assert (profile.digest == INSECTS_DIGEST) is (
+        profile.processing.program_allowance.allowance_micros == PINNED_ALLOWANCE_MICROS)
     dumped = profile.model_dump(mode="json")
     assert not {"fields", "catalogue_number", "collection_name", "specimen_term", "not_on_label_fields"} & set(dumped)
 
@@ -354,7 +358,7 @@ def test_each_collections_rule_reads_the_forms_its_labels_write(profile_id, acce
 def test_the_published_file_keeps_the_insect_entry_first_and_whole():
     content = json.loads(cp.PUBLISHED_PROFILES.read_text(encoding="utf-8"))
     assert content["profiles"][0]["id"] == "zoology_insects_slides"
-    assert cp.CollectionProfile.model_validate(content["profiles"][0]).digest == INSECTS_DIGEST
+    assert at_the_pinned_allowance(cp.CollectionProfile.model_validate(content["profiles"][0])).digest == INSECTS_DIGEST
 
 
 def test_no_published_experts_instructions_speak_of_insect_slides_or_an_insect_only_field():

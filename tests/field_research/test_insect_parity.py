@@ -21,6 +21,7 @@ import json
 import sys
 from pathlib import Path
 
+from declared_profile_support import at_the_pinned_allowance
 from test_skeletal_disposition import SCENARIOS, comparable, reasons, settled_under
 from test_step import build_rig
 
@@ -42,9 +43,12 @@ def sha(text: str) -> str:
 
 
 def insect_profile(environ):
+    """The published insect profile at the program allowance the fixture was taken at (USD 40):
+    the allowance is part of the profile's digest, went to USD 50 on 2026-12-04, and is no part
+    of what this snapshot is about."""
     profile = published_registry(environ=environ).profiles[0]
     assert profile.id == "zoology_insects_slides"
-    return profile
+    return at_the_pinned_allowance(profile)
 
 
 def snapshot(tmp_path: Path) -> dict:

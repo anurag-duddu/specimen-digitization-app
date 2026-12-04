@@ -63,3 +63,18 @@ def declared_profile(**changes) -> CollectionProfile:
         **changes,
     }
     return CollectionProfile.model_validate(definition)
+
+
+# The published program allowance when the insect profile's digests and the parity fixture
+# (tests/fixtures/insect_parity.json) were pinned: USD 40, from 2026-11-20. The allowance is
+# part of a profile's digest and has moved since (USD 50 on 2026-12-04).
+PINNED_ALLOWANCE_MICROS = 40_000_000
+
+
+def at_the_pinned_allowance(profile):
+    """The profile with the program allowance its pins were taken at and every other field as
+    it is: what "the insect profile is what it was" compares, so a raise of the allowance moves
+    no pin and any other change to the profile still fails."""
+    processing = profile.processing
+    allowance = processing.program_allowance.model_copy(update={"allowance_micros": PINNED_ALLOWANCE_MICROS})
+    return profile.model_copy(update={"processing": processing.model_copy(update={"program_allowance": allowance})})
