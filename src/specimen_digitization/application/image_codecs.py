@@ -67,9 +67,9 @@ class CodecPolicy(FrozenRecord):
     limits: ImageLimits = ImageLimits()
     # CPU: the child's work on a fitted photo is bounded by pixels, not by the file: a source of at most
     # 50 MP decoded and fitted once, then at most three PNG copies of 16 MP or less, the third small enough
-    # to fit whatever its content. At the speed inferred for production (not measured), that bound is about
-    # 13 of these 20 seconds and the costliest museum photo measured about 10
-    # (docs/execution/BULK_PHOTO_INTAKE.md, "What bounds the decode"). Wall time adds start-up and file I/O.
+    # to fit whatever its content. At the speed inferred for production (not measured), that bound would
+    # take about 13 of these 20 seconds and the costliest museum photo about 10: estimates, 1.9 times
+    # what was measured on a developer machine (docs/execution/BULK_PHOTO_INTAKE.md, "What bounds the decode"). Wall time adds start-up and file I/O.
     wall_seconds: float = Field(default=30, gt=0, le=30)
     cpu_seconds: int = Field(default=20, ge=1, le=20)
     memory_bytes: int = Field(default=1_500_000_000, ge=256_000_000, le=2_000_000_000)
