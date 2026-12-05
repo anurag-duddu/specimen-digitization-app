@@ -67,7 +67,7 @@ def declared_profile(**changes) -> CollectionProfile:
 
 # The published program allowance when the insect profile's digests and the parity fixture
 # (tests/fixtures/insect_parity.json) were pinned: USD 40, from 2026-11-20. The allowance is
-# part of a profile's digest and has moved since (USD 50 on 2026-12-04).
+# part of a profile's digest and has moved since (USD 50 on 2026-12-04, USD 80 on 2026-12-05).
 PINNED_ALLOWANCE_MICROS = 40_000_000
 
 

@@ -18,6 +18,8 @@ new release inputs must explicitly select the approved additive contracts.
 > [amendment](execution/APPROVED_RELEASE_BUDGET.md#amendment-2026-11-20-g30-and-the-research-brokers-cap);
 > and to USD 50 with it on 2026-12-04,
 > [amendment](execution/APPROVED_RELEASE_BUDGET.md#amendment-2026-12-04-g30-and-the-research-brokers-cap);
+> and to USD 80 with it on 2026-12-05,
+> [amendment](execution/APPROVED_RELEASE_BUDGET.md#amendment-2026-12-05-g30-and-the-research-brokers-cap);
 > The USD 40 allowance the owner approved on 2026-11-20 exceeds G9's USD 30 ceiling of 2026-10-17: the owner approved the allowance and was told the research broker's cap moves with it; he has not restated G9.),
 > trace content follows G3
 > ([amendment](execution/APPROVED_LOGFIRE_TRACING.md#go-live-amendment-2026-09-23-g3)),
@@ -524,7 +526,7 @@ public image. Never use private specimen material for a smoke test.
 These optional smoke commands are distinct from the user-authorized first-ten
 application pilot. The pilot requires its privately frozen originals, pinned
 provider routes, verified identity/data/runtime prerequisites and the shared
-reservation ledger (G30's allowance, USD 50 since 2026-12-04). It is never run
+reservation ledger (G30's allowance, USD 80 since 2026-12-05). It is never run
 inside ordinary pull-request CI.
 
 > 2026-09-23: Superseded for the go-live program by
@@ -561,6 +563,16 @@ inside ordinary pull-request CI.
 > allowance: a necessary consequence, not a separate owner ruling on G9, which
 > he has not restated. Whether the Cloud Billing budget alert is moved is Not
 > confirmed (owner to check).
+>
+> 2026-12-05: G30's allowance goes from USD 50 to USD 80 (PLAN section 2.1,
+> 2026-12-05). The coordinator of the collections program asked
+> "Raise the production allowance from USD 50 to USD 80 before the 219 photos are submitted?"; the
+> owner answered, exactly: "Yes, USD 80" (as the coordinator recorded and relayed
+> it; the session that wrote the change did not see the exchange). The
+> research broker's cap moves to USD 80, the least value that admits that
+> allowance: the coordinator's necessary consequence, not a separate owner
+> ruling on G9, which he has not restated. Whether the Cloud Billing budget
+> alert is moved is Not confirmed (owner to check).
 
 ### Flutter client
 

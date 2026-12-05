@@ -81,7 +81,11 @@ The USD 40 allowance the owner approved on 2026-11-20 exceeds G9's USD 30 ceilin
 
 The retired read-only owner plan used the G9 USD 25 cumulative project billing
 alert, covering infrastructure and models under the 2026-09-23 go-live amendment.
-G30 retains a production model allowance (USD 50 since 2026-12-04: the coordinator
+G30 retains a production model allowance (USD 80 since 2026-12-05: the coordinator
+of the collections program asked
+"Raise the production allowance from USD 50 to USD 80 before the 219 photos are submitted?" and
+the owner answered, exactly: "Yes, USD 80", as the coordinator recorded and relayed it.
+USD 50 since 2026-12-04: the coordinator
 of the collections program asked, in one message,
 "Raise the production allowance from USD 40 to USD 50 before you submit? It would go in as a reviewed pull request. (Yes, USD 50 / a different amount / No)" and
 "For the four photos over 25 MB: will you export smaller copies, or skip them?"; the owner
