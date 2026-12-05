@@ -185,7 +185,8 @@ def test_byte_fitting_and_exhausted_output_limit(tmp_path, monkeypatch):
     assert result.provenance.source_height == 160
     with Image.open(io.BytesIO(output)) as image:
         assert image.width * image.height < 200 * 160
-    # Force an encoder that cannot satisfy the cap, to exercise all three retries.
+    # Force an encoder that cannot satisfy the cap, as no PNG encoder can behave, to exercise every copy
+    # the child may make: the first, one sized from its bytes, and one held to a size certain to fit.
     (tmp_path / "input").write_bytes(data)
     saves = []
 
@@ -197,7 +198,8 @@ def test_byte_fitting_and_exhausted_output_limit(tmp_path, monkeypatch):
     monkeypatch.setattr(Image.Image, "save", cannot_fit)
     image_codecs._decode_worker(dict(directory=str(tmp_path), family="RASTER", fit=True,
                                     policy=active.model_dump(mode="json")))
-    assert len(saves) == 4
+    assert len(saves) == 3
+    assert image_codecs.png_byte_bound(*saves[2]) <= active.max_output_bytes
     assert json.loads((tmp_path / "result.json").read_text()) == {
         "status": "rejected", "error": "codec_output_limit_exceeded"}
 
