@@ -66,7 +66,8 @@ OS filesystem/network sandbox; a production unprivileged container must addition
 restrict network/filesystem access and enforce its own memory budget.
 
 Limits are explicit: existing 25 MB input / 20,000-axis / 40 MP ceiling (policy can
-tighten), wall time <=30 seconds (default 15), CPU <=20 seconds (default 10),
+tighten), wall time <=30 seconds (default 30; 15 until 2026-12-04), CPU <=20 seconds
+(default 20; 10 until 2026-12-04, `BULK_PHOTO_INTAKE.md`, "What bounds the decode"),
 address space <=2 GB (default 1.5 GB), output <=25 MB, structured output <=32 KB,
 no core dumps and one OpenMP thread. Parent timeout kills and waits for its child.
 OS CPU termination is tested with an actual busy child. Input dimensions are checked

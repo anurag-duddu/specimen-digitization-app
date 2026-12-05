@@ -8,7 +8,7 @@ from .workflow import OperationalBlock
 
 
 def _canonical_decode(content, family, policy, blobs):
-    from .image_codecs import decode_image
+    from .image_codecs import decode_image, encode_png
 
     result, derivative = decode_image(content, family, policy, fit=True)
     if result.status == "blocked":
@@ -35,9 +35,9 @@ def _canonical_decode(content, family, policy, blobs):
         if inverse is not None:
             canonical = canonical.transpose(inverse)
         dimensions = canonical.size
-        pixels = io.BytesIO()
-        canonical.save(pixels, format="PNG")
-        canonical_bytes = pixels.getvalue()
+        # The same encoder as the child's copy: a different deflate level can turn a view that fits into
+        # a canonical copy that does not.
+        canonical_bytes = encode_png(canonical)
     if len(canonical_bytes) > policy.max_output_bytes:
         raise ValueError("Canonical image byte limit exceeded")
     processing = dict(

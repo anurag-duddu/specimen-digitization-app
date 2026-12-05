@@ -1348,9 +1348,14 @@ The workflow has three jobs.
    40,000,000-pixel ceiling, checked on the decoded image, and are fitted the same
    way above 16 MP. Pillow applies a TIFF's orientation as it loads, so the fit
    treats loaded TIFF pixels as the view. The decoder has a 1.5 GB address-space limit,
-   10 CPU seconds and 15 wall seconds. It shrinks before it orients, so a 44.8 MP
-   camera JPEG peaks near 0.5 GB and 3 CPU seconds (measured on macOS); the intake
-   job has 2Gi for that. The API (1Gi, 8 requests at a time) still decodes source
+   20 CPU seconds and 30 wall seconds. It shrinks before it orients, so a 44.8 MP
+   camera JPEG peaks near 0.5 GB; the intake job has 2Gi for that. Its CPU is bounded
+   by pixels and was measured in the Linux image, where a museum photo takes 2.7 to
+   5.2 CPU-seconds on a developer machine (`docs/execution/BULK_PHOTO_INTAKE.md`,
+   "What bounds the decode"; the earlier "3 CPU seconds (measured on macOS)" was of a
+   build that compresses PNG about four times faster than the image's, and the 10
+   second limit sized from it stopped the child for 34 museum photos in production).
+   The API (1Gi, 8 requests at a time) still decodes source
    previews and legacy uploads, so concurrent previews of very large photos can
    exhaust its memory.
 

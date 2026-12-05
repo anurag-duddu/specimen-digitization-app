@@ -9,6 +9,7 @@ import json
 import math
 import os
 from pathlib import Path
+import signal
 import struct
 import subprocess
 import sys
@@ -29,6 +30,29 @@ from .image_quality import (
 
 SAM_MAX_PIXELS = 16_000_000
 SAM_MAX_BYTES = 25_000_000
+# The deflate level of the PNG copy the bounded child makes of a fitted or converted photo (over 16 MP,
+# MPO, HEIC, DNG) and of the canonical copy made from it (docs/execution/BULK_PHOTO_INTAKE.md, "What bounds
+# the decode"). Pillow's default, 6, was two thirds to four fifths of the child's CPU for a fitted photo and
+# bought nothing where the 25 MB limit binds: on the museum's detailed frames level 3 gave a copy no larger
+# than level 6 did. The view of an unfitted JPEG, PNG or TIFF (image_quality.orientation_view) is not
+# written here and keeps its bytes.
+PNG_COMPRESS_LEVEL = 3
+
+
+def encode_png(image: Image.Image) -> bytes:
+    buffer = BytesIO()
+    image.save(buffer, format="PNG", compress_level=PNG_COMPRESS_LEVEL)
+    return buffer.getvalue()
+
+
+def png_byte_bound(width: int, height: int) -> int:
+    """The most bytes an 8-bit RGB PNG of this size takes, whatever its pixels and deflate level.
+
+    Each row is a filter byte and three bytes a pixel. Deflate never needs more than nine bits for a byte
+    (a literal in the fixed code), so 9/8 of that; the kilobyte covers the signature, header and chunk frames.
+    """
+    raw = height * (3 * width + 1)
+    return raw + raw // 8 + 1024
 
 
 class CodecPolicy(FrozenRecord):
@@ -41,8 +65,13 @@ class CodecPolicy(FrozenRecord):
     heif_package_version: str = "1.7.0"
     raw_package_version: str = "0.27.1"
     limits: ImageLimits = ImageLimits()
-    wall_seconds: float = Field(default=15, gt=0, le=30)
-    cpu_seconds: int = Field(default=10, ge=1, le=20)
+    # CPU: the child's work on a fitted photo is bounded by pixels, not by the file: a source of at most
+    # 50 MP decoded and fitted once, then at most three PNG copies of 16 MP or less, the third small enough
+    # to fit whatever its content. At the speed production showed, that bound is about 13 of these 20
+    # seconds and the costliest museum photo measured about 10 (docs/execution/BULK_PHOTO_INTAKE.md, "What
+    # bounds the decode"). Wall time adds start-up and file I/O.
+    wall_seconds: float = Field(default=30, gt=0, le=30)
+    cpu_seconds: int = Field(default=20, ge=1, le=20)
     memory_bytes: int = Field(default=1_500_000_000, ge=256_000_000, le=2_000_000_000)
     max_output_bytes: int = Field(default=SAM_MAX_BYTES, ge=1024, le=SAM_MAX_BYTES)
     require_memory_limit: bool = True
@@ -286,6 +315,8 @@ def decode_image(
         except subprocess.TimeoutExpired:
             return fail("blocked", "codec_wall_timeout")
         result_path, output_path = root / "result.json", root / "output.png"
+        if completed.returncode == -signal.SIGXCPU:
+            return fail("blocked", "codec_cpu_limit")
         if completed.returncode != 0 or not result_path.is_file():
             return fail("blocked", "codec_process_failed_or_resource_limit")
         if result_path.stat().st_size > 32_000:
@@ -315,13 +346,28 @@ def decode_image(
         ), output
 
 
+def _certain_fit_size(size: tuple[int, int], max_bytes: int) -> tuple[int, int]:
+    """This size, or the same shape scaled down until no PNG of it can exceed max_bytes."""
+    width, height = size
+    factor = 1.0
+    while png_byte_bound(width, height) > max_bytes and (width, height) != (1, 1):
+        # The bound is 9/8 of the pixel rows plus a constant; the first step lands just above or below
+        # the answer and the 0.999 steps settle the integer rounding.
+        rows = png_byte_bound(width, height) - 1024
+        factor *= min(0.999, math.sqrt(max(1, max_bytes - 1024) / rows))
+        width, height = max(1, int(size[0] * factor)), max(1, int(size[1] * factor))
+    return width, height
+
+
 def _limits(policy: CodecPolicy) -> tuple[bool, bool]:
     import resource
 
     cpu = memory = False
     try:
+        # The soft limit ends the child with SIGXCPU, which the parent reports as codec_cpu_limit; with the
+        # hard limit at the same second the kernel sends SIGKILL instead, and that reads like any other kill.
         resource.setrlimit(
-            resource.RLIMIT_CPU, (policy.cpu_seconds, policy.cpu_seconds)
+            resource.RLIMIT_CPU, (policy.cpu_seconds, policy.cpu_seconds + 1)
         )
         cpu = True
         resource.setrlimit(
@@ -518,14 +564,12 @@ def _decode_worker(request: dict) -> None:
             clean.paste(image)
             image.close()
 
-            def encode():
-                buffer = BytesIO()
-                clean.save(buffer, format="PNG")
-                return buffer.getvalue()
-
-            output = encode()
+            output = encode_png(clean)
             if fit:
-                for _ in range(3):
+                # At most two more copies. The first is sized from the bytes the copy before it took. If
+                # that is still too large, the second is also held to a size whose PNG fits whatever its
+                # pixels are, so the child's work never depends on how a photo happens to compress.
+                for certain in (False, True):
                     if len(output) <= policy.max_output_bytes:
                         break
                     factor = math.sqrt(policy.max_output_bytes / len(output)) * 0.97
@@ -533,10 +577,12 @@ def _decode_worker(request: dict) -> None:
                         max(1, int(clean.width * factor)),
                         max(1, int(clean.height * factor)),
                     )
+                    if certain:
+                        size = _certain_fit_size(size, policy.max_output_bytes)
                     clean = clean.resize(
                         size, Image.Resampling.LANCZOS, reducing_gap=3.0
                     )
-                    output = encode()
+                    output = encode_png(clean)
                 if clean.size != initial_size:
                     source_width = transform.original_width
                     source_height = transform.original_height
