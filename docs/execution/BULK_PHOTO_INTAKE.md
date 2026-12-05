@@ -88,11 +88,18 @@ Through `verify_photo` in that image, on one developer machine, the child took
 2.7 to 3.4 CPU-seconds for a photo fitted in one copy and 4.3 to 5.2 for one
 fitted in two (before: 5.3 to 7.2 and 7.2 to 9.7 of the 10 then allowed), and the
 parent 2.2 to 2.5 for the canonical copy (before: 3.2 to 5.9). No photo keeps
-fewer pixels than before and 27 keep more. Production's processors are slower
-than that machine by a factor nobody has measured. The only evidence is which
-photos staged under the 10 second limit: the five that did cost 5.3 to 5.9 of
-that machine's seconds, the cheapest that did not 5.5, which puts the factor
-between 1.7 and 1.9. At 1.9 the costliest of the 39 takes about 10 of the 20
+fewer pixels than before and 27 keep more.
+
+What follows is inference, not observation. Production stored one fact for the 34
+photos that failed there under the 10 second limit: the child ended without a
+result (`image_codec_codec_process_failed_or_resource_limit`), which a crash or
+any kill also gives. That its CPU limit ended it is concluded from the
+measurements above, from memory and wall time having their own causes, and from
+the same cause appearing when the limit is set below a photo's cost. Nobody has
+measured the speed of production's processors. If the CPU limit is the cause,
+which photos staged gives it: the five that did cost 5.3 to 5.9 of the developer
+machine's seconds, the cheapest that did not 5.5, which puts production between
+1.7 and 1.9 times slower. At 1.9 the costliest of the 39 takes about 10 of the 20
 seconds, and the bound above (a 50 megapixel source and all three copies, adding
 the measured parts) about 13.
 

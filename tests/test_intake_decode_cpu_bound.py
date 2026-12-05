@@ -6,7 +6,8 @@ Production, 2026-12-05 (main 86ad0d83): a 19.4 MB, 44.8 megapixel museum JPEG, r
 child that fits a large photo for segmentation exited without a result. The same photo decodes on a
 developer's machine under the same limits, in 5 to 10 CPU-seconds of the 10 allowed, and two thirds to four
 fifths of that is PNG compression at Pillow's default level; a refit pays for it again. The limit, lowered below
-what the photo costs on the machine at hand, gives exactly that cause. So nothing here can fail at
+what the photo costs on the machine at hand, gives exactly that cause. That the CPU limit ended the child
+in production is inferred from this, not observed. So nothing here can fail at
 production's limits on a fast machine: these tests hold the work itself (the level both copies are compressed
 at, how many copies the child may make, what a stop at the CPU limit is called), and the last one runs the
 costliest photo intake accepts under the default limits, which is the real check on hardware as slow as
@@ -166,6 +167,28 @@ def test_a_child_stopped_at_its_cpu_limit_ends_with_the_signal_that_names_the_li
     assert child.returncode == -signal.SIGXCPU
 
 
+@pytest.mark.parametrize("inherited_hard,policy_seconds,installed", [
+    (20, 20, (20, 20)),   # no room for the extra second: the equal pair, as before
+    (15, 20, (15, 15)),   # an inherited limit below the policy's stays the limit
+    (60, 20, (20, 21)),   # room: the hard limit is one second above the soft one
+])
+def test_the_cpu_limit_respects_the_hard_limit_the_child_inherited(inherited_hard, policy_seconds, installed):
+    """A process cannot raise its hard limit. Asking for one second more than an inherited hard limit allows
+    is refused whole, which would leave the inherited soft limit (here 10 s) and skip the limits that follow."""
+    code = (
+        "import resource\n"
+        "from specimen_digitization.application.image_codecs import _limits, CodecPolicy\n"
+        f"resource.setrlimit(resource.RLIMIT_CPU, (10, {inherited_hard}))\n"
+        f"active = CodecPolicy(cpu_seconds={policy_seconds}, require_memory_limit=False)\n"
+        "cpu, _ = _limits(active)\n"
+        "print(cpu, *resource.getrlimit(resource.RLIMIT_CPU),\n"
+        "      resource.getrlimit(resource.RLIMIT_FSIZE)[0] == active.max_output_bytes,\n"
+        "      resource.getrlimit(resource.RLIMIT_CORE)[0])\n")
+    child = subprocess.run([sys.executable, "-c", code], timeout=30, capture_output=True, text=True)
+    assert child.returncode == 0, child.stderr
+    assert child.stdout.split() == ["True", str(installed[0]), str(installed[1]), "True", "0"]
+
+
 @pytest.mark.parametrize("returncode,reason", [
     (-signal.SIGXCPU, "codec_cpu_limit"),
     (-signal.SIGKILL, "codec_process_failed_or_resource_limit"),
@@ -175,8 +198,9 @@ def test_a_child_stopped_at_its_cpu_limit_ends_with_the_signal_that_names_the_li
 ])
 def test_a_stop_at_the_cpu_limit_is_reported_as_the_cpu_limit_and_no_other_ending_is(
         monkeypatch, returncode, reason):
-    """Production stored `codec_process_failed_or_resource_limit` for a child stopped at its CPU limit,
-    the same words as for a crash or a kill, so the item could not say which limit to look at."""
+    """Before, a child stopped at its CPU limit got `codec_process_failed_or_resource_limit`, the same
+    words as a crash or a kill, so an item with that cause (as production stored) could not say whether
+    a limit ended the child, or which."""
     def ended(command, **kwargs):
         return subprocess.CompletedProcess(command, returncode)
 

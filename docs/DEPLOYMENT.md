@@ -1353,8 +1353,10 @@ The workflow has three jobs.
    by pixels and was measured in the Linux image, where a museum photo takes 2.7 to
    5.2 CPU-seconds on a developer machine (`docs/execution/BULK_PHOTO_INTAKE.md`,
    "What bounds the decode"; the earlier "3 CPU seconds (measured on macOS)" was of a
-   build that compresses PNG about four times faster than the image's, and the 10
-   second limit sized from it stopped the child for 34 museum photos in production).
+   build that compresses PNG about four times faster than the image's. That the 10
+   second limit sized from it is what ended the child for 34 museum photos in
+   production is an inference from local measurement, not an observation: production
+   stored only that the child ended without a result).
    The API (1Gi, 8 requests at a time) still decodes source
    previews and legacy uploads, so concurrent previews of very large photos can
    exhaust its memory.

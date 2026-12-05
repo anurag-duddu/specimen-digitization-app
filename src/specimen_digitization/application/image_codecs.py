@@ -67,9 +67,9 @@ class CodecPolicy(FrozenRecord):
     limits: ImageLimits = ImageLimits()
     # CPU: the child's work on a fitted photo is bounded by pixels, not by the file: a source of at most
     # 50 MP decoded and fitted once, then at most three PNG copies of 16 MP or less, the third small enough
-    # to fit whatever its content. At the speed production showed, that bound is about 13 of these 20
-    # seconds and the costliest museum photo measured about 10 (docs/execution/BULK_PHOTO_INTAKE.md, "What
-    # bounds the decode"). Wall time adds start-up and file I/O.
+    # to fit whatever its content. At the speed inferred for production (not measured), that bound is about
+    # 13 of these 20 seconds and the costliest museum photo measured about 10
+    # (docs/execution/BULK_PHOTO_INTAKE.md, "What bounds the decode"). Wall time adds start-up and file I/O.
     wall_seconds: float = Field(default=30, gt=0, le=30)
     cpu_seconds: int = Field(default=20, ge=1, le=20)
     memory_bytes: int = Field(default=1_500_000_000, ge=256_000_000, le=2_000_000_000)
@@ -366,16 +366,24 @@ def _limits(policy: CodecPolicy) -> tuple[bool, bool]:
     try:
         # The soft limit ends the child with SIGXCPU, which the parent reports as codec_cpu_limit; with the
         # hard limit at the same second the kernel sends SIGKILL instead, and that reads like any other kill.
-        resource.setrlimit(
-            resource.RLIMIT_CPU, (policy.cpu_seconds, policy.cpu_seconds + 1)
-        )
+        # A process cannot raise the hard limit it inherited, so the extra second is taken only where there
+        # is room for it, and an inherited limit below the policy's stays the limit.
+        inherited = resource.getrlimit(resource.RLIMIT_CPU)[1]
+        hard = policy.cpu_seconds + 1
+        if inherited != resource.RLIM_INFINITY:
+            hard = min(hard, inherited)
+        resource.setrlimit(resource.RLIMIT_CPU, (min(policy.cpu_seconds, hard), hard))
         cpu = True
-        resource.setrlimit(
-            resource.RLIMIT_FSIZE, (policy.max_output_bytes, policy.max_output_bytes)
-        )
-        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     except (ValueError, OSError):
         pass
+    for limit, value in (
+        (resource.RLIMIT_FSIZE, policy.max_output_bytes),
+        (resource.RLIMIT_CORE, 0),
+    ):
+        try:
+            resource.setrlimit(limit, (value, value))
+        except (ValueError, OSError):
+            pass
     try:
         resource.setrlimit(
             resource.RLIMIT_AS, (policy.memory_bytes, policy.memory_bytes)
