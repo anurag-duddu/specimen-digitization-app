@@ -19,11 +19,14 @@ from .persistence import DurableEffectBroker, HeldUnknown
 # allowance (G30) at USD 40, and the coordinator moved this cap to USD 40, the least value
 # that admits it. On 2026-12-04 the allowance went to USD 50 (the owner's "Ok go head" to
 # the coordinator's question about USD 50, as the coordinator read it; PLAN 2.1) and the cap
-# moved to USD 50 with it, again the least value that admits it. The owner has not restated
-# G9, whose last ruling is USD 30 (2026-10-17).
+# moved to USD 50 with it, again the least value that admits it. On 2026-12-05 the allowance
+# went to USD 80 (the owner's "Yes, USD 80" to the coordinator's question, as the coordinator
+# recorded and relayed it; PLAN 2.1) and the cap moved to USD 80 with it, again the least
+# value that admits it: the coordinator's necessary consequence, not a separate ruling of the
+# owner's. The owner has not restated G9, whose last ruling is USD 30 (2026-10-17).
 # The broker below refuses a larger allowance; lane.queue, ProgramLedger.reserve and
 # ProgramAllowance do not check it.
-MAX_PROGRAM_ALLOWANCE_MICROS = 50_000_000
+MAX_PROGRAM_ALLOWANCE_MICROS = 80_000_000
 
 
 class ProgramEffectBroker(DurableEffectBroker):
@@ -40,8 +43,8 @@ class ProgramEffectBroker(DurableEffectBroker):
         self.allowance = policy.program_allowance_micros
         self.ledger = None if self.allowance is None else ProgramLedger(repository, Scope(
             organization_id=scope.organization_id, collection_id=policy.program_ledger_collection))
-        # This broker refuses an allowance above its USD 50 cap. The pilot's own allowance
-        # (G30, USD 50 in the published profile since 2026-12-04) is at the cap.
+        # This broker refuses an allowance above its USD 80 cap. The pilot's own allowance
+        # (G30, USD 80 in the published profile since 2026-12-05) is at the cap.
         if self.allowance is not None and self.allowance > MAX_PROGRAM_ALLOWANCE_MICROS:
             raise HeldUnknown("program_allowance_ledger_unavailable")
 
