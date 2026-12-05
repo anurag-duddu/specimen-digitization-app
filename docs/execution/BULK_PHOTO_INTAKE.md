@@ -49,6 +49,78 @@ unchanged message. An explicit retry of a photo (`POST .../items/{id}/retry`)
 requeues its staging from the chunks already stored; a job that has used its four
 attempts gets one more for each explicit retry.
 
+### What bounds the decode
+
+A photo over 16 megapixels, an MPO, a HEIC or a DNG is decoded in a bounded child
+process (`application/image_codecs.py`) and stored as two PNG copies: the upright
+view the child writes, and the canonical copy the parent makes from it, which
+segmentation reads. The child's limits are the `CodecPolicy` defaults: 20 seconds
+of CPU, 30 seconds of wall time, 1.5 GB of address space, 25 MB of output.
+
+The child's CPU is bounded by pixels, not by the file's bytes or by how the photo
+compresses:
+
+- one decode of the source, at most 50 megapixels, and one reduction to at most
+  16 megapixels;
+- at most three PNG copies. The first is of the fitted photo. If it is over 25 MB,
+  a second is sized from the bytes the first took. If that is over too, the third
+  is also held to a size no PNG of which can exceed 25 MB (`png_byte_bound`; about
+  7.4 megapixels), so a photo is never refused for how it compresses. None of the
+  39 museum photos below needed the third;
+- every copy, the canonical one included, is written at deflate level 3
+  (`PNG_COMPRESS_LEVEL`).
+
+A JPEG, PNG or TIFF of 16 megapixels or less does not take this path: its view is
+written as before, by `image_quality.orientation_view`, with the same bytes.
+
+Level 3 is the lowest level at which none of 39 Fossil Invertebrates photos (24
+megapixel MPO and 44.8 megapixel JPEG, 6.3 to 23.7 MiB) keeps fewer pixels than at
+Pillow's default, 6: 27 keep more, because on detailed photographs this Pillow's
+level 6 gives a larger file than level 3 does. Levels 1 and 2 cost 7 and 4 photos
+some pixels. Measured in the API image (Pillow 12.3.0, zlib-ng 2.3.3, Linux), one
+16 megapixel copy of one of those photos takes 1.4 to 1.6 CPU-seconds at level 3
+and 3.8 to 4.7 at level 6; across flat, gradient, noise and mixed synthetic
+content, 0.2 to 1.8 and 0.2 to 5.7. The macOS build of the same Pillow version behaves differently (level 6
+is about four times faster there, level 1 a third larger), so these costs are
+measured in the Linux image, never on a developer's macOS.
+
+Through `verify_photo` in that image, on one developer machine, the child took
+2.7 to 3.4 CPU-seconds for a photo fitted in one copy and 4.3 to 5.2 for one
+fitted in two (before: 5.3 to 7.2 and 7.2 to 9.7 of the 10 then allowed), and the
+parent 2.2 to 2.5 for the canonical copy (before: 3.2 to 5.9). No photo keeps
+fewer pixels than before and 27 keep more.
+
+What follows is inference, not observation. 34 photos failed in production under
+the 10 second limit, before a failure's cause was stored. One of them, retried
+alone afterwards, stored one fact: the child ended without a result
+(`image_codec_codec_process_failed_or_resource_limit`), which a crash or any
+kill also gives. That the CPU limit ended it, and the other 33, is concluded from the
+measurements above, from memory and wall time having their own causes, and from
+the same cause appearing when the limit is set below a photo's cost. Nobody has
+measured the speed of production's processors. If the CPU limit is the cause,
+which photos staged gives it: the five that did cost 5.3 to 5.9 of the developer
+machine's seconds, the cheapest that did not 5.5, which puts production between
+1.7 and 1.9 times slower. At 1.9 the costliest of the 39 would take about 10 of the 20
+seconds, and the bound above (a 50 megapixel source and all three copies, adding
+the measured parts) about 13.
+
+How a child that gives no result is named on the photo's `cause`:
+`image_codec_codec_cpu_limit` (it reached its CPU limit),
+`image_codec_codec_wall_timeout` (its wall time),
+`image_codec_codec_memory_limit` (an allocation was refused under its address-space
+limit) and `image_codec_codec_process_failed_or_resource_limit` (it ended any
+other way: killed, as when the container is out of memory, or crashed).
+
+Memory is unchanged: the child peaks near 0.4 GB resident for a 44.8 megapixel
+JPEG (0.45 GB for 50 megapixels), and in the API image a 50 megapixel source
+decodes with 0.8 GB of address space and not with 0.7, about half the 1.5 GB
+limit; the intake job has 2Gi.
+
+Known and not fixed here: for a rotated photo the canonical copy is a different
+PNG from the view (up to 1.4% larger among the four rotated photos of the 39). A
+rotated photo whose first copy lands just under 25 MB can therefore still be
+refused with "Canonical image byte limit exceeded".
+
 The Flutter repository/controller owns file-backed transfer and draft recovery;
 widgets render the shared grid, inspector, capture tray, and progress view.
 `specimen_ui/UiPhotoTile` uses the package's existing tokens and controls.
