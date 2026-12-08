@@ -103,9 +103,9 @@ def test_the_api_and_the_worker_carry_the_same_nvidia_option():
     assert SETTING not in S.ROLES["sam"]["env"]
 
 
-def committed_worker_process(monkeypatch):
-    """Put the worker job's committed environment in this process: synthetic secret values, tracing never configured."""
+def test_worker_job_passes_the_real_drain_parser_and_settings_check(monkeypatch, capsys):
     from specimen_digitization import observability
+    from specimen_digitization.application import worker
     from specimen_digitization.application.lane_worker import EMULATOR_KEYS
 
     assert S.WORKER["args"] == ["--mode", "production", "--drain", "--max-seconds", "3300"]
@@ -119,39 +119,6 @@ def committed_worker_process(monkeypatch):
         monkeypatch.setenv(name, value)
     monkeypatch.setenv("LOGFIRE_SEND_TO_LOGFIRE", "false")
     monkeypatch.setattr(observability.logfire, "configure", lambda **_: pytest.fail("the check configured tracing"))
-    return values
-
-
-def test_worker_job_is_paused_at_the_settings_check_before_it_takes_work(monkeypatch, capsys):
-    # Temporary pause of 2026-12-08 (Hugging Face HTTP 402 credit outage; scripts/ci/runtime_settings.py WORKER).
-    # The job as committed, with its real arguments and no --check-config, stops at the drain's settings check:
-    # before tracing, the database, storage or the drain exist, so no run is leased and no attempt is counted.
-    # When the switch goes back to "true" this test goes and the one below loses its override.
-    from specimen_digitization import observability
-    from specimen_digitization.application import lane_worker, worker
-
-    switch = "SPECIMEN_APPROVED_INFERENCE"
-    assert committed_worker_process(monkeypatch)[switch] == "false"
-    assert all(switch not in role["env"] for role in (S.API, S.INTAKE, S.SAM))  # Only the worker is paused.
-    for module, name in ((worker, "SqlConnectRepository"), (worker, "GcsBlobs"), (lane_worker, "DrainWorker"),
-                         (observability, "configure_production_observability")):
-        monkeypatch.setattr(module, name, lambda *_, _name=name, **__: pytest.fail(f"the paused job reached {_name}"))
-    monkeypatch.setattr(sys, "argv", ["specimen-worker", *S.WORKER["args"]])
-    with pytest.raises(SystemExit) as stopped:
-        worker.main()
-    assert stopped.value.code == 2
-    assert json.loads(capsys.readouterr().out) == {
-        "status": "blocked", "reason": "drain_configuration_invalid",
-        "detail": "SPECIMEN_APPROVED_INFERENCE must be true for the drain",
-    }
-
-
-def test_worker_job_passes_the_real_drain_parser_and_settings_check(monkeypatch, capsys):
-    from specimen_digitization.application import worker
-
-    committed_worker_process(monkeypatch)
-    # The pause is this one value: with it restored, every other committed setting passes the drain's check.
-    monkeypatch.setenv("SPECIMEN_APPROVED_INFERENCE", "true")
     monkeypatch.setattr(sys, "argv", ["specimen-worker", *S.WORKER["args"], "--check-config"])
     worker.main()
     assert json.loads(capsys.readouterr().out) == {
