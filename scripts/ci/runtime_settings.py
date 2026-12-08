@@ -144,13 +144,14 @@ WORKER = {
     # SPECIMEN_SAM3_CHECKPOINT_SHA256, the same digest SAM 3 serves, joins these from SAM_CHECKPOINT_SHA256.
     "env": {**tracing_env("worker"), **SQL, "SPECIMEN_GCS_BUCKET": BUCKET, "SPECIMEN_SAM3_ENDPOINT": SAM_URL,
             "SPECIMEN_SAM3_REVISION": SAM3_MODEL.revision,
-            # TEMPORARY PAUSE, 2026-12-08: "false" stops every worker execution at the drain's settings check, before
-            # it takes work (application/lane_worker.py drain_settings). Reason: the Hugging Face HTTP 402 credit
-            # outage; every model call fails and each failed call keeps a hold on the program allowance. Restore to
-            # "true" once a probe of the Hugging Face router answers 200; test_runtime_settings.py pins the pause and
-            # changes back with it. After restoring, a worker execution starts only when the API starts one (a retry
-            # or a new submission): the deadline hand-over chain will have stopped. The dedicated collection jobs
-            # take this environment too (release/deploy_models.py).
+            # TEMPORARY PAUSE, 2026-12-08: "false" stops every worker execution that starts with it at the drain's
+            # settings check, before it takes work (application/lane_worker.py drain_settings). Reason: the Hugging
+            # Face HTTP 402 credit outage; every model call fails and each failed call keeps a hold on the program
+            # allowance. Restore to "true" once a probe of the Hugging Face router answers 200;
+            # test_runtime_settings.py pins the pause and changes back with it. Restoring does not itself start an
+            # execution: the deadline hand-over chain will have stopped, so processing waits for a new start (a
+            # retry, a new submission, an intake hand-off, the cost refresh or a manual process_queued release). The
+            # dedicated collection jobs take this environment too (release/deploy_models.py).
             "SPECIMEN_APPROVED_INFERENCE": "false",
             # The drain mounts field research: a run whose profile names a harness route is researched at its plan
             # step, one expert per field, and every other step stays ordinary (research_harness/enablement.py,

@@ -1475,9 +1475,11 @@ scientific acceptance.
 > sets the worker's `SPECIMEN_APPROVED_INFERENCE` to `"false"`. Every execution
 > of `specimen-worker`, and of the dedicated collection jobs, which take the
 > same environment, then stops at the drain's settings check with exit code 2
-> and `drain_configuration_invalid`, before it opens the database. No run is
-> leased, no attempt is counted and no model call is made. Queued and retrying
-> runs stay as they are in the database. The cost meter's sweep and allocation
+> and `drain_configuration_invalid`, before it opens the database. Such an
+> execution leases no run, counts no attempt and makes no model call, so it
+> leaves queued and retrying runs as they are. The API is not paused: a
+> person's retry, resume or new submission still changes and saves its record
+> before it asks for a worker. The cost meter's sweep and allocation
 > run inside the drain, so they wait too and resume from their cursors.
 > Reason, as the coordinator reported it: since 2026-12-07 Hugging Face
 > answers every model call with HTTP 402 ("Purchase pre-paid credits"), and
@@ -1493,9 +1495,11 @@ scientific acceptance.
 > and, in `scripts/ci/test_runtime_settings.py`, removes
 > `test_worker_job_is_paused_at_the_settings_check_before_it_takes_work` and
 > the one `setenv` override in the test after it; the runtime release then
-> redefines the jobs. After that, a worker execution starts only when the API
-> starts one (a retry, a new submission or `POST .../costs/refresh`), because
-> the deadline hand-over chain will have stopped.
+> redefines the jobs. Restoring does not itself start an execution: the
+> deadline hand-over chain will have stopped, so processing waits for a new
+> start (a retry, a new submission, an intake hand-off,
+> `POST .../costs/refresh` or a manual `process_queued` run). Ordinary
+> hand-overs resume from there.
 
 The extra permissions are `run.jobs.getIamPolicy` on the existing runtime
 release role, and the custom `specimenWorkerExecution` role containing only
