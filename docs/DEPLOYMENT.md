@@ -1471,6 +1471,32 @@ bounded application work before this optional processing run. The coordinator
 checks the resulting specimen records and costs; job success alone is not
 scientific acceptance.
 
+> 2026-12-08, temporary: the worker is paused. `scripts/ci/runtime_settings.py`
+> sets the worker's `SPECIMEN_APPROVED_INFERENCE` to `"false"`. Every execution
+> of `specimen-worker`, and of the dedicated collection jobs, which take the
+> same environment, then stops at the drain's settings check with exit code 2
+> and `drain_configuration_invalid`, before it opens the database. No run is
+> leased, no attempt is counted and no model call is made. Queued and retrying
+> runs stay as they are in the database. The cost meter's sweep and allocation
+> run inside the drain, so they wait too and resume from their cursors.
+> Reason, as the coordinator reported it: since 2026-12-07 Hugging Face
+> answers every model call with HTTP 402 ("Purchase pre-paid credits"), and
+> each failed call keeps a hold on the program allowance. The release is not
+> affected: it defines the jobs and starts none.
+> Do not select `process_queued` while the pause is in place: its worker
+> execution would fail after SAM was warmed. The release cancels no execution:
+> one already running when it lands is expected to finish under the
+> environment it started with, within its 3,300-second deadline (Not
+> confirmed against Cloud Run's documentation), and the execution it hands
+> over to stops at the check. Undo, once a probe of the Hugging Face router
+> answers 200: a pull request that sets the value back to `"true"`
+> and, in `scripts/ci/test_runtime_settings.py`, removes
+> `test_worker_job_is_paused_at_the_settings_check_before_it_takes_work` and
+> the one `setenv` override in the test after it; the runtime release then
+> redefines the jobs. After that, a worker execution starts only when the API
+> starts one (a retry, a new submission or `POST .../costs/refresh`), because
+> the deadline hand-over chain will have stopped.
+
 The extra permissions are `run.jobs.getIamPolicy` on the existing runtime
 release role, and the custom `specimenWorkerExecution` role containing only
 `run.jobs.run` and `run.executions.get`, bound to **specimen-worker only** for
