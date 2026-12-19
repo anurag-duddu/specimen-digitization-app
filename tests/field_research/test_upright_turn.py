@@ -1286,7 +1286,7 @@ def test_a_block_before_the_call_sends_nothing_and_a_malformed_answer_is_costed(
 
 
 @pytest.mark.parametrize(("status", "code"), [(429, "model_rate_limited"), (402, "model_provider_error")])
-def test_a_refusal_of_the_first_request_sends_nothing_billed_and_one_after_an_answer_is_unknown(
+def test_a_refusal_of_the_first_request_is_recorded_as_not_sent_and_one_after_an_answer_is_unknown(
         tmp_path, monkeypatch, status, code):
     """Through the model child: an HTTP 429 or 402 answering the call's first request is a
     refusal before any work (`sent` False, a known zero: reliability.REFUSAL_HTTP_STATUSES).
@@ -1332,7 +1332,7 @@ def test_a_child_that_ends_without_an_answer_has_an_unknown_cost(tmp_path, monke
     assert ended("completed", b"not json").code == "unrecognized_answer"
     assert ended("completed", json.dumps({"status": "completed", "value": {"answer": {"panel": 7}}}).encode()).code == (
         "unrecognized_answer")
-    # A refusal before any work (HTTP 429 or 402 on the first request) sent nothing that is billed.
+    # A refusal before any work (HTTP 429 or 402 on the first request) is recorded as not sent.
     refused = ended("completed", json.dumps({"status": "adapter_failure", "code": "model_rate_limited", "refused": True}).encode())
     assert (refused.sent, refused.usage, refused.code) == (False, None, "model_rate_limited")
     failed = ended("completed", json.dumps({"status": "adapter_failure", "code": "model_provider_error"}).encode())

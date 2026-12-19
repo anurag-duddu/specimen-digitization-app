@@ -11,9 +11,10 @@ class AdapterFailure(RuntimeError):
 
     ``refused`` is set only when the provider refused the call before doing any
     work: an HTTP 429 or an HTTP 402 answering the call's first request
-    (``run_agent_bounded``, ``REFUSAL_HTTP_STATUSES``). No answer came back, so
-    nothing was generated, and the call is recorded at no cost
-    (``lane_costs.record_refused``).
+    (``run_agent_bounded``, ``REFUSAL_HTTP_STATUSES``). No answer came back to
+    the call, and by that rule it is recorded at no cost
+    (``lane_costs.record_refused``). The rule is an accounting one: what the
+    provider billed is not visible to the client.
 
     ``usage`` is set only when the provider reported the tokens of every
     request the call sent (``reported_usage``): an answer that stayed malformed
@@ -458,7 +459,7 @@ def run_agent_bounded(
         # The client failed before handing the request to the network (the
         # Hub's empty provider mapping, 2026-11-25): a known failure, retried as
         # a provider failure, never an unknown outcome. Its reservation is kept
-        # in full, as for any failure that is not a proven refusal: an earlier
+        # in full, as for any failure that is not costed as a refusal: an earlier
         # answer of the same call (the output retry) may have been billed.
         raise AdapterFailure("model_request_not_sent", LookupStatus.PROVIDER) from exc
     except ModelHTTPError as exc:
@@ -492,9 +493,9 @@ def run_agent_bounded(
         # Preserve that uncertainty. Only the workflow's explicitly repeatable
         # model reads may retry, reserving again without releasing this cost.
         # A 429 or a 402 (REFUSAL_HTTP_STATUSES, which says what is known of
-        # the 402) that answers the call's first request is a refusal before
-        # any work: no answer came back, so nothing was generated. One after an
-        # answer (the agent's output retry) is not: that answer was billed.
+        # the 402) that answers the call's first request is costed as a refusal
+        # before any work: no answer came back to the call. One after an answer
+        # (the agent's output retry) is not: an answer was generated before it.
         # This assumes no layer under these routes retries on its own: the
         # huggingface_hub/httpx client sends each request once (the route's
         # provider and a first pass's second provider are the same client,

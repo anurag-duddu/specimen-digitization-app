@@ -1420,7 +1420,7 @@ def test_a_request_refused_with_429_or_402_costs_the_meter_nothing(status, refus
 @pytest.mark.parametrize("status, refused", [(429, True), (402, True), (503, False)])
 def test_a_refusal_after_an_answer_keeps_what_the_answer_cost(status, refused):
     # Each request has its own reservation (MeteredModel): an answer the
-    # provider gave and billed stays settled at its reported tokens when the
+    # provider gave stays settled at its reported tokens when the
     # expert's next request is refused, and only that refused request is free.
     from specimen_digitization.provider_privacy import PrivateProviderModel
 

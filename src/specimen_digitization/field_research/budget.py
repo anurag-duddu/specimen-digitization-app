@@ -204,7 +204,7 @@ class MeteredModel(WrapperModel):
     fails or is cancelled after it may have been sent, keeps its worst case as
     spent. A request the provider refused with HTTP 429 or HTTP 402
     (reliability.REFUSAL_HTTP_STATUSES, which says what is known of the 402)
-    generated nothing, so it settles at zero. `model_calls` and `cost_micros`
+    is settled at zero by that rule. `model_calls` and `cost_micros`
     count this instance's own requests. A streamed request has no such rule:
     it settles at its reported usage or its worst case.
     """

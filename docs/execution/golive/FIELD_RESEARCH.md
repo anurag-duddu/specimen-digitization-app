@@ -1560,9 +1560,9 @@ handover runs field research instead of the six specialists:
    case (its input, the provider's chat template and the output cap) from
    what remains of the run's ceiling (the profile's `run_cost_limit_micros`,
    USD 1 for the pilot), and settles to the real usage after. A request the
-   provider refuses with HTTP 429 or, by the change of 2026-12-19, HTTP 402 generated
-   nothing and settles to nothing (DATA_CONTRACT.md says what is and is not
-   known of a 402's bill); one sent that fails any other way keeps its worst
+   provider refuses with HTTP 429 or, by the change of 2026-12-19, HTTP 402 settles
+   to nothing (DATA_CONTRACT.md says what is and is not known of a 402's
+   bill); one sent that fails any other way keeps its worst
    case (`budget.MeteredModel`). A call that
    would cross the ceiling is not sent: while other calls' reservations are
    held it waits for them to settle, each to its real cost (about a tenth

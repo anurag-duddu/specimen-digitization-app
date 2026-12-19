@@ -1176,8 +1176,8 @@ async def ask(model, labels: Sequence[Label], text: str, meter, *, deadline: flo
     """One request (the instruction and the labels), built first, then reserved on `meter` at its
     worst case and settled at the provider's reported usage, or at its worst case (zero after an HTTP
     429 or 402, reliability.REFUSAL_HTTP_STATUSES) when it fails after the reservation; the request and
-    the client's closing are both cut at `deadline` (time.monotonic). Returns the record_fields call's arguments. NotObtained when the
-    request is not made or not answered by one record_fields call. `sent` gets one item per request
+    the client's closing are both cut at `deadline` (time.monotonic). Returns the record_fields call's
+    arguments. NotObtained when the request is not made or not answered by one record_fields call. `sent` gets one item per request
     reserved."""
     from pydantic_ai.messages import ModelRequest, SystemPromptPart, ToolCallPart, UserPromptPart
     from pydantic_ai.models import ModelRequestParameters
@@ -1223,7 +1223,7 @@ async def ask(model, labels: Sequence[Label], text: str, meter, *, deadline: flo
     except Exception as error:  # noqa: BLE001 - a provider error is the answer: not obtained
         status = getattr(error, "status_code", None)
         if status in REFUSAL_HTTP_STATUSES:
-            # Refused before any work: this one request generated nothing (the client sends it once).
+            # Costed as a refusal before any work; the client sends this one request once.
             meter.settle(ticket, 0, 0)
             settled = True
         raise NotObtained(f"provider_error{'_' + str(status) if status else ''}") from None

@@ -5,9 +5,9 @@ pinned price list. A call that reports usage, or a billed amount, settles the
 program ledger to what it cost; one that does not stays reserved in full
 (the coordinator's G30 ruling). The one exception is a call the provider
 refused before any work, an HTTP 429 or an HTTP 402 answering its first request
-(reliability.REFUSAL_HTTP_STATUSES, which says what is known of the 402):
-nothing was generated, so it is recorded at zero (cost basis `refused`) and
-its reservation is released.
+(reliability.REFUSAL_HTTP_STATUSES, which says what is and is not known of
+the 402's bill): it is recorded at zero (cost basis `refused`) and its
+reservation is released.
 """
 
 from __future__ import annotations
@@ -460,7 +460,8 @@ def record_step(
         # tokens (`usage`) at the price of the route it calls, the profile's
         # first route (lane_reservations.step_reservation sizes it the same
         # way). Without them its whole liability stays held. A refusal of that
-        # call is proof that nothing was billed. Held or refused, a parse call
+        # call is recorded at zero by the refusal rule
+        # (reliability.REFUSAL_HTTP_STATUSES). Held or refused, a parse call
         # names that route too, so the cost meter can match it to its model's
         # bill (it named its step before 2026-10-25: cost_ledger.LEGACY_ROUTES).
         attempt = run.attempts.get(step, 1)
