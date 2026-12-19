@@ -485,6 +485,59 @@ def test_a_provider_error_or_a_malformed_answer_is_not_obtained_and_never_blocks
     assert paid["failure_code"] == code and paid["outcome"] in ("failed", "unknown")
 
 
+@pytest.mark.parametrize(("status", "free"), [(402, True), (429, True), (503, False), (409, False)])
+def test_a_request_refused_with_402_or_429_costs_nothing_and_another_error_its_worst_case(tmp_path, status, free):
+    """The step's one request answered HTTP 402 or 429 was refused before any work: it settles the
+    meter at zero (ask; reliability.REFUSAL_HTTP_STATUSES). Any other provider error keeps the request's
+    worst case. Either way it is one sent request, not obtained, and not asked again."""
+    from pydantic_ai.exceptions import ModelHTTPError
+
+    rig = build_rig(tmp_path)
+    opinion = Opinion(error=ModelHTTPError(status, "second-opinion", body="credit"))
+    with_opinion(rig, opinion)
+    run = to_end(rig).run
+    assert (run.second_opinion["status"], run.second_opinion["reason"]) == (so.NOT_OBTAINED, f"provider_error_{status}")
+    assert len(opinion.requests) == 1
+    [paid] = step_paid(run)
+    assert (paid["outcome"], paid["cost_basis"], paid["failure_code"]) == ("failed", "computed", f"provider_error_{status}")
+    assert paid["usage"]["model_calls"] == 1 and paid["reserved_micros"] == so.CAP_MICROS
+    if free:
+        assert paid["cost_micros"] == 0
+    else:
+        assert 0 < paid["cost_micros"] <= so.CAP_MICROS
+
+
+@pytest.mark.parametrize("status", [402, 429])
+def test_a_refusal_after_a_malformed_answer_keeps_what_that_answer_cost(tmp_path, status):
+    """A malformed answer is asked again once, each request with its own reservation: the answer the
+    provider gave and billed stays at its reported tokens when the second request is refused."""
+    from pydantic_ai.exceptions import ModelHTTPError
+
+    class AnsweredThenRefused(Opinion):
+        def factory(self):
+            self.built += 1
+
+            async def respond(messages, info):
+                self.requests.append((messages, info))
+                if len(self.requests) == 1:
+                    return ModelResponse(parts=[ToolCallPart(so.TOOL_NAME, "{not json")],
+                        usage=RequestUsage(input_tokens=5_000, output_tokens=700))
+                raise ModelHTTPError(status, "second-opinion", body="credit")
+
+            return FunctionModel(respond)
+
+    rig = build_rig(tmp_path)
+    opinion = AnsweredThenRefused()
+    with_opinion(rig, opinion)
+    run = to_end(rig).run
+    assert (run.second_opinion["status"], run.second_opinion["reason"]) == (so.NOT_OBTAINED, f"provider_error_{status}")
+    assert len(opinion.requests) == 2
+    [paid] = step_paid(run)
+    assert (paid["outcome"], paid["cost_basis"], paid["usage"]["model_calls"]) == ("failed", "computed", 2)
+    # The first answer's 5,000 tokens in and 700 out at the route's list price, and nothing more.
+    assert paid["cost_micros"] == -(-(5_000 * 1_250_000 + 700 * 4_250_000) // 1_000_000)
+
+
 def test_a_timeout_is_not_obtained(tmp_path, monkeypatch):
     monkeypatch.setattr(so, "TIMEOUT_SECONDS", 15.5)
     monkeypatch.setattr(so, "MIN_SECONDS", 15.0)

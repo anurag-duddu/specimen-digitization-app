@@ -372,11 +372,12 @@ def invoke_upright(adapter, specimen, region, route, seconds, order=None):
     so every failure is a reply that names its code and says what is known of its cost.
 
     A block before the call (the child's ``blocked``: no approval, an unpinned route) and
-    a refusal before any work (an HTTP 429 answering the first request) sent nothing that
-    is billed: ``sent=False``. A failure whose provider reported every request's tokens
-    (a malformed answer, a call stopped by its limits) carries them. Anything else (a
-    deadline, a provider error, a child that ended without an answer) has an unknown
-    cost: no usage, ``sent=True``.
+    a refusal before any work (an HTTP 429 or 402 answering the first request,
+    reliability.REFUSAL_HTTP_STATUSES) are recorded as nothing billed: ``sent=False``.
+    A failure whose provider reported every request's tokens (a malformed answer, a
+    call stopped by its limits) carries them. Anything else (a deadline, another
+    provider error, a child that ended without an answer) has an unknown cost: no
+    usage, ``sent=True``.
     """
     from .upright import PanelAnswer, Reply
 

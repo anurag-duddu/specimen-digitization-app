@@ -10,9 +10,10 @@ class AdapterFailure(RuntimeError):
     """A known failure of an external call.
 
     ``refused`` is set only when the provider refused the call before doing any
-    work: an HTTP 429 answering the call's first request (``run_agent_bounded``).
-    Nothing was generated, so nothing is billed, and the call is recorded at no
-    cost (``lane_costs.record_refused``).
+    work: an HTTP 429 or an HTTP 402 answering the call's first request
+    (``run_agent_bounded``, ``REFUSAL_HTTP_STATUSES``). No answer came back, so
+    nothing was generated, and the call is recorded at no cost
+    (``lane_costs.record_refused``).
 
     ``usage`` is set only when the provider reported the tokens of every
     request the call sent (``reported_usage``): an answer that stayed malformed
@@ -314,6 +315,28 @@ def failure_is_retryable(run, step: str, status: LookupStatus) -> bool:
 # unknown model or route, an input too large, an unprocessable one.
 REJECTED_HTTP_STATUSES = frozenset({400, 404, 413, 422})
 
+# HTTP statuses of a refusal before any work, which costs nothing when it
+# answers a call's first request (run_agent_bounded) or one metered request
+# (field_research.budget.MeteredModel, second_opinion.ask): a rate limit (429)
+# and a payment refusal (402). Only the cost is the same for the two: a 402
+# keeps its own status, code, retries and circuit record (a provider error).
+#
+# What is known about the 402, and what is not (2026-12-19; the figures are
+# the coordinator's). From 2026-12-07 07:46:58 UTC to about 01:30 UTC the next
+# day Hugging Face's router answered every model call with HTTP 402, "Purchase
+# pre-paid credits to continue using Inference Providers." Each of those calls
+# kept its whole reservation, as any failure without usage but a first-request
+# 429 did then: 814 failed calls held USD 25.36 of the program's USD 80
+# allowance. The router answered the coordinator's probes with 402 in about
+# 0.06 s. Hugging Face's documentation does not say whether a request answered
+# 402 is billed (the Inference Providers pricing and index pages and the Hub
+# billing page, read 2026-12-19; the nearest sentence is that Inference
+# Providers stop until credits are added). So that a 402 is billed nothing is
+# not proven here: the owner's Hugging Face usage for 2026-12-07 is the proof,
+# and it had not been checked when this was written
+# (docs/SESSION_LEARNINGS.md, 2026-12-19, has the owner's words and the rest).
+REFUSAL_HTTP_STATUSES = frozenset({402, 429})
+
 
 def retry_after(value: str | None, current: datetime | None = None) -> int | None:
     if not value:
@@ -443,7 +466,8 @@ def run_agent_bounded(
             # The provider refused the request itself, and refuses it the same
             # way every time: a known failure that names its cause and is never
             # retried. The workflow ends a reading on it (reading_request_rejected)
-            # and blocks on it at any other step. 402 is not here: it is transient.
+            # and blocks on it at any other step. 402 is not here: it is transient,
+            # retried as a provider error (its cost is REFUSAL_HTTP_STATUSES').
             # What the provider said is kept only for a caller that asks, and
             # only when it refused the call's first request: a reader's first
             # request holds its fixed prompt and the crop, while its second (the
@@ -467,14 +491,17 @@ def run_agent_bounded(
         # A gateway/server failure may follow an accepted billable effect.
         # Preserve that uncertainty. Only the workflow's explicitly repeatable
         # model reads may retry, reserving again without releasing this cost.
-        # A 429 that answers the call's first request is a refusal before any
-        # work: no answer came back, so nothing was generated or billed. One
-        # after an answer (the agent's output retry) is not: that answer was.
-        # "Proven" assumes no layer under these routes retries on its own: the
-        # huggingface_hub/httpx client sends each request once, and Pydantic AI
-        # does not retry HTTP errors. A client with built-in retries (the OpenAI
-        # SDK retries twice by default) could put a billed attempt before a 429.
-        refused = exc.status_code == 429 and not any(
+        # A 429 or a 402 (REFUSAL_HTTP_STATUSES, which says what is known of
+        # the 402) that answers the call's first request is a refusal before
+        # any work: no answer came back, so nothing was generated. One after an
+        # answer (the agent's output retry) is not: that answer was billed.
+        # This assumes no layer under these routes retries on its own: the
+        # huggingface_hub/httpx client sends each request once (the route's
+        # provider and a first pass's second provider are the same client,
+        # model_gateway.HuggingFaceModelGateway._model), and Pydantic AI does
+        # not retry HTTP errors. A client with built-in retries (the OpenAI SDK
+        # retries twice by default) could put a billed attempt before either.
+        refused = exc.status_code in REFUSAL_HTTP_STATUSES and not any(
             m.kind == "response" for m in messages
         )
         raise AdapterFailure(

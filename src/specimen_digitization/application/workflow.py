@@ -1109,7 +1109,8 @@ class Workflow:
         # given up on, failed with, for its record (lane_costs.record_step).
         reading_failure = None
         # The code of a model call the provider refused before any work (an HTTP
-        # 429 to its first request): it is recorded at no cost (lane_costs).
+        # 429 or 402 to its first request, reliability.REFUSAL_HTTP_STATUSES):
+        # it is recorded at no cost (lane_costs).
         refusal = None
         # The tokens the provider reported for the step's model call: a failed
         # call's (reliability.reported_usage), or parse's extraction. Recorded at

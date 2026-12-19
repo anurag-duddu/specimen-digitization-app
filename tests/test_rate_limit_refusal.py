@@ -1,4 +1,4 @@
-"""A provider's HTTP 429 refusal costs nothing; every other failure stays held (G30).
+"""A provider's HTTP 429 or 402 refusal costs nothing; every other failure stays held (G30).
 
 Production, 2026-10-11, specimen 105526327, run 094ec176: after segmentation and
 six readings, the first pass (route `first-pass-glm`) was answered HTTP 429
@@ -13,6 +13,14 @@ child (`model_runtime.invoke_model`) with a fixture provider that answers 429,
 or fails another way, in the lab of `test_lane_routes.py`: the published pilot
 profile's prices and pins, readings that differ, and both ledgers wired as
 production wires them (the program's, and the run's shared research state).
+
+By the change of 2026-12-19 an HTTP 402 (payment required) answering a call's first
+request is costed the same way (`reliability.REFUSAL_HTTP_STATUSES`, which says
+what is and is not known of a 402's bill). From 2026-12-07 07:46:58 UTC to
+about 01:30 UTC the next day Hugging Face's router answered every model call
+with HTTP 402, and each one kept its whole reservation. Each refusal test here
+runs for both statuses; only the cost is the same for the two, so each also
+pins the 402's own code (`model_provider_error`).
 """
 
 import os
@@ -58,8 +66,8 @@ def refusing_model_child(payload):
 
     `http_<status>` answers every request with that HTTP status. `malformed`
     answers, with usage, an output the step refuses, twice (the agent's output
-    retry). `answer_then_429` gives that answer once, then answers the output
-    retry with HTTP 429. `client_timeout` raises the HTTP client's own read
+    retry). `answer_then_<status>` gives that answer once, then answers the
+    output retry with that HTTP status. `client_timeout` raises the HTTP client's own read
     timeout (httpx.ReadTimeout) and `client_read_error` another transport error
     (httpx.ReadError), each carrying a canary that must not cross the child.
     Each request is counted in a file beside the blobs.
@@ -95,8 +103,8 @@ def refusing_model_child(payload):
                     raise httpx.ReadTimeout("PRIVATE-TIMEOUT-CANARY")
                 if kind == "client_read_error":
                     raise httpx.ReadError("PRIVATE-READ-ERROR-CANARY")
-                if kind == "answer_then_429" and answered:
-                    raise ModelHTTPError(429, route_id, body="provider_request_failed")
+                if kind.startswith("answer_then_") and answered:
+                    raise ModelHTTPError(int(kind[12:]), route_id, body="provider_request_failed")
                 return ModelResponse(
                     parts=[ToolCallPart(info.output_tools[0].name, {"unexpected": 5})],
                     usage=RequestUsage(input_tokens=1_000, output_tokens=40),
@@ -218,18 +226,26 @@ def ledger_rows(calls):
     ]
 
 
+# The two refusals before any work, as the fixture provider names them, each
+# with the code its failure carries (a 402 stays a provider error).
+REFUSALS = [("http_429", "model_rate_limited"), ("http_402", "model_provider_error")]
+
+
 @pytest.mark.parametrize(
     ("statuses", "refused"),
     [
         ((429,), True),
-        # The agent's output retry answered 429 after a billed answer.
+        ((402,), True),
+        # The agent's output retry answered 429, or 402, after a billed answer.
         ((None, 429), False),
+        ((None, 402), False),
         ((503,), False),
-        ((402,), False),
+        # Another provider error below 500 is no refusal.
+        ((409,), False),
         ((401,), False),
     ],
 )
-def test_only_a_429_to_the_calls_first_request_is_a_refusal(statuses, refused):
+def test_only_a_429_or_a_402_to_the_calls_first_request_is_a_refusal(statuses, refused):
     from pydantic import BaseModel
     from pydantic_ai import Agent
     from pydantic_ai.exceptions import ModelHTTPError
@@ -266,6 +282,38 @@ def test_only_a_429_to_the_calls_first_request_is_a_refusal(statuses, refused):
     assert failure.value.refused is refused
 
 
+@pytest.mark.parametrize(
+    ("status", "code", "lookup"),
+    [(429, "model_rate_limited", "rate_limited"), (402, "model_provider_error", "provider_error")],
+)
+def test_a_first_request_refusal_keeps_its_own_code_and_status(status, code, lookup):
+    # Only the cost is shared: what the workflow retries on, waits for and
+    # records on the provider circuit (the status) is each failure's own.
+    from pydantic_ai import Agent
+    from pydantic_ai.exceptions import ModelHTTPError
+    from pydantic_ai.models.function import FunctionModel
+    from pydantic_ai.usage import UsageLimits
+
+    from specimen_digitization.application.reliability import (
+        AdapterFailure,
+        run_agent_bounded,
+    )
+
+    def respond(messages, info):
+        raise ModelHTTPError(status, "model", body="provider_request_failed")
+
+    with pytest.raises(AdapterFailure) as failure:
+        run_agent_bounded(
+            Agent(FunctionModel(respond, model_name="local")),
+            "x",
+            timeout_seconds=10,
+            usage_limits=UsageLimits(request_limit=2),
+        )
+    failed = failure.value
+    assert (failed.code, failed.status.value, failed.http_status) == (code, lookup, status)
+    assert (failed.refused, failed.outcome_unknown, failed.usage) == (True, False, None)
+
+
 def test_a_refused_call_is_a_known_zero_in_the_runs_actual_cost():
     # Unlike a reserved call, it never makes the run's actual cost unknown.
     from specimen_digitization.application.lane_costs import (
@@ -286,12 +334,13 @@ def test_a_refused_call_is_a_known_zero_in_the_runs_actual_cost():
     assert [c["cost_basis"] for c in run.paid_calls] == ["refused", "computed"]
 
 
+@pytest.mark.parametrize(("failure", "code"), REFUSALS)
 def test_two_first_pass_refusals_cost_nothing_and_the_third_attempt_is_sent(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, failure, code
 ):
     # 105526327: the first pass answered 429 twice, then (here) answers.
     adapters = ChildLab(LocalBlobs(tmp_path / "blobs"), first_passes=2)
-    workflow, principal, ident, backend = lab(tmp_path, monkeypatch, adapters, "http_429")
+    workflow, principal, ident, backend = lab(tmp_path, monkeypatch, adapters, failure)
 
     first, second, last = drains(workflow, principal, ident, backend)
 
@@ -301,7 +350,7 @@ def test_two_first_pass_refusals_cost_nothing_and_the_third_attempt_is_sent(
     assert (run.stage, run.blocker) == ("finalized", None), run.blocker
     # Each refusal is a scheduled retry within max_attempts, as before.
     for refused in (first, second):
-        assert (refused.run.stage, refused.run.blocker) == ("retry_scheduled", "model_rate_limited")
+        assert (refused.run.stage, refused.run.blocker) == ("retry_scheduled", code)
     assert requests(tmp_path, "first_pass") == 2
     # Every attempt went out at the same exposure: the segmentation's held
     # liability plus its own reservation. Before this change the second saw the
@@ -310,8 +359,8 @@ def test_two_first_pass_refusals_cost_nothing_and_the_third_attempt_is_sent(
     assert run.attempts[step] == 3 and step in run.completed_steps
     calls = [c for c in run.paid_calls if c["step"] == step]
     assert ledger_rows(calls) == [
-        (1, "failed", "refused", 0, None, "model_rate_limited"),
-        (2, "failed", "refused", 0, None, "model_rate_limited"),
+        (1, "failed", "refused", 0, None, code),
+        (2, "failed", "refused", 0, None, code),
         (3, "completed", "computed", 330, {"input_tokens": 1_200, "output_tokens": 300}, None),
     ]
     assert {c["reserved_micros"] for c in calls} == {FIRST_PASS_RESERVATION}
@@ -341,10 +390,11 @@ def test_two_first_pass_refusals_cost_nothing_and_the_third_attempt_is_sent(
     [
         # A comparison is safe to retry; its unknown bill remains fully held.
         ("http_503", "model_provider_error", "failed", 1),
-        # HTTP 402 is a transient provider failure, not a refusal.
-        ("http_402", "model_provider_error", "failed", 1),
-        # A 429 to the output retry follows an answer that was billed.
+        # Another provider error below 500 is transient too, and no refusal.
+        ("http_409", "model_provider_error", "failed", 1),
+        # A 429, or a 402, to the output retry follows an answer that was billed.
         ("answer_then_429", "model_rate_limited", "failed", 2),
+        ("answer_then_402", "model_provider_error", "failed", 2),
     ],
 )
 def test_a_first_pass_failure_other_than_a_refusal_holds_its_whole_reservation(
@@ -413,12 +463,15 @@ def test_a_malformed_first_pass_is_given_up_at_once_and_the_record_goes_to_revie
     )
 
 
-def test_a_first_pass_refused_after_its_deadline_keeps_its_known_refusal(tmp_path, monkeypatch):
-    # The comparison is repeatable. A known first-request 429 still proves a
-    # zero bill past its elapsed deadline, as it does for a reader. A 503 has
-    # no such proof and remains fully reserved in the test above.
+@pytest.mark.parametrize(("failure", "code"), REFUSALS)
+def test_a_first_pass_refused_after_its_deadline_keeps_its_known_refusal(
+    tmp_path, monkeypatch, failure, code
+):
+    # The comparison is repeatable. A known first-request 429 or 402 is still
+    # recorded at no cost past its elapsed deadline, as it is for a reader. A
+    # 503 is not and remains fully reserved in the test above.
     adapters = ChildLab(LocalBlobs(tmp_path / "blobs"), first_passes=1, late=True)
-    workflow, principal, ident, backend = lab(tmp_path, monkeypatch, adapters, "http_429")
+    workflow, principal, ident, backend = lab(tmp_path, monkeypatch, adapters, failure)
     workflow.monotonic = lambda: adapters.elapsed[0]
 
     specimen = workflow.drain(principal, ident)
@@ -426,10 +479,10 @@ def test_a_first_pass_refused_after_its_deadline_keeps_its_known_refusal(tmp_pat
     run = specimen.run
     step = "first_pass:" + run.regions[0].id
     assert requests(tmp_path, "first_pass") == 1
-    assert (run.stage, run.blocker) == ("retry_scheduled", "model_rate_limited")
+    assert (run.stage, run.blocker) == ("retry_scheduled", code)
     assert "external_stage_deadline_exceeded" not in run.reasons
     [call] = [c for c in run.paid_calls if c["step"] == step]
-    assert ledger_rows([call]) == [(1, "failed", "refused", 0, None, "model_rate_limited")]
+    assert ledger_rows([call]) == [(1, "failed", "refused", 0, None, code)]
     assert run.usage.reserved_cost_micros == SAM_RESERVATION
     assert ProgramLedger(workflow.repository, SCOPE).read()["reserved_total_micros"] == (
         SAM_RESERVATION
@@ -440,11 +493,14 @@ def test_a_first_pass_refused_after_its_deadline_keeps_its_known_refusal(tmp_pat
     }
 
 
-def test_a_reading_refused_after_its_deadline_is_still_a_refusal(tmp_path, monkeypatch):
+@pytest.mark.parametrize(("failure", "code"), REFUSALS)
+def test_a_reading_refused_after_its_deadline_is_still_a_refusal(
+    tmp_path, monkeypatch, failure, code
+):
     # A reader has no deadline override (reliability.reader_failure_is_recoverable):
-    # it keeps a known failure past its effect timeout, and a 429 is one.
+    # it keeps a known failure past its effect timeout, and a 429 or a 402 is one.
     adapters = ChildLab(LocalBlobs(tmp_path / "blobs"), readings=1, late=True)
-    workflow, principal, ident, backend = lab(tmp_path, monkeypatch, adapters, "http_429")
+    workflow, principal, ident, backend = lab(tmp_path, monkeypatch, adapters, failure)
     workflow.monotonic = lambda: adapters.elapsed[0]
 
     specimen = workflow.drain(principal, ident)
@@ -452,10 +508,10 @@ def test_a_reading_refused_after_its_deadline_is_still_a_refusal(tmp_path, monke
     run = specimen.run
     step = f"transcribe:{run.regions[0].id}:{MUSE}"
     assert requests(tmp_path, "transcribe") == 1
-    assert (run.stage, run.blocker) == ("retry_scheduled", "model_rate_limited")
+    assert (run.stage, run.blocker) == ("retry_scheduled", code)
     assert "external_stage_deadline_exceeded" not in run.reasons
     [call] = [c for c in run.paid_calls if c["step"] == step]
-    assert ledger_rows([call]) == [(1, "failed", "refused", 0, None, "model_rate_limited")]
+    assert ledger_rows([call]) == [(1, "failed", "refused", 0, None, code)]
     others = sum(c["cost_micros"] for c in run.paid_calls if c["step"] != step)
     assert run.usage.reserved_cost_micros == others
     assert ProgramLedger(workflow.repository, SCOPE).read()["reserved_total_micros"] == others
@@ -464,25 +520,26 @@ def test_a_reading_refused_after_its_deadline_is_still_a_refusal(tmp_path, monke
     ] == 0
 
 
-def test_a_reading_refused_with_429_costs_nothing_on_every_attempt(tmp_path, monkeypatch):
+@pytest.mark.parametrize(("failure", "code"), REFUSALS)
+def test_a_reading_refused_before_any_work_costs_nothing_on_every_attempt(
+    tmp_path, monkeypatch, failure, code
+):
     adapters = ChildLab(LocalBlobs(tmp_path / "blobs"), readings=3)
-    workflow, principal, ident, backend = lab(tmp_path, monkeypatch, adapters, "http_429")
+    workflow, principal, ident, backend = lab(tmp_path, monkeypatch, adapters, failure)
 
     *retried, last = drains(workflow, principal, ident, backend)
 
     run = last.run
     region = run.regions[0].id
     step = f"transcribe:{region}:{MUSE}"
-    assert [d.run.blocker for d in retried] == ["model_rate_limited"] * 2
+    assert [d.run.blocker for d in retried] == [code] * 2
     assert requests(tmp_path, "transcribe") == 3
     # Given up after max_attempts, as before: the record goes to review.
     assert (run.stage, run.disposition, run.attempts[step]) == ("finalized", Disposition.REVIEW, 3)
     # Plan WP K1 (2026-11-18): a label nothing is drawn from keeps its doubt in open_reasons; the record is held by the catalogue number's own reason.
     assert f"independent_observations_missing:{region}" in [*run.reasons, *run.open_reasons]
     calls = [c for c in run.paid_calls if c["step"] == step]
-    assert ledger_rows(calls) == [
-        (n, "failed", "refused", 0, None, "model_rate_limited") for n in (1, 2, 3)
-    ]
+    assert ledger_rows(calls) == [(n, "failed", "refused", 0, None, code) for n in (1, 2, 3)]
     reading = step_reservation(run, step)
     assert reading > 0 and {c["reserved_micros"] for c in calls} == {reading}
     # Each attempt went out with only its own reservation added; before this
@@ -497,28 +554,27 @@ def test_a_reading_refused_with_429_costs_nothing_on_every_attempt(tmp_path, mon
     assert [reservations[f"{step}:{n}"]["settled_micros"] for n in (1, 2, 3)] == [0, 0, 0]
 
 
-def test_the_organisers_refused_call_costs_nothing(tmp_path, monkeypatch):
-    # `parse` makes one model call (extract_with_agent); a 429 to it is refused
-    # on every attempt here. After its last attempt the extraction is given up
-    # on and the run goes on to its disposition (2026-10-12; it used to stop as
-    # retry_budget_exhausted:model_rate_limited).
+@pytest.mark.parametrize(("failure", "code"), REFUSALS)
+def test_the_organisers_refused_call_costs_nothing(tmp_path, monkeypatch, failure, code):
+    # `parse` makes one model call (extract_with_agent); a 429 or a 402 to it is
+    # refused on every attempt here. After its last attempt the extraction is
+    # given up on and the run goes on to its disposition (2026-10-12; it used to
+    # stop as retry_budget_exhausted:model_rate_limited).
     adapters = ChildOrganiser(LocalBlobs(tmp_path / "blobs"))
-    workflow, principal, ident, backend = lab(tmp_path, monkeypatch, adapters, "http_429")
+    workflow, principal, ident, backend = lab(tmp_path, monkeypatch, adapters, failure)
 
     *retried, last = drains(workflow, principal, ident, backend)
 
     run = last.run
-    assert [d.run.blocker for d in retried] == ["model_rate_limited"] * 2
+    assert [d.run.blocker for d in retried] == [code] * 2
     assert requests(tmp_path, "extract") == 3
     assert not run.dead_letter and run.blocker is None
     assert (run.stage, run.disposition) == ("finalized", Disposition.REVIEW)
     assert [f.reason_code for f in run.findings if f.rule_id == "extraction_given_up"] == [
-        "extraction_given_up:model_rate_limited"
+        f"extraction_given_up:{code}"
     ]
     calls = [c for c in run.paid_calls if c["step"] == "parse"]
-    assert ledger_rows(calls) == [
-        (n, "failed", "refused", 0, None, "model_rate_limited") for n in (1, 2, 3)
-    ]
+    assert ledger_rows(calls) == [(n, "failed", "refused", 0, None, code) for n in (1, 2, 3)]
     assert {c["reserved_micros"] for c in calls} == {PARSE_RESERVATION}
     others = sum(c["cost_micros"] for c in run.paid_calls if c["step"] != "parse")
     assert run.usage.reserved_cost_micros == others == last.program

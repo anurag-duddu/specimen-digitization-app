@@ -4,9 +4,10 @@ One entry per paid call on the run, with its usage and its cost at the run's
 pinned price list. A call that reports usage, or a billed amount, settles the
 program ledger to what it cost; one that does not stays reserved in full
 (the coordinator's G30 ruling). The one exception is a call the provider
-refused before any work, an HTTP 429 answering its first request: nothing was
-generated or billed, so it is recorded at zero (cost basis `refused`) and its
-reservation is released.
+refused before any work, an HTTP 429 or an HTTP 402 answering its first request
+(reliability.REFUSAL_HTTP_STATUSES, which says what is known of the 402):
+nothing was generated, so it is recorded at zero (cost basis `refused`) and
+its reservation is released.
 """
 
 from __future__ import annotations
@@ -264,9 +265,10 @@ def record_reserved(run, step, kind, *, outcome, **name):
 def record_refused(run, step, kind, *, failure_code, **name):
     """A call the provider refused before any work costs nothing.
 
-    Only a proven refusal: an HTTP 429 answering the call's first request
-    (reliability.AdapterFailure.refused). It is a known zero, so it settles and
-    releases its step's reservation; any other failure stays reserved in full.
+    Only a refusal before any work: an HTTP 429 or an HTTP 402 answering the
+    call's first request (reliability.AdapterFailure.refused). It is recorded
+    as a known zero, so it settles and releases its step's reservation; any
+    other failure without reported usage stays reserved in full.
     """
     if run.profile.execution.price_list is None:
         return

@@ -24,6 +24,8 @@ from pydantic_ai.models.wrapper import WrapperModel
 from pydantic_ai.settings import ModelSettings
 from pydantic_core import to_jsonable_python
 
+from specimen_digitization.application.reliability import REFUSAL_HTTP_STATUSES
+
 MILLION = 1_000_000
 # Every request is capped at this many output tokens unless its settings say less.
 DEFAULT_MAX_TOKENS = 2048
@@ -200,9 +202,11 @@ class MeteredModel(WrapperModel):
     TEMPLATE_TOKENS, so the usage a provider reports cannot exceed it. Settled
     from the provider's reported usage; a request that reports none, or that
     fails or is cancelled after it may have been sent, keeps its worst case as
-    spent. A request the provider refused with HTTP 429 generated nothing and
-    is billed nothing, so it settles at zero. `model_calls` and `cost_micros`
-    count this instance's own requests.
+    spent. A request the provider refused with HTTP 429 or HTTP 402
+    (reliability.REFUSAL_HTTP_STATUSES, which says what is known of the 402)
+    generated nothing, so it settles at zero. `model_calls` and `cost_micros`
+    count this instance's own requests. A streamed request has no such rule:
+    it settles at its reported usage or its worst case.
     """
 
     def __init__(
@@ -255,10 +259,12 @@ class MeteredModel(WrapperModel):
         try:
             response = await self.wrapped.request(messages, settings, model_request_parameters)
         except ModelHTTPError as error:
-            # A 429 is this one request's refusal only while no layer under the
-            # route retries on its own: the huggingface_hub/httpx client sends
-            # each request once, and Pydantic AI does not retry HTTP errors.
-            if error.status_code == 429:
+            # A 429 or a 402 is this one request's refusal only while no layer
+            # under the route retries on its own: the huggingface_hub/httpx
+            # client sends each request once, and Pydantic AI does not retry
+            # HTTP errors. Each request has its own reservation here, so an
+            # earlier answer of the same expert stays settled at what it cost.
+            if error.status_code in REFUSAL_HTTP_STATUSES:
                 self._settle(ticket, 0, 0)
             else:
                 self._settle(ticket, input_bound, output_bound)

@@ -929,6 +929,26 @@ must never serve a sensitive specimen's run. Values in `…` are elided:
     (`budget.MeteredModel`). From the coordinator's brief of 2026-10-11, after
     specimen 105526327's run blocked as `cost_budget_exhausted` behind two
     first-pass 429s.
+  - By the change of 2026-12-19 an HTTP 402 (payment required) is costed as that 429 is,
+    in the same places (`reliability.REFUSAL_HTTP_STATUSES`): answering a model
+    call's first request it is `refused` at 0, with the `failure_code` the
+    failure already had (`model_provider_error`, or
+    `first_pass_fallback_http_402` at a first pass's second provider); after an
+    answer in the same call it stays `reserved`; a field research request or
+    the second opinion's request answered 402 settles its meter at zero. Only
+    the cost changed: a 402 is still a provider error for the step's attempts,
+    its retry wait and the provider circuit. Why: from 2026-12-07 07:46:58 UTC
+    to about 01:30 UTC the next day Hugging Face's router answered every model
+    call with HTTP 402 ("Purchase pre-paid credits to continue using Inference
+    Providers."), and 814 failed calls kept USD 25.36 of the USD 80 program
+    allowance held (the coordinator's figures). What is not known: Hugging
+    Face's documentation does not say whether a request answered 402 is billed
+    (the Inference Providers pricing and index pages and the Hub billing page,
+    read 2026-12-19; the nearest sentence is that Inference Providers stop
+    until credits are added). The router answered the coordinator's probes
+    with 402 in about 0.06 s. The proof is the owner's Hugging Face usage for
+    2026-12-07, not yet checked when this was written
+    (docs/SESSION_LEARNINGS.md, 2026-12-19).
   - Each entry is passed through as S3 records it on the run (LANE.md T2c):
     `step`, `attempt`, `kind` and its target, `reserved_micros`, `usage`,
     `outcome`, `cost_micros`, `cost_basis`, `price_list {version, as_of}` and
