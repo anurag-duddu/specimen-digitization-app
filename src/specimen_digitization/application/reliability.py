@@ -20,8 +20,8 @@ class AdapterFailure(RuntimeError):
     ``usage`` is set only when the provider reported the tokens of every
     request the call sent (``reported_usage``): an answer that stayed malformed
     after its retry. The failed call is then recorded at what those tokens cost
-    (``lane_costs.record_step``). Every other failure has no usage and stays
-    reserved in full.
+    (``lane_costs.record_step``). A failure with neither ``usage`` nor
+    ``refused`` stays reserved in full.
 
     ``http_status`` is the status of the provider's HTTP error, when the failure
     is one. ``detail`` is what the provider said about a reader's request it

@@ -416,8 +416,10 @@ give it (`split_reasons`, step.py:4664-4686); otherwise it is an open reason,
 and with no other holding reason the record is cleared by the system
 (step.py:4769-4791). A 429 or (by the change of 2026-12-19) a 402 refused before any
 answer still costs nothing
-(`cost_basis: refused`); any other given-up attempt stays reserved in full and
-is recorded `failed` with its `failure_code`. A malformed answer is given up on
+(`cost_basis: refused`); another given-up attempt whose cost is not known stays
+reserved in full, and one whose provider reported every request's tokens
+settles at them (`cost_basis: computed`); each is
+recorded `failed` with its `failure_code`. A malformed answer is given up on
 at once (above). An authentication or authorization error,
 `model_request_rejected`, an invalid child result, incomplete child cleanup
 (model_runtime.py:239-242) and a first pass of the evidence pilot still block

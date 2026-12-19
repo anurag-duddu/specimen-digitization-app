@@ -1,4 +1,4 @@
-"""A provider's HTTP 429 or 402 refusal costs nothing; every other failure stays held (G30).
+"""An HTTP 429 or 402 to a call's first request costs nothing; a failure of unknown cost stays held (G30).
 
 Production, 2026-10-11, specimen 105526327, run 094ec176: after segmentation and
 six readings, the first pass (route `first-pass-glm`) was answered HTTP 429
