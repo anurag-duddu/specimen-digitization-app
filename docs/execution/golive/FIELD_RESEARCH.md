@@ -1589,9 +1589,11 @@ handover runs field research instead of the six specialists:
      Nothing is reserved, no attempt is counted, no expert and no meter
      starts. (Under `SPECIMEN_RESEARCH_HARNESS=fields`, the composition that
      mounts field research, nothing reserves before the circuit is asked.
-     The six-specialist composition's `reserve_retained_cost` does reserve
-     before it, for every step; field research is not mounted there.) Three transient failures open the circuit for 30 s, then 60,
-     120, 240 and 300 s; after each cooldown one step is let through as the
+     The six-specialist composition (`SPECIMEN_RESEARCH_HARNESS=on`)
+     installs `reserve_retained_cost`, which does reserve before it, for
+     every billable step of a run whose profile names a harness route;
+     field research is not mounted there.) Three transient failures open
+     the circuit for 30 s, then 60, 120, 240 and 300 s; after each cooldown one step is let through as the
      probe.
    - **What field research records there**
      (`workflow.field_research_circuit_outcome`, read from the run as the

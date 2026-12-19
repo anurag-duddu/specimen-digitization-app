@@ -1049,9 +1049,13 @@ class Workflow:
         circuit = permit = None
         circuit_failure = None
         circuit_retry_after = None
-        # Every external step asks its provider's circuit first. A step the
-        # circuit refuses waits for the circuit's own time with nothing
-        # reserved and no attempt counted. Field research asks the circuit of
+        # Every external step asks its provider's circuit here, before
+        # reserve_step and before its attempt is counted: a step the circuit
+        # refuses waits for the circuit's own time with no attempt counted and
+        # nothing reserved on the run. (Where the six-specialist harness
+        # installs reserve_retained_cost, that reservation, just above, comes
+        # before this for every billable step; the composition that mounts
+        # field research installs none.) Field research asks the circuit of
         # its model provider, the one its harness route names
         # (circuit_runtime.circuit_for): the readers' own when they are at the
         # same provider. Its lookup sources are no part of that circuit: each

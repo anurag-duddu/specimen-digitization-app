@@ -3,8 +3,10 @@
 Production, 2026-12-07: the Hugging Face router answered every model call with
 HTTP 402 for about 18 hours. A reading, a first pass and the organiser's
 extraction ask their provider's circuit first (`Workflow._step`): after three
-transient failures it opens, and a step it refuses waits with nothing reserved
-and no attempt counted. Field research did not ask it, so each record that
+transient failures it opens, and a step it refuses waits with no attempt
+counted and nothing reserved on the run (`reserve_step` comes after; under the
+six-specialist harness `reserve_retained_cost` comes before, and field research
+is not mounted there). Field research did not ask it, so each record that
 reached field research used its three attempts in about half a minute and
 stopped as `retry_budget_exhausted:field_research_model_error` (32 records).
 
