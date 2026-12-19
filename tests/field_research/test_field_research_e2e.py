@@ -227,19 +227,24 @@ def test_field_research_reaches_the_final_queue_in_one_step(rig, caplog):
     # tenant_budget.reserve_step; none is set, so no ledger is read), the
     # intent save (nothing new to project, no paid call yet), the result save,
     # then the result's projection rows and the cost meter's one upsert of the
-    # step's paid call (COST_METER.md). No research-state, circuit or ledger
-    # document call.
-    assert sequence[:10] == ["GetSpecimen", "GetSnapshot", "TenantBudgetCapsV1", "TenantBudgetCapsV1",
+    # step's paid call (COST_METER.md). Between the caps' two reads the step
+    # asks its model provider's circuit (the state's read, then its first
+    # save, which creates the document), and after everything else it records
+    # the outcome there (the state's read, put_document's own read of the
+    # document it replaces, the save). No research-state or ledger document call.
+    assert sequence[:12] == ["GetSpecimen", "GetSnapshot", "TenantBudgetCapsV1", "GetDocumentV2",
+        "CreateDocumentV2", "TenantBudgetCapsV1",
         "GetReceipt", "GetSnapshot", "SaveSpecimenV3", "GetReceipt", "GetSnapshot", "SaveSpecimenV3"]
-    assert all(name.startswith("Append") for name in sequence[10:-1])
-    assert sequence[-1] == "UpsertCostEntriesV1"
+    assert all(name.startswith("Append") for name in sequence[12:-4])
+    assert sequence[-4:] == ["UpsertCostEntriesV1", "GetDocumentV2", "GetDocumentV2", "SaveDocumentV2"]
     # On the units path (Run.first_pass_path) each field's settlement is a finding
     # (step._settlement), and the collectors' text one more literal row.
     assert dict(calls) == {"GetSpecimen": 1, "GetSnapshot": 3, "TenantBudgetCapsV1": 2, "GetReceipt": 2,
+        "GetDocumentV2": 3, "CreateDocumentV2": 1, "SaveDocumentV2": 1,
         "SaveSpecimenV3": 2, "AppendSourceAssetV2": 11, "AppendEvidenceItemV2": 12, "AppendToolCallV1": 5,
         "AppendFieldCandidateV2": 16, "AppendCandidateEvidenceV2": 25, "AppendRecordVersionV2": 1,
         "AppendResolvedFieldV2": 20, "AppendValidationFindingV2": 16, "UpsertCostEntriesV1": 1}
-    assert len(sequence) == 6 + 2 + 2 + 106 + 1
+    assert len(sequence) == 6 + 2 + 2 + 106 + 1 + 5
     assert not NATIVE_OPERATIONS & set(calls)
     assert not [r for r in caplog.records if "Projection" in r.getMessage()]
 

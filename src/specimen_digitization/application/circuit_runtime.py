@@ -126,6 +126,33 @@ def circuit_for(workflow, principal, run, step):
             "adapter": run.dependencies.get("adapter_version"),
             "routes": run.dependencies.get("routes", {}),
         }
+    elif step == "field_research":
+        # Field research's model calls go to its profile's harness route
+        # (field_research.step: _production_resolver). A run does not pin that
+        # route (production.pin_dependencies), so its provider is read where the
+        # calls are sent from: the gateway's route table. The rest of the key is
+        # the readers', so field research shares the circuit of the run's
+        # readers at the same provider: one provider account, one circuit. Its
+        # lookup sources (GBIF, the gazetteers) are no part of this key; they
+        # keep their own retries (field_research.sources).
+        from ..model_gateway import HUGGINGFACE_ROUTES
+        from ..research_harness.committed_pins import committed_harness_route
+
+        selected = HUGGINGFACE_ROUTES.get(
+            committed_harness_route(run.profile_snapshot) or ""
+        )
+        provider = (
+            selected.provider
+            if selected is not None
+            else "synthetic"
+            if run.profile.synthetic
+            else "unconfigured_model"
+        )
+        config = {
+            "provider": provider,
+            "adapter": run.dependencies.get("adapter_version"),
+            "routes": run.dependencies.get("routes", {}),
+        }
     elif step == "segment":
         provider = "synthetic_segmentation" if run.profile.synthetic else "sam3"
         config = run.dependencies.get(
