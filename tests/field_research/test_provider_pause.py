@@ -12,19 +12,26 @@ Now field research asks the circuit of its harness route's provider
 (`circuit_runtime.circuit_for`) and records only that provider's outcomes
 (`workflow.field_research_circuit_outcome`).
 
-The production-like rig of test_field_research_e2e.py, with its run pinned as
-production pins a run's reader routes, so a reading's circuit key is the one a
-production reading has.
+The production-like rig of test_field_research_e2e.py. Each run's `routes` and
+`adapter_version` pins are the ones production's own pin builder gives it
+(`ProductionAdapters.pin_dependencies`: the readers' routes and the first
+pass's), because the circuit's key hashes the whole `routes` pin.
+
+The outage test steps the records with a small loop of its own, in place of the
+drain (`lane_worker.DrainWorker`): the drain's stall and hand-over handling is
+not exercised here.
 """
 
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 
 import pytest
 
 from specimen_digitization.application.circuit_runtime import circuit_for
 from specimen_digitization.application.domain import Disposition, ExecutionPolicy
+from specimen_digitization.application.production import ProductionAdapters
 from specimen_digitization.application.storage import digest
 from specimen_digitization.application.workflow import (
     FIELD_RESEARCH,
@@ -32,7 +39,7 @@ from specimen_digitization.application.workflow import (
     field_research_circuit_outcome,
 )
 from specimen_digitization.field_research.step import RETRYABLE
-from specimen_digitization.model_gateway import HUGGINGFACE_ROUTES, READER_HUGGINGFACE_ROUTES
+from specimen_digitization.model_gateway import HUGGINGFACE_ROUTES
 
 from test_field_research_e2e import mount, no_network, rig, scripted, supervised  # noqa: F401
 from production_e2e_support import published_profile, specimen_before_adjudication  # noqa: E402
@@ -57,7 +64,7 @@ class Clock:
 @pytest.fixture
 def lab(rig):  # noqa: F811
     """The rig with a clock the test moves, no jitter in a retry's wait, and the
-    record's reader routes pinned as production.pin_dependencies pins them."""
+    record's routes pinned by production's pin builder (pin_routes)."""
     rig.clock = Clock()
     rig.ordinary.clock = rig.clock
     rig.ordinary.random_value = lambda: 0.0
@@ -66,14 +73,14 @@ def lab(rig):  # noqa: F811
 
 
 def pin_routes(rig, ident):
+    """The two pins a circuit key reads, from production's own builder: every
+    reader route and the first-pass route, each with its model and provider."""
     specimen = rig.repository.get(rig.principal.scope, ident)
     run = specimen.run
-    run.dependencies["adapter_version"] = "production-v2"
-    run.dependencies["routes"] = {
-        route: {"model_id": READER_HUGGINGFACE_ROUTES[route].model_id,
-            "provider": READER_HUGGINGFACE_ROUTES[route].provider}
-        for route in run.profile.routes
-    }
+    pins = ProductionAdapters.pin_dependencies(SimpleNamespace(classifier=None), run)
+    assert set(pins["routes"]) == {*run.profile.routes, run.profile.first_pass_route}
+    run.dependencies["adapter_version"] = pins["adapter_version"]
+    run.dependencies["routes"] = pins["routes"]
     rig.repository.save(rig.principal, specimen, specimen.version, "pin-routes", digest({"pinned": ident}))
 
 
@@ -171,6 +178,10 @@ def test_field_research_asks_the_circuit_of_its_harness_routes_provider(lab):
     assert {run.dependencies["routes"][route]["provider"] for route in run.profile.routes} == {"deepinfra"}
     assert key == reader_key == parse_key
     assert key.storage_key == reader_key.storage_key
+    # The first pass is at another provider: another circuit.
+    _, first_pass_key = circuit_for(workflow, lab.principal, run, f"first_pass:{run.regions[0].id}")
+    assert run.dependencies["routes"][run.profile.first_pass_route]["provider"] == "baseten"
+    assert first_pass_key.provider == "baseten" and first_pass_key.storage_key != key.storage_key
     # The key is the collection's: another collection's field research has its own.
     other = lab.principal.model_copy(update={"scope": lab.principal.scope.model_copy(
         update={"collection_id": "00000000-0000-4000-8000-00000000c0de"})})
@@ -301,6 +312,31 @@ def test_a_lookup_outage_or_a_timeout_of_field_research_never_opens_the_circuit(
     assert (admitted.status, admitted.reason) == ("permitted", "closed_admitted")
 
 
+def test_a_last_attempt_that_completes_around_a_lookup_outage_is_a_success_on_the_circuit(lab):
+    """The disclosed other side of "completed research is a success": on its
+    last attempt a field whose source stayed unreachable is left for a person
+    (the taxon is optional, so it is that field's doubt and the record clears)
+    and research completes, which clears the readers' count."""
+    resolver = scripted()
+    resolver.scripts["taxon"] = failing("source_unavailable")
+    workflow, _, _ = mount(lab, resolver)
+    parsed = to_field_research(lab, workflow)
+    key = fail_as_a_reader(lab, workflow, parsed.run, times=2)
+    for attempt in (1, 2):
+        failed = step(lab, workflow).run
+        assert (failed.stage, failed.blocker) == ("retry_scheduled", "lookup_operational_failure")
+        assert circuit_state(lab, key)["transient_failures"] == 2
+        lab.clock.now = datetime.fromisoformat(failed.next_retry_at)
+
+    done = step(lab, workflow).run
+
+    assert (done.stage, done.blocker) == ("finalized", None)
+    assert done.attempts[FIELD_RESEARCH] == 3 and FIELD_RESEARCH in done.completed_steps
+    assert done.fields["taxon"].state == "unresolved" and "research_incomplete:taxon" in done.open_reasons
+    state = circuit_state(lab, key)
+    assert (state["state"], state["transient_failures"], state["last_reason"]) == ("CLOSED", 0, "success")
+
+
 def test_a_field_research_step_past_its_deadline_is_not_the_providers_timeout(lab):
     """A step that overran its effect timeout has an unknown outcome. Before, it
     would have been one more timeout on the circuit."""
@@ -420,8 +456,9 @@ def test_a_probe_that_ends_on_a_lookup_outage_does_not_close_the_circuit_or_hold
 
 
 def drain_due(lab, workflow, records):
-    """One pass of the drain: each record that is due is stepped until it stops
-    (lane_worker.DrainWorker._step_until_stopped), in the queue's order."""
+    """A stand-in for one pass of the drain: each record, in a fixed order, is
+    stepped until it stops, as lane_worker.DrainWorker._step_until_stopped
+    steps a due record. Not the drain itself."""
     for ident in records:
         specimen = stored(lab, ident)
         while True:
@@ -444,7 +481,7 @@ def test_records_reaching_field_research_in_a_provider_outage_do_not_all_use_up_
     takes three failed probes still stops as retry_budget_exhausted, so an
     outage that outlasts every waiting record's probes stops them all."""
     outage = model_outage()
-    workflow, _, _ = mount(lab, outage)
+    workflow, _, started = mount(lab, outage)
     records = [lab.specimen_id, *(another(lab) for _ in range(7))]
     for ident in records:
         to_field_research(lab, workflow, ident)
@@ -466,8 +503,9 @@ def test_records_reaching_field_research_in_a_provider_outage_do_not_all_use_up_
     # The other five wait at the circuit with no attempt used, ready for the provider's return.
     assert len(waiting) == 5 and all(attempts[ident] == 0 for ident in waiting)
     assert all(runs[ident].stage == "retry_scheduled" and not runs[ident].paid_calls for ident in waiting)
-    # Every model request of the outage was one of those nine attempts' requests.
-    asked = len(outage.calls)
+    # Field research started nine times in the outage, once per counted attempt (each start
+    # makes its meter): every other time a record was due, the circuit refused it unsent.
+    assert len(started.meters) == 9
 
     # The provider is back.
     answering = scripted()
@@ -477,7 +515,6 @@ def test_records_reaching_field_research_in_a_provider_outage_do_not_all_use_up_
         drain_due(lab, workflow, records)
 
     runs = {ident: stored(lab, ident).run for ident in records}
-    assert len(outage.calls) == asked
     for ident in waiting:
         run = runs[ident]
         assert (run.stage, run.blocker, run.disposition) == ("finalized", None, Disposition.CLEARED)

@@ -424,13 +424,18 @@ def field_research_circuit_outcome(run: Run) -> str | None:
     with the run's readers at that provider, so only that provider's outcomes
     count:
 
-    - research that completed is a success (None);
+    - research that completed is a success (None), whatever its fields' own
+      endings: on the step's last attempt a field whose source stayed
+      unreachable, or that ran out of time, is left for a person and research
+      completes (field_research.step.REVIEW_ON_LAST_ATTEMPT), so that
+      completion clears the circuit's count, or closes it as its probe, too;
     - research blocked by its model's failure (``FIELD_RESEARCH_MODEL_ERROR``,
       on its last attempt ``retry_budget_exhausted:`` before it) is a provider
       error, counted like a reader's;
-    - anything else says nothing about the model provider: a lookup source
-      that could not be reached, a field or a step that ran out of time, a
-      setup or integrity block, an unexpected error. It is recorded as
+    - any other attempt that did not complete says nothing about the model
+      provider: a lookup source that could not be reached, a field or a step
+      that ran out of time, a setup or integrity block, an unexpected error.
+      It is recorded as
       ``policy_blocked``, the class ``ProviderCircuit`` never counts: on a
       closed circuit the attempt's permit is returned and no failure is
       counted, so no number of such failures opens it. Only when the attempt
