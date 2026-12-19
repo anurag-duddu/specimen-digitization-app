@@ -166,12 +166,21 @@ What `POST /specimens/{id}/process` does depends on the current run:
   Asked again that day,
   "Is the new production allowance USD 50? (Yes, USD 50 / a different amount)",
   he typed, exactly: "Yes, USD 50".
-  Since 2026-12-05 the allowance and the cap are USD 80 (PLAN 2.1). The
+  From 2026-12-05 the allowance and the cap were USD 80 (PLAN 2.1). The
   coordinator of the collections program asked
   "Raise the production allowance from USD 50 to USD 80 before the 219 photos are submitted?";
   the owner answered, exactly: "Yes, USD 80" (as the coordinator recorded and
   relayed it). The cap moving with the allowance is the coordinator's necessary
   consequence, not a separate ruling of the owner's.
+  Since 2026-12-19 the allowance and the cap are USD 105 (PLAN 2.1). The
+  coordinator of the collections program proposed three items, the third as
+  "Option A, raise the allowance by about USD 25, the same small reviewed change as before. No production data is edited. The books still show the USD 25 as held.",
+  and asked
+  "Which should I build: 'Yes to all three' (with Option A for item 3), 'Only 1 and 2', or something else?";
+  the owner answered, exactly: "Yes to all three" (as the coordinator recorded and
+  relayed it). The owner's words name no figure: USD 105, USD 80 plus 25, and
+  the cap moving with the allowance are the coordinator's reading, not separate
+  words of the owner's.
 
 A request copies both into the run's `profile.execution` as
 `approved_cost_limit_micros` and `stage_cost_reservations`. The existing workflow

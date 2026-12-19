@@ -54,8 +54,9 @@ def request(rig, number=1, reservation=150_000, actual=10_000, calls=None, fail=
     (30_000_000, False),  # The broker's cap at G9's USD 30 ceiling (2026-10-17), G9's last ruling.
     (40_000_000, False),  # The earlier owner-approved allowance (G30, 2026-11-20).
     (50_000_000, False),  # The earlier allowance (G30, 2026-12-04).
-    (80_000_000, False),  # The allowance since 2026-12-05 (G30); the broker's cap admits it and no more.
-    (80_000_001, True)])
+    (80_000_000, False),  # The earlier allowance (G30, 2026-12-05).
+    (105_000_000, False),  # The allowance since 2026-12-19 (G30); the broker's cap admits it and no more.
+    (105_000_001, True)])
 def test_the_code_refuses_an_allowance_above_the_brokers_cap(rig, tmp_path, allowance, refused):
     run = SimpleNamespace(profile=SimpleNamespace(execution=SimpleNamespace(
         program_allowance_micros=allowance, program_ledger_collection="collection")))

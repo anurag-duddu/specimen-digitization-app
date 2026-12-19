@@ -342,6 +342,40 @@ cumulative ledger charges and reservations remain; there is no reset or credit.
 The USD 1 specimen-run limit is unchanged. Whether the Cloud Billing budget
 alert is moved is Not confirmed (owner to check).
 
+2026-12-19 (owner, in the collections program's coordinator session): the
+cumulative program allowance (G30) goes from USD 80 to USD 105, through one
+reviewed PR. The coordinator's reason, in the coordinator's figures (not
+measured by the session that wrote the change, which did not read the live
+ledger position): a Hugging Face credit outage, HTTP 402 on every model call
+from 2026-12-07 07:46:58 UTC to about 01:30 UTC on 2026-12-08, left 814 failed
+calls holding USD 25.36 of the allowance, counted from record rows by the
+session that watched the run and not from the ledger, and nothing in the
+product releases those holds. The coordinator proposed three items to the
+owner. The third had two options:
+
+- "Option A, raise the allowance by about USD 25, the same small reviewed change as before. No production data is edited. The books still show the USD 25 as held."
+- "Option B, release the holds with a new script you run once ... It edits the production ledger directly"
+
+(the ellipsis is in the text as relayed). The coordinator recommended Option A
+and asked
+"Which should I build: 'Yes to all three' (with Option A for item 3), 'Only 1 and 2', or something else?". The owner answered, exactly:
+
+- "Yes to all three"
+
+The exchange is as the coordinator recorded and relayed it; the session that
+wrote the change did not see it. The owner's words name no figure. The
+coordinator's reading, not the owner's separate words: the new allowance is
+USD 105, USD 80 plus 25. The published profiles'
+`processing.program_allowance.allowance_micros` is therefore 105000000 in each
+of the ten, and the research broker's cap (`MAX_PROGRAM_ALLOWANCE_MICROS`)
+moves from 80000000 to 105000000, the least value that admits it: the
+coordinator's necessary consequence, not a separate owner ruling on G9's
+ceiling, which the owner has not restated (USD 30, 2026-10-17). Option B is not
+approved and is no part of the change: no ledger entry is edited, the holds
+stay, and existing cumulative ledger charges and reservations remain; there is
+no reset or credit. The USD 1 specimen-run limit is unchanged. Whether the
+Cloud Billing budget alert is moved is Not confirmed (owner to check).
+
 #### Skeletal records, 2026-11-18 (the autonomy program's work package K1)
 
 The owner typed, on 2026-11-18 in coordinator session f9614090:
@@ -471,12 +505,12 @@ be extracted and shown.
 
 The USD 30 ceiling (G9, raised from USD 25 on 2026-10-17; section 2.1) covers
 everything as the owner last ruled it. The USD 40 allowance the owner approved on 2026-11-20 exceeds G9's USD 30 ceiling of 2026-10-17: the owner approved the allowance and was told the research broker's cap moves with it; he has not restated G9. The research broker's cap moved to
-USD 40 with the allowance, to USD 50 with it on 2026-12-04 and to USD 80 with it on 2026-12-05 (section 2.1). The pipeline records every paid
+USD 40 with the allowance, to USD 50 with it on 2026-12-04, to USD 80 with it on 2026-12-05 and to USD 105 with it on 2026-12-19 (section 2.1). The pipeline records every paid
 call's cost on the run and refuses a paid step whose worst-case reservation
 would cross the configured model allowance; a Cloud Billing budget alert
 watches the whole project (its threshold after 2026-10-17 is Not confirmed;
-section 2.1). The production model allowance is USD 80 (G30,
-raised from USD 28 to USD 40 on 2026-11-20, to USD 50 on 2026-12-04 and to USD 80 on 2026-12-05; section 2.1). By
+section 2.1). The production model allowance is USD 105 (G30,
+raised from USD 28 to USD 40 on 2026-11-20, to USD 50 on 2026-12-04, to USD 80 on 2026-12-05 and to USD 105 on 2026-12-19; section 2.1). By
 coordinator ruling on the mechanism:
 - Each paid call reserves its worst-case cost before it starts, in one atomic
   check-and-reserve on a shared ledger: S3's `worker_cursor` document, written
