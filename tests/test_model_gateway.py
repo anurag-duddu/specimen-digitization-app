@@ -216,7 +216,7 @@ def test_replayed_tool_calls_keep_their_arguments(
 def test_every_route_and_the_second_provider_send_a_refused_request_once(
     monkeypatch: pytest.MonkeyPatch, status: int
 ) -> None:
-    """The cost rule for a refusal before any work (reliability.REFUSAL_HTTP_STATUSES)
+    """The cost rule for a first-request refusal (reliability.REFUSAL_HTTP_STATUSES)
     reads one HTTP 402 or 429 as one request. That holds only while the client
     under a route sends each request once: a client that retried on its own
     could put a billed attempt before the refusal the caller sees."""

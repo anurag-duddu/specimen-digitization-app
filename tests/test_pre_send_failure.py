@@ -81,7 +81,7 @@ def test_an_empty_provider_mapping_is_a_known_failure(empty_mapping, no_network)
     assert failure.code == "model_request_not_sent"
     assert failure.outcome_unknown is False
     # A provider failure is retried (reliability.failure_is_retryable); its
-    # reservation stays in full, as for every failure but a proven refusal.
+    # reservation stays in full, as for every failure but a first-request refusal.
     assert failure.status.value == "provider_error"
     assert failure.refused is False
     # The provider's message never crosses: only the sanitized class does.

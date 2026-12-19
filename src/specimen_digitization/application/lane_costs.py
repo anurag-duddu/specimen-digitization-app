@@ -3,8 +3,8 @@
 One entry per paid call on the run, with its usage and its cost at the run's
 pinned price list. A call that reports usage, or a billed amount, settles the
 program ledger to what it cost; one that does not stays reserved in full
-(the coordinator's G30 ruling). The one exception is a call the provider
-refused before any work, an HTTP 429 or an HTTP 402 answering its first request
+(the coordinator's G30 ruling). The one exception is a first-request refusal,
+an HTTP 429 or an HTTP 402 answering the call's first request
 (reliability.REFUSAL_HTTP_STATUSES, which says what is and is not known of
 the 402's bill): it is recorded at zero (cost basis `refused`) and its
 reservation is released.
@@ -263,12 +263,12 @@ def record_reserved(run, step, kind, *, outcome, **name):
 
 
 def record_refused(run, step, kind, *, failure_code, **name):
-    """A call the provider refused before any work costs nothing.
+    """A call refused on its first request is recorded at no cost.
 
-    Only a refusal before any work: an HTTP 429 or an HTTP 402 answering the
+    Only a first-request refusal: an HTTP 429 or an HTTP 402 answering the
     call's first request (reliability.AdapterFailure.refused). It is recorded
-    as a known zero, so it settles and releases its step's reservation; any
-    other failure without reported usage stays reserved in full.
+    at zero, so it settles and releases its step's reservation; any other
+    failure without reported usage stays reserved in full.
     """
     if run.profile.execution.price_list is None:
         return
@@ -307,7 +307,7 @@ def settle_step(repository, principal, specimen, step, reserved, clock=None):
     attempt reserved in to what the step's calls cost.
 
     Only when every call recorded for the attempt reported usage or a billed
-    amount, or was refused before any work (a known zero). A reserved call, or a
+    amount, or was refused on its first request (recorded at zero). A reserved call, or a
     step whose calls nobody recorded, stays fully reserved. A settled cost above
     the reservation counts in full.
     """
@@ -381,7 +381,7 @@ def record_step(
     its CPU boost and the idle time Cloud Run bills. One with no report stays
     reserved in full unless a billed amount is supplied.
 
-    `refusal` is the code of a model call the provider refused before any work
+    `refusal` is the code of a model call the provider refused on its first request
     (reliability.AdapterFailure.refused); that call is recorded at no cost
     (record_refused), and its reservation is released.
 

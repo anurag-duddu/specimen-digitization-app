@@ -1289,8 +1289,8 @@ def test_a_block_before_the_call_sends_nothing_and_a_malformed_answer_is_costed(
 def test_a_refusal_of_the_first_request_is_recorded_as_not_sent_and_one_after_an_answer_is_unknown(
         tmp_path, monkeypatch, status, code):
     """Through the model child: an HTTP 429 or 402 answering the call's first request is a
-    refusal before any work (`sent` False, a known zero: reliability.REFUSAL_HTTP_STATUSES).
-    The same status after an answer in the same call follows an answer that was billed: the
+    first-request refusal (`sent` False, recorded at zero: reliability.REFUSAL_HTTP_STATUSES).
+    The same status after an answer in the same call follows an answer: the
     call's cost is not known and it stays held. Another provider error is not known either."""
     refused, *_ = asked_through_the_child(tmp_path / "a", monkeypatch, f"http_{status}")
     assert (refused.answer, refused.sent, refused.usage, refused.code) == (None, False, None, code)
@@ -1332,7 +1332,7 @@ def test_a_child_that_ends_without_an_answer_has_an_unknown_cost(tmp_path, monke
     assert ended("completed", b"not json").code == "unrecognized_answer"
     assert ended("completed", json.dumps({"status": "completed", "value": {"answer": {"panel": 7}}}).encode()).code == (
         "unrecognized_answer")
-    # A refusal before any work (HTTP 429 or 402 on the first request) is recorded as not sent.
+    # A first-request refusal (HTTP 429 or 402 on the first request) is recorded as not sent.
     refused = ended("completed", json.dumps({"status": "adapter_failure", "code": "model_rate_limited", "refused": True}).encode())
     assert (refused.sent, refused.usage, refused.code) == (False, None, "model_rate_limited")
     failed = ended("completed", json.dumps({"status": "adapter_failure", "code": "model_provider_error"}).encode())

@@ -156,7 +156,7 @@ def _model_child(payload):
                 "lookup_status": exc.status.value,
                 "retry_after_seconds": exc.retry_after_seconds,
                 "outcome_unknown": exc.outcome_unknown,
-                # A refusal before any work (reliability.AdapterFailure) costs nothing.
+                # A first-request refusal (reliability.AdapterFailure) is recorded at no cost.
                 "refused": exc.refused,
                 # A malformed answer's reported tokens (reliability.reported_usage).
                 "usage": exc.usage,
@@ -372,8 +372,8 @@ def invoke_upright(adapter, specimen, region, route, seconds, order=None):
     so every failure is a reply that names its code and says what is known of its cost.
 
     A block before the call (the child's ``blocked``: no approval, an unpinned route) and
-    a refusal before any work (an HTTP 429 or 402 answering the first request,
-    reliability.REFUSAL_HTTP_STATUSES) are recorded as nothing billed: ``sent=False``.
+    a first-request refusal (an HTTP 429 or 402 answering the first request,
+    reliability.REFUSAL_HTTP_STATUSES) are recorded at no cost: ``sent=False``.
     A failure whose provider reported every request's tokens (a malformed answer, a
     call stopped by its limits) carries them. Anything else (a deadline, another
     provider error, a child that ended without an answer) has an unknown cost: no

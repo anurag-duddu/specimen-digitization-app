@@ -7,8 +7,8 @@ twice. Each refusal was recorded as `cost_basis: reserved` at the step's whole
 its 1,000,000 limit, a third attempt did not fit, and the run blocked as
 `cost_budget_exhausted`.
 
-A 429 answering a call's first request is a refusal before any work: nothing
-was generated, so nothing is billed. These tests drive the real isolated model
+A 429 answering a call's first request is a first-request refusal, recorded at
+no cost (`reliability.REFUSAL_HTTP_STATUSES`). These tests drive the real isolated model
 child (`model_runtime.invoke_model`) with a fixture provider that answers 429,
 or fails another way, in the lab of `test_lane_routes.py`: the published pilot
 profile's prices and pins, readings that differ, and both ledgers wired as
@@ -226,7 +226,7 @@ def ledger_rows(calls):
     ]
 
 
-# The two refusals before any work, as the fixture provider names them, each
+# The two first-request refusals, as the fixture provider names them, each
 # with the code its failure carries (a 402 stays a provider error).
 REFUSALS = [("http_429", "model_rate_limited"), ("http_402", "model_provider_error")]
 
@@ -236,7 +236,7 @@ REFUSALS = [("http_429", "model_rate_limited"), ("http_402", "model_provider_err
     [
         ((429,), True),
         ((402,), True),
-        # The agent's output retry answered 429, or 402, after a billed answer.
+        # The agent's output retry answered 429, or 402, after an answer.
         ((None, 429), False),
         ((None, 402), False),
         ((503,), False),
@@ -392,7 +392,7 @@ def test_two_first_pass_refusals_cost_nothing_and_the_third_attempt_is_sent(
         ("http_503", "model_provider_error", "failed", 1),
         # Another provider error below 500 is transient too, and no refusal.
         ("http_409", "model_provider_error", "failed", 1),
-        # A 429, or a 402, to the output retry follows an answer that was billed.
+        # A 429, or a 402, to the output retry follows an answer.
         ("answer_then_429", "model_rate_limited", "failed", 2),
         ("answer_then_402", "model_provider_error", "failed", 2),
     ],

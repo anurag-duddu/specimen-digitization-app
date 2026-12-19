@@ -487,7 +487,7 @@ def test_a_provider_error_or_a_malformed_answer_is_not_obtained_and_never_blocks
 
 @pytest.mark.parametrize(("status", "free"), [(402, True), (429, True), (503, False), (409, False)])
 def test_a_request_refused_with_402_or_429_costs_nothing_and_another_error_still_costs(tmp_path, status, free):
-    """The step's one request answered HTTP 402 or 429 is costed as refused before any work: it settles
+    """The step's one request answered HTTP 402 or 429 is costed as a first-request refusal: it settles
     the meter at zero (ask; reliability.REFUSAL_HTTP_STATUSES). Another provider error still costs:
     above zero and within the step's cap (the exact amount is not pinned here). Either way it is one
     sent request, not obtained, and not asked again."""

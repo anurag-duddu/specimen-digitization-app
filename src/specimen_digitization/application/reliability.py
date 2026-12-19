@@ -9,12 +9,13 @@ from .domain import LookupStatus
 class AdapterFailure(RuntimeError):
     """A known failure of an external call.
 
-    ``refused`` is set only when the provider refused the call before doing any
-    work: an HTTP 429 or an HTTP 402 answering the call's first request
-    (``run_agent_bounded``, ``REFUSAL_HTTP_STATUSES``). No answer came back to
-    the call, and by that rule it is recorded at no cost
-    (``lane_costs.record_refused``). The rule is an accounting one: what the
-    provider billed is not visible to the client.
+    ``refused`` is set only on a first-request refusal: an HTTP 429 or an HTTP
+    402 answered the call's first request, so no answer came back to the call
+    (``run_agent_bounded``, ``REFUSAL_HTTP_STATUSES``). By that rule the call
+    is recorded at no cost (``lane_costs.record_refused``). It says what the
+    client saw and how the call is costed, not what the provider did or
+    billed, which the client cannot see. Older comments and documents call it
+    "refused before any work"; read that as this rule's name.
 
     ``usage`` is set only when the provider reported the tokens of every
     request the call sent (``reported_usage``): an answer that stayed malformed
@@ -316,11 +317,15 @@ def failure_is_retryable(run, step: str, status: LookupStatus) -> bool:
 # unknown model or route, an input too large, an unprocessable one.
 REJECTED_HTTP_STATUSES = frozenset({400, 404, 413, 422})
 
-# HTTP statuses of a refusal before any work, which costs nothing when it
-# answers a call's first request (run_agent_bounded) or one metered request
-# (field_research.budget.MeteredModel, second_opinion.ask): a rate limit (429)
-# and a payment refusal (402). Only the cost is the same for the two: a 402
-# keeps its own status, code, retries and circuit record (a provider error).
+# HTTP statuses of a first-request refusal: one of them answering a call's
+# first request (run_agent_bounded) or one metered request
+# (field_research.budget.MeteredModel, second_opinion.ask) is recorded at no
+# cost. A rate limit (429) and a payment refusal (402). Only the cost is the
+# same for the two: a 402 keeps its own status, code, retries and circuit
+# record (a provider error). The rule reads what the client saw (the status,
+# and no answer before it); what the provider did or billed before answering
+# is not visible here. Comments and documents that say "refused before any
+# work" name this rule.
 #
 # What is known about the 402, and what is not (2026-12-19; the figures are
 # the coordinator's). From 2026-12-07 07:46:58 UTC to about 01:30 UTC the next
@@ -493,9 +498,9 @@ def run_agent_bounded(
         # Preserve that uncertainty. Only the workflow's explicitly repeatable
         # model reads may retry, reserving again without releasing this cost.
         # A 429 or a 402 (REFUSAL_HTTP_STATUSES, which says what is known of
-        # the 402) that answers the call's first request is costed as a refusal
-        # before any work: no answer came back to the call. One after an answer
-        # (the agent's output retry) is not: an answer was generated before it.
+        # the 402) that answers the call's first request is costed as a
+        # first-request refusal: no answer came back to the call. One after an
+        # answer (the agent's output retry) is not: an answer came before it.
         # This assumes no layer under these routes retries on its own: the
         # huggingface_hub/httpx client sends each request once (the route's
         # provider and a first pass's second provider are the same client,

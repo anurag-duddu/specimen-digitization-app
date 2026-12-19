@@ -1223,7 +1223,7 @@ async def ask(model, labels: Sequence[Label], text: str, meter, *, deadline: flo
     except Exception as error:  # noqa: BLE001 - a provider error is the answer: not obtained
         status = getattr(error, "status_code", None)
         if status in REFUSAL_HTTP_STATUSES:
-            # Costed as a refusal before any work; the client sends this one request once.
+            # Costed as a first-request refusal (zero); the client sends this one request once.
             meter.settle(ticket, 0, 0)
             settled = True
         raise NotObtained(f"provider_error{'_' + str(status) if status else ''}") from None

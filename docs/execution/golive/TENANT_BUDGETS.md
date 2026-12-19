@@ -73,7 +73,7 @@ LANE.md T2b and T2c):
 - A reservation the month's cap cannot cover is refused; one that fills the cap
   exactly is admitted.
 - A step settles to what its calls cost once every call reported its usage, a
-  billed amount, or was refused before any work (an HTTP 429 or, by the
+  billed amount, or was refused on its first request (an HTTP 429 or, by the
   change of 2026-12-19, an HTTP 402 to its first request settles to zero). Unknown spend
   stays held in full. Spend above the
   reservation counts in full. Nothing is released except by a settlement to
@@ -138,7 +138,7 @@ holds, and the attempt's number was never saved, while an attempt's number is
 saved with its intent before any call (`tenant_budget.recorded_micros`). The
 give-up marks the record `"released": true` (`tenant_budget.release_unsent`).
 Once the run is saved with that mark, each ledger the record names settles the
-attempt at zero, a known zero as for a call refused before any work
+attempt at zero, as a call refused on its first request is settled
 (`tenant_budget.settle_released`); settling again changes nothing. A save that
 keeps another state (the active graph's limit, `save_recoverably`) settles
 nothing, and a ledger that cannot be read or settled keeps the hold, an
