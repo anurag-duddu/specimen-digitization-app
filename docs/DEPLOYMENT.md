@@ -1471,34 +1471,15 @@ bounded application work before this optional processing run. The coordinator
 checks the resulting specimen records and costs; job success alone is not
 scientific acceptance.
 
-> 2026-12-08, temporary: the worker is paused. `scripts/ci/runtime_settings.py`
-> sets the worker's `SPECIMEN_APPROVED_INFERENCE` to `"false"`. Every execution
-> of `specimen-worker`, and of the dedicated collection jobs, which take the
-> same environment, then stops at the drain's settings check with exit code 2
-> and `drain_configuration_invalid`, before it opens the database. Such an
-> execution leases no run, counts no attempt and makes no model call, so it
-> leaves queued and retrying runs as they are. The API is not paused: a
-> person's retry, resume or new submission still changes and saves its record
-> before it asks for a worker. The cost meter's sweep and allocation
-> run inside the drain, so they wait too and resume from their cursors.
-> Reason, as the coordinator reported it: since 2026-12-07 Hugging Face
-> answers every model call with HTTP 402 ("Purchase pre-paid credits"), and
-> each failed call keeps a hold on the program allowance. The release is not
-> affected: it defines the jobs and starts none.
-> Do not select `process_queued` while the pause is in place: its worker
-> execution would fail after SAM was warmed. The release cancels no execution:
-> one already running when it lands is expected to finish under the
-> environment it started with, within its 3,300-second deadline (Not
-> confirmed against Cloud Run's documentation), and the execution it hands
-> over to stops at the check. Undo, once a probe of the Hugging Face router
-> answers 200: a pull request that sets the value back to `"true"`
-> and, in `scripts/ci/test_runtime_settings.py`, removes
-> `test_worker_job_is_paused_at_the_settings_check_before_it_takes_work` and
-> the one `setenv` override in the test after it; the runtime release then
-> redefines the jobs. Restoring does not itself start an execution: the
-> deadline hand-over chain will have stopped, so processing waits for a new
-> start (a retry, a new submission, an intake hand-off,
-> `POST .../costs/refresh` or a manual `process_queued` run). Ordinary
+> 2026-12-08: the worker pause of 2026-12-08 (PR #500, for the Hugging Face
+> HTTP 402 credit outage) is lifted. The change that carries this note sets
+> the worker's `SPECIMEN_APPROVED_INFERENCE` back to `"true"` in
+> `scripts/ci/runtime_settings.py`; its runtime release redefines
+> `specimen-worker` and the dedicated collection jobs. Restoring the value
+> does not itself start a worker execution, and a deadline hand-over made
+> during a pause ends at the drain's settings check. Processing waits for a
+> new start: a retry, a new submission, an intake hand-off,
+> `POST .../costs/refresh` or a manual `process_queued` run. Ordinary
 > hand-overs resume from there.
 
 The extra permissions are `run.jobs.getIamPolicy` on the existing runtime
