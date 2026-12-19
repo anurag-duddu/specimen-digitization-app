@@ -327,20 +327,22 @@ REJECTED_HTTP_STATUSES = frozenset({400, 404, 413, 422})
 # is not visible here. Comments and documents that say "refused before any
 # work" name this rule.
 #
-# What is known about the 402, and what is not (2026-12-19; the figures are
-# the coordinator's). From 2026-12-07 07:46:58 UTC to about 01:30 UTC the next
+# What is known about the 402, and what is not. All of this paragraph is the
+# coordinator's report of 2026-12-19; none of it was read or measured when the
+# rule was written. From 2026-12-07 07:46:58 UTC to about 01:30 UTC the next
 # day Hugging Face's router answered every model call with HTTP 402, "Purchase
-# pre-paid credits to continue using Inference Providers." Each of those calls
-# kept its whole reservation, as any failure without usage but a first-request
-# 429 did then: 814 failed calls held USD 25.36 of the program's USD 80
-# allowance. The router answered the coordinator's probes with 402 in about
-# 0.06 s. Hugging Face's documentation does not say whether a request answered
-# 402 is billed (the Inference Providers pricing and index pages and the Hub
-# billing page, read 2026-12-19; the nearest sentence is that Inference
-# Providers stop until credits are added). So that a 402 is billed nothing is
-# not proven here: the owner's Hugging Face usage for 2026-12-07 is the proof,
-# and it had not been checked when this was written
-# (docs/SESSION_LEARNINGS.md, 2026-12-19, has the owner's words and the rest).
+# pre-paid credits to continue using Inference Providers." 814 failed calls
+# held USD 25.36 of the program's USD 80 allowance. The router answered the
+# coordinator's probes with 402 in about 0.06 s. Hugging Face's documentation
+# (its Inference Providers pricing and index pages and its Hub billing page,
+# read by the coordinator on 2026-12-19) does not say whether a request
+# answered 402 is billed; the nearest sentence is that Inference Providers
+# stop until credits are added.
+#
+# So that a 402 is billed nothing is not proven here: the owner's Hugging Face
+# usage for 2026-12-07 is the proof, and it had not been checked when this was
+# written (docs/SESSION_LEARNINGS.md, 2026-12-19, has the owner's words and
+# the rest).
 REFUSAL_HTTP_STATUSES = frozenset({402, 429})
 
 

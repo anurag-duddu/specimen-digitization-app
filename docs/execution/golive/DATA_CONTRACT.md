@@ -937,16 +937,18 @@ must never serve a sensitive specimen's run. Values in `…` are elided:
     answer in the same call it stays `reserved`; a field research request or
     the second opinion's request answered 402 settles its meter at zero. Only
     the cost changed: a 402 is still a provider error for the step's attempts,
-    its retry wait and the provider circuit. Why: from 2026-12-07 07:46:58 UTC
-    to about 01:30 UTC the next day Hugging Face's router answered every model
-    call with HTTP 402 ("Purchase pre-paid credits to continue using Inference
-    Providers."), and 814 failed calls kept USD 25.36 of the USD 80 program
-    allowance held (the coordinator's figures). What is not known: Hugging
-    Face's documentation does not say whether a request answered 402 is billed
-    (the Inference Providers pricing and index pages and the Hub billing page,
-    read 2026-12-19; the nearest sentence is that Inference Providers stop
-    until credits are added). The router answered the coordinator's probes
-    with 402 in about 0.06 s. The proof is the owner's Hugging Face usage for
+    its retry wait and the provider circuit. Why, all of it as the coordinator
+    reported on 2026-12-19 and none of it read or measured for this change:
+    from 2026-12-07 07:46:58 UTC to about 01:30 UTC the next day Hugging
+    Face's router answered every model call with HTTP 402 ("Purchase pre-paid
+    credits to continue using Inference Providers."); 814 failed calls kept
+    USD 25.36 of the USD 80 program allowance held; the router answered the
+    coordinator's probes with 402 in about 0.06 s; and Hugging Face's
+    documentation (its Inference Providers pricing and index pages and its Hub
+    billing page, read by the coordinator on 2026-12-19) does not say whether
+    a request answered 402 is billed, the nearest sentence being that
+    Inference Providers stop until credits are added. So that a 402 is billed
+    nothing is not proven. The proof is the owner's Hugging Face usage for
     2026-12-07, not yet checked when this was written
     (docs/SESSION_LEARNINGS.md, 2026-12-19).
   - Each entry is passed through as S3 records it on the run (LANE.md T2c):

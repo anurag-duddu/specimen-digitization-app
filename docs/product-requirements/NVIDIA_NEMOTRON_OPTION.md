@@ -276,7 +276,8 @@ different infrastructure. With a stage on:
   the failed records;
 - before the change of 2026-12-19 an HTTP 402 was not treated as a refusal,
   so a provider that stopped accepting pay-as-you-go held each attempt's
-  reservation (the outage of 2026-12-07). With it, an HTTP 402 answering a
+  reservation (the coordinator reported that this happened on 2026-12-07;
+  DATA_CONTRACT.md, `cost_basis`). With it, an HTTP 402 answering a
   call's first request costs nothing, as a first-request 429 does
   (`reliability.REFUSAL_HTTP_STATUSES`; DATA_CONTRACT.md says what is and is
   not known of a 402's bill); it still uses one of the step's attempts.

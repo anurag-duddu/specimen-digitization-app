@@ -16,9 +16,10 @@ production wires them (the program's, and the run's shared research state).
 
 By the change of 2026-12-19 an HTTP 402 (payment required) answering a call's first
 request is costed the same way (`reliability.REFUSAL_HTTP_STATUSES`, which says
-what is and is not known of a 402's bill). From 2026-12-07 07:46:58 UTC to
-about 01:30 UTC the next day Hugging Face's router answered every model call
-with HTTP 402, and each one kept its whole reservation. Each refusal test here
+what is and is not known of a 402's bill). The coordinator reported that from
+2026-12-07 07:46:58 UTC to about 01:30 UTC the next day Hugging Face's router
+answered every model call with HTTP 402, and that each one kept its whole
+reservation. Each refusal test here
 runs for both statuses; only the cost is the same for the two, so each also
 pins the 402's own code (`model_provider_error`).
 """
@@ -521,7 +522,7 @@ def test_a_reading_refused_after_its_deadline_is_still_a_refusal(
 
 
 @pytest.mark.parametrize(("failure", "code"), REFUSALS)
-def test_a_reading_refused_before_any_work_costs_nothing_on_every_attempt(
+def test_a_reading_refused_on_its_first_request_costs_nothing_on_every_attempt(
     tmp_path, monkeypatch, failure, code
 ):
     adapters = ChildLab(LocalBlobs(tmp_path / "blobs"), readings=3)
