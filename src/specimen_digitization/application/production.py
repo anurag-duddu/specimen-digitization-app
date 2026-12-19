@@ -45,7 +45,7 @@ from .storage import (
     ReviewProofReader,
     verify_review_decision_row,
 )
-from .region_pixels import CROP_BOUND_KEY, crop_bound_pin
+from .region_pixels import CROP_BOUND_KEY, crop_bound_pin, pinned_crop_bound
 from .workflow import OperationalBlock, crop_bytes
 from .reliability import ReadingStopped, run_agent_bounded, stopped_usage
 from pydantic_ai.exceptions import UsageLimitExceeded
@@ -1464,8 +1464,12 @@ class ProductionAdapters:
         # again without it: its crops and the digests its readings recorded stay
         # as they were, and its pins still equal the ones it stored (the
         # evidence pilot compares them, evidence_pilot.runtime_pins_sha256).
+        # A run pinned again keeps the version of the bound it pinned, so a run
+        # begun under the first version keeps its crops after a newer one ships.
         stored = run.dependencies or {}
-        if "adapter_version" not in stored or CROP_BOUND_KEY in stored:
+        if CROP_BOUND_KEY in stored:
+            pins[CROP_BOUND_KEY] = pinned_crop_bound(stored[CROP_BOUND_KEY])
+        elif "adapter_version" not in stored:
             pins[CROP_BOUND_KEY] = crop_bound_pin()
         # The first-pass route's second provider (None when it names none). A
         # run is pinned before it is classified and again after, with the

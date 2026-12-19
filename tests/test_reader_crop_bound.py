@@ -24,12 +24,16 @@ from specimen_digitization.application.storage import LocalBlobs
 from specimen_digitization.application.workflow import crop_bytes
 
 KEY = "reader_crop_bound"
-PIN = {
+# The first version, which runs begun before 2026-12-19 pinned (they keep it).
+PIN_V1 = {
     "version": "reader-crop-bound-v1",
     "max_side": 3_072,
     "max_pixels": 8_000_000,
     "max_bytes": 8_000_000,
 }
+# The bound a new run pins: the first one and an aspect ratio of at most 32:1
+# (test_reader_crop_aspect.py).
+PIN = {**PIN_V1, "version": "reader-crop-bound-v2", "max_aspect": 32}
 
 
 def legacy_png(image, region):
@@ -379,7 +383,11 @@ def test_bounded_size_is_the_first_size_a_crop_is_encoded_at():
     "pin",
     [
         "reader-crop-bound-v1",
-        {**PIN, "version": "reader-crop-bound-v2"},
+        {**PIN, "version": "reader-crop-bound-v3"},
+        # Each version's own keys: the first has no aspect, the second needs one.
+        {**PIN_V1, "max_aspect": 32},
+        {key: value for key, value in PIN.items() if key != "max_aspect"},
+        {**PIN, "max_aspect": 40},
         {**PIN, "max_side": 0},
         # The version's own numbers, no others.
         {**PIN, "max_side": 512},

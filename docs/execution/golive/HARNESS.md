@@ -310,6 +310,21 @@ crop whose long side, after its own resize to about 3.2 megapixels, was 3,647 px
 or more (accepted: 15.34 MB and 3,492 px); Qwen at DeepInfra refused 22.29 MB
 and more, and spends one token per 28 by 28 pixels against a 16,000-token limit.
 
+**The crop's aspect ratio is bounded too** (2026-12-19). A new run pins version
+`reader-crop-bound-v2`: the first version's numbers and `max_aspect` 32. A crop
+whose long side is more than 32 times its short side is padded with white,
+centred, on its short side until it is not (after any scaling, so its long side
+is unchanged), and is sent with all of the region's own pixels. Baseten
+(handwriting-nemotron and first-pass-glm) answers HTTP 400
+`media_aspect_ratio_limit: Media aspect ratio exceeds 40:1`; Insects specimen
+48a71d53-0ec2-50ff-af47-958c302122e5 was blocked on `model_request_rejected`
+by its first pass on a 467 by 10 px region. A probe that day refused 467 by 10
+and 10 by 467 and accepted 467 by 12, 400 by 10 and 2,400 by 60; 32:1 leaves
+room for a provider's own resize. A crop within 32:1 is byte for byte the first
+version's. A run pinned again keeps the version it pinned
+(`region_pixels.pinned_crop_bound`), so a run begun under the first version
+keeps its crops and digests.
+
 **A provider call that times out** (2026-11-21; the coordinator's engineering
 ruling, "a timeout is a timeout", not an owner ruling; it adds no adjudication or
 queue rule). The HTTP client's own timeout (`httpx.ReadTimeout`, `ConnectTimeout`,
