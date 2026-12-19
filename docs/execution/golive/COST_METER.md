@@ -53,11 +53,7 @@ named by its prefix before the first `:`.
 `costMicros` is what the run's own accounting charges for the call:
 
 - `computed` or `billed`: what the call cost.
-- `refused`: zero. The provider answered HTTP 429 or, by the change of
-  2026-12-19, HTTP 402 to the call's first request
-  (`reliability.REFUSAL_HTTP_STATUSES`). It is recorded at zero by that rule;
-  what the provider billed is not visible to the app (DATA_CONTRACT.md,
-  `cost_basis`).
+- `refused`: zero (DATA_CONTRACT.md, `cost_basis`).
 - `reserved`: the call's spend is unknown (a timeout, a 5xx, no usage
   reported), so its whole reservation is held, as the program ledger holds it.
   The API reports these sums as `held_micros` beside the totals they are part of.

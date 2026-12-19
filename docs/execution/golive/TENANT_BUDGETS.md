@@ -73,7 +73,7 @@ LANE.md T2b and T2c):
 - A reservation the month's cap cannot cover is refused; one that fills the cap
   exactly is admitted.
 - A step settles to what its calls cost once every call reported its usage, a
-  billed amount, or was refused on its first request (an HTTP 429 or, by the
+  billed amount, or has cost basis `refused` (an HTTP 429 or, by the
   change of 2026-12-19, an HTTP 402 to its first request settles to zero). Unknown spend
   stays held in full. Spend above the
   reservation counts in full. Nothing is released except by a settlement to

@@ -267,8 +267,7 @@ def record_refused(run, step, kind, *, failure_code, **name):
 
     Only a first-request refusal: an HTTP 429 or an HTTP 402 answering the
     call's first request (reliability.AdapterFailure.refused). It is recorded
-    at zero, so it settles and releases its step's reservation; any other
-    failure without reported usage stays reserved in full.
+    at zero, so it settles and releases its step's reservation.
     """
     if run.profile.execution.price_list is None:
         return
@@ -307,7 +306,7 @@ def settle_step(repository, principal, specimen, step, reserved, clock=None):
     attempt reserved in to what the step's calls cost.
 
     Only when every call recorded for the attempt reported usage or a billed
-    amount, or was refused on its first request (recorded at zero). A reserved call, or a
+    amount, or has cost basis `refused` (recorded at zero). A reserved call, or a
     step whose calls nobody recorded, stays fully reserved. A settled cost above
     the reservation counts in full.
     """

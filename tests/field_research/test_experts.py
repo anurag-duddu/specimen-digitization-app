@@ -1394,8 +1394,8 @@ def test_any_other_provider_failure_is_still_a_model_error(monkeypatch, caplog, 
 @pytest.mark.parametrize("status, refused", [(429, True), (402, True), (503, False), (409, False)])
 def test_a_request_refused_with_429_or_402_costs_the_meter_nothing(status, refused):
     # A request answered HTTP 429 or, by the change of 2026-12-19, HTTP 402
-    # settles at zero (reliability.REFUSAL_HTTP_STATUSES); any
-    # other provider error keeps the request's worst case (MeteredModel).
+    # settles at zero (reliability.REFUSAL_HTTP_STATUSES); a 503 or a 409
+    # keeps the request's worst case (MeteredModel).
     # The model is wrapped as field research wraps the harness route's.
     from specimen_digitization.provider_privacy import PrivateProviderModel
 

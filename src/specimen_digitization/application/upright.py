@@ -128,8 +128,8 @@ class Reply:
     `answer` is the reader's validated answer, or None with the `code` it failed with.
     `usage` is what the provider reported for every request the call sent
     (reliability.reported_usage), or None when that is not known. `requests` is the
-    requests the provider answered, 0 when that is not known. `sent` is False only for
-    a block before the call (no request left the worker) or a first-request refusal
+    requests the provider answered, 0 when that is not known. `sent` is False when
+    no request left the worker, or on a first-request refusal
     (reliability.REFUSAL_HTTP_STATUSES): recorded at zero. A call with neither usage
     nor `sent=False` has an unknown cost.
     `record` is what the child stored of the call (model, provider, the answer's stored

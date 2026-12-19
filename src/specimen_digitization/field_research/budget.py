@@ -205,8 +205,7 @@ class MeteredModel(WrapperModel):
     spent. A request the provider refused with HTTP 429 or HTTP 402
     (reliability.REFUSAL_HTTP_STATUSES, which says what is known of the 402)
     is settled at zero by that rule. `model_calls` and `cost_micros`
-    count this instance's own requests. A streamed request has no such rule:
-    it settles at its reported usage or its worst case.
+    count this instance's own requests. A streamed request has no such rule.
     """
 
     def __init__(

@@ -20,8 +20,7 @@ class AdapterFailure(RuntimeError):
     ``usage`` is set only when the provider reported the tokens of every
     request the call sent (``reported_usage``): an answer that stayed malformed
     after its retry. The failed call is then recorded at what those tokens cost
-    (``lane_costs.record_step``). A failure with neither ``usage`` nor
-    ``refused`` stays reserved in full.
+    (``lane_costs.record_step``).
 
     ``http_status`` is the status of the provider's HTTP error, when the failure
     is one. ``detail`` is what the provider said about a reader's request it
@@ -466,8 +465,8 @@ def run_agent_bounded(
         # The client failed before handing the request to the network (the
         # Hub's empty provider mapping, 2026-11-25): a known failure, retried as
         # a provider failure, never an unknown outcome. Its reservation is kept
-        # in full, as for any failure that is not costed as a refusal: an earlier
-        # answer of the same call (the output retry) may have been billed.
+        # in full: an earlier answer of the same call (the output retry) may
+        # have been billed.
         raise AdapterFailure("model_request_not_sent", LookupStatus.PROVIDER) from exc
     except ModelHTTPError as exc:
         if exc.status_code in REJECTED_HTTP_STATUSES:
