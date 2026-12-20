@@ -1556,6 +1556,85 @@ handover runs field research instead of the six specialists:
    details" disclosure), which lists each issue's `reason_code`, and in the
    history's "Retained version data" drawer, which holds a past version's raw
    record. No line, sentence, row or menu above shows it.
+
+   **The model provider's pause (2026-12-19).** Before the step reserves
+   anything or counts an attempt, the workflow asks the circuit of the step's
+   model provider, as it does for a reading, a first pass and the organiser's
+   extraction (`Workflow._step`, `circuit_runtime.circuit_for`;
+   `docs/execution/PROVIDER_CIRCUIT.md`). Until that date field research
+   asked no circuit: on 2026-12-07, when the router answered every model call
+   with HTTP 402 for about 18 hours, each record that reached field research
+   used its three attempts in about half a minute and stopped as
+   `retry_budget_exhausted:field_research_model_error` (32 records).
+
+   - **Which circuit.** The provider of the profile's harness route, read
+     from the gateway's route table (`model_gateway.HUGGINGFACE_ROUTES`),
+     because a run does not pin that route. The rest of the key is a
+     reading's: the organization, the collection, the run's adapter version
+     and its pinned reader routes. So field research shares the circuit of
+     every step of the collection at the same provider, among runs that pin
+     the same routes. With `harness-deepseek`, Qwen and Muse at DeepInfra,
+     that is both readers and the organiser's extraction (`parse`, on the
+     first reader's route): a reader outage pauses field research, and a
+     model outage in field research pauses that collection's readings. The
+     count is shared too: a reading that succeeds clears the failures field
+     research counted, and research that completes clears the readers'. The
+     first pass (Baseten) and a Nemotron reader (Baseten) are on another
+     circuit; with the option's field research stage on
+     (`harness-nemotron`), field research is on that one instead. The lookup
+     sources (GBIF, the gazetteers) are no part of the key.
+   - **A refusal.** While the circuit is open, or its one probe is out, the
+     step is not sent: the run is saved `retry_scheduled` with the blocker
+     `provider_circuit:<reason>` and waits until the circuit's own time.
+     Nothing is reserved, no attempt is counted, no expert and no meter
+     starts. (Under `SPECIMEN_RESEARCH_HARNESS=fields`, the composition that
+     mounts field research, nothing reserves before the circuit is asked.
+     The six-specialist composition (`SPECIMEN_RESEARCH_HARNESS=on`)
+     installs `reserve_retained_cost`, which does reserve before it, for
+     every billable step of a run whose profile names a harness route;
+     field research is not mounted there.) Three transient failures open
+     the circuit for 30 s, then 60, 120, 240 and 300 s; after each cooldown one step is let through as the
+     probe.
+   - **What field research records there**
+     (`workflow.field_research_circuit_outcome`, read from the run as the
+     attempt left it): research that completed is a success, and a run
+     blocked by `field_research_model_error` is a provider error, counted
+     like a reader's. No other attempt that did not complete is counted: a
+     lookup source that could not be reached (`lookup_operational_failure`),
+     a timeout (`field_research_timeout`), a step past its deadline, a setup
+     or integrity block and an unexpected error say nothing about the model
+     provider. Their permit is returned under the class the circuit never
+     counts (`policy_blocked`), so no number of them opens a closed circuit
+     or changes the readers' count.
+   - **The probe.** When field research is the step let through after a
+     cooldown, research that completes closes the circuit; a model failure
+     opens it again for the next cooldown. A probe that ends on one of the
+     uncounted outcomes also opens it again for the next cooldown, as any
+     probe that did not succeed does: it did not show the provider is back,
+     and the circuit is not left waiting for the probe's lease to run out.
+   - **Limits, known and not changed.** The probe is an attempt like any
+     other, so the pause slows the spending of attempts to one per cooldown
+     for the collection and does not end it: a record that takes three
+     failed probes still stops as
+     `retry_budget_exhausted:field_research_model_error`, and an outage that
+     outlasts the waiting records' probes stops them all (about four records
+     an hour for one collection once the cooldown is 300 s). A record alone
+     in an outage still uses its three attempts, the third opening the
+     circuit. A model failure is every failure of an expert that is not a
+     timeout, a defect included (above: "any defect are model failures"), so
+     a defect that fails an expert the same way three times also opens the
+     circuit for the readers until a probe succeeds. Research that completes
+     counts as a success whatever its fields' own endings: on the last
+     attempt a field whose source stayed unreachable, or that ran out of
+     time, is left for a person and the step completes, so a lookup outage or a
+     timeout on a last attempt clears the readers' count, or closes the
+     circuit when that attempt was its probe, with no model answer needed
+     behind it. An admission the
+     circuit cannot decide (its stored state cannot be read or saved)
+     blocks the run as `provider_circuit:<reason>` with no retry time, for
+     a person's Retry, as it does for a reading: the drain's own recovery
+     (`Workflow.recover_blocked`) makes only a first pass and the
+     organiser's extraction due again from that blocker.
 8. **Budget.** Before every model call the step reserves that call's worst
    case (its input, the provider's chat template and the output cap) from
    what remains of the run's ceiling (the profile's `run_cost_limit_micros`,

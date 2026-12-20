@@ -403,7 +403,7 @@ def test_variant_circuits_are_keyed_by_baseten(tmp_path, monkeypatch):
     providers = {
         step: circuit_for(workflow, principal, specimen.run, step)[1].provider
         for step in ("transcribe:r:handwriting-qwen", "transcribe:r:handwriting-muse",
-                     "transcribe:r:handwriting-nemotron", "first_pass:r", "parse")
+                     "transcribe:r:handwriting-nemotron", "first_pass:r", "parse", "field_research")
     }
 
     assert providers == {
@@ -412,7 +412,38 @@ def test_variant_circuits_are_keyed_by_baseten(tmp_path, monkeypatch):
         "transcribe:r:handwriting-nemotron": "baseten",
         "first_pass:r": "baseten",
         "parse": "deepinfra",
+        # The variant's harness route, harness-nemotron.
+        "field_research": "baseten",
     }
+
+
+@pytest.mark.parametrize("value, shares, apart", [
+    # Today's routes, and the readers stage alone: the harness is DeepSeek at
+    # DeepInfra, where Qwen, Muse and the organiser's extraction (parse) are.
+    ("", ("transcribe:r:handwriting-qwen", "transcribe:r:handwriting-muse", "parse"), ("first_pass:r",)),
+    ("readers", ("transcribe:r:handwriting-qwen", "transcribe:r:handwriting-muse", "parse"),
+        ("transcribe:r:handwriting-nemotron", "first_pass:r")),
+    # With the field research stage on, the harness is Nemotron at Baseten,
+    # where the Nemotron reader and the first pass are.
+    (ALL, ("transcribe:r:handwriting-nemotron", "first_pass:r"),
+        ("transcribe:r:handwriting-qwen", "transcribe:r:handwriting-muse", "parse")),
+])
+def test_field_research_shares_the_circuit_of_the_steps_at_its_harness_provider(
+        tmp_path, monkeypatch, value, shares, apart):
+    from specimen_digitization.application.circuit_runtime import circuit_for
+
+    specimen = variant_run(tmp_path, monkeypatch, value)
+    principal = SimpleNamespace(scope=specimen.scope)
+    workflow = SimpleNamespace(repository=None, clock=None)
+
+    def key(step):
+        return circuit_for(workflow, principal, specimen.run, step)[1]
+
+    research = key("field_research")
+    assert research.provider == ("baseten" if value == ALL else "deepinfra")
+    # One circuit: the same stored document for every step at that provider.
+    assert {key(step).storage_key for step in shares} == {research.storage_key}
+    assert all(key(step).storage_key != research.storage_key for step in apart)
 
 
 def test_variant_field_research_meters_at_the_nemotron_price(tmp_path, monkeypatch):
