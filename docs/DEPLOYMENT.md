@@ -20,6 +20,8 @@ new release inputs must explicitly select the approved additive contracts.
 > [amendment](execution/APPROVED_RELEASE_BUDGET.md#amendment-2026-12-04-g30-and-the-research-brokers-cap);
 > and to USD 80 with it on 2026-12-05,
 > [amendment](execution/APPROVED_RELEASE_BUDGET.md#amendment-2026-12-05-g30-and-the-research-brokers-cap);
+> and to USD 105 with it on 2026-12-19,
+> [amendment](execution/APPROVED_RELEASE_BUDGET.md#amendment-2026-12-19-g30-and-the-research-brokers-cap);
 > The USD 40 allowance the owner approved on 2026-11-20 exceeds G9's USD 30 ceiling of 2026-10-17: the owner approved the allowance and was told the research broker's cap moves with it; he has not restated G9.),
 > trace content follows G3
 > ([amendment](execution/APPROVED_LOGFIRE_TRACING.md#go-live-amendment-2026-09-23-g3)),
@@ -526,7 +528,7 @@ public image. Never use private specimen material for a smoke test.
 These optional smoke commands are distinct from the user-authorized first-ten
 application pilot. The pilot requires its privately frozen originals, pinned
 provider routes, verified identity/data/runtime prerequisites and the shared
-reservation ledger (G30's allowance, USD 80 since 2026-12-05). It is never run
+reservation ledger (G30's allowance, USD 105 since 2026-12-19). It is never run
 inside ordinary pull-request CI.
 
 > 2026-09-23: Superseded for the go-live program by
@@ -572,6 +574,23 @@ inside ordinary pull-request CI.
 > research broker's cap moves to USD 80, the least value that admits that
 > allowance: the coordinator's necessary consequence, not a separate owner
 > ruling on G9, which he has not restated. Whether the Cloud Billing budget
+> alert is moved is Not confirmed (owner to check).
+>
+> 2026-12-19: G30's allowance goes from USD 80 to USD 105 (PLAN section 2.1,
+> 2026-12-19). The coordinator of the collections program proposed three items
+> to the owner, the third with two options,
+> "Option A, raise the allowance by about USD 25, the same small reviewed change as before. No production data is edited. The books still show the USD 25 as held." and
+> "Option B, release the holds with a new script you run once ... It edits the production ledger directly"
+> (the ellipsis is in the text as relayed), recommended Option A and asked
+> "Which should I build: 'Yes to all three' (with Option A for item 3), 'Only 1 and 2', or something else?"; the
+> owner answered, exactly: "Yes to all three" (as the coordinator recorded and relayed
+> it; the session that wrote the change did not see the exchange). The owner's
+> words name no figure: USD 105, USD 80 plus 25, is the coordinator's reading
+> of that answer, and the research broker's cap moving to USD 105, the least
+> value that admits that allowance, is the coordinator's necessary consequence,
+> not a separate owner ruling on G9, which the owner has not restated. Option B
+> is not approved and is no part of the change; no ledger entry is edited, so
+> the holds of the 2026-12-07 outage stay. Whether the Cloud Billing budget
 > alert is moved is Not confirmed (owner to check).
 
 ### Flutter client
