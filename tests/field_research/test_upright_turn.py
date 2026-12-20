@@ -1274,6 +1274,20 @@ def test_a_sliver_labels_panels_are_padded_under_the_runs_crop_bound(tmp_path, m
         assert got.record["panel_sha256"] == [hashlib.sha256(panel).hexdigest() for panel in unbounded]
 
 
+def test_under_the_first_crop_bound_panels_keep_a_large_colour_profile():
+    """The first bound's byte bound never applied to panels: a photo carrying a 9 MB
+    profile gives the same panels under it as under none (review of PR #505, round 2)."""
+    from test_reader_crop_bound import PIN_V1, jpeg_with_profile, profile_bytes
+
+    canvas, (x, y, width, height) = photo(1)
+    image = jpeg_with_profile(canvas, profile_bytes(9_000_000))
+    region = Region(asset_id="asset-1", x=x, y=y, width=width, height=height, order=0,
+        method="sam3", version="1")
+    unbounded = upright.panels(image, region)
+    assert all(len(panel) > 8_000_000 for panel in unbounded)
+    assert upright.panels(image, region, bound=PIN_V1) == unbounded
+
+
 def test_the_confirming_call_sends_the_panels_in_its_own_order(tmp_path, monkeypatch):
     answer = {"panel": 3, "certain": True, "words": WORDS}
     order = upright.confirm_order(1)

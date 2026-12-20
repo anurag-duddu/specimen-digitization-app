@@ -327,8 +327,9 @@ room for a provider's own resize. A crop within 32:1 is byte for byte the first
 version's. A run pinned again keeps the version it pinned
 (`region_pixels.pinned_crop_bound`), so a run begun under the first version
 keeps its crops and digests. The upright step's four panels are cut under the
-run's bound too (`upright.panels`), so a sliver is padded there as well; under
-the first version or none its panels are unchanged.
+run's second-version bound too (`upright.panels`), so a sliver is padded there
+as well; under the first version or none a panel is cut with no bound, as
+before, so a large colour profile stays in it.
 
 **A provider call that times out** (2026-11-21; the coordinator's engineering
 ruling, "a timeout is a timeout", not an owner ruling; it adds no adjudication or

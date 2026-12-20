@@ -212,9 +212,11 @@ def decide(region_id: str, first: Reply, confirm: Reply | None = None) -> Decisi
 def panels(image, region, side: int = PANEL_SIDE, bound: dict | None = None) -> list[bytes]:
     """The region's crop fitted inside `side` pixels, as four PNGs: as the photo holds it,
     then one, two and three quarter turns clockwise. Each is `region_png`'s own output for
-    that turn under the run's crop bound (`bound`, region_pixels.crop_bound_of), so the
-    picture at index k is what a reader is sent when the region's turn is k, a sliver
-    padded within the bound's aspect as a reading's crop is."""
+    that turn, so the picture at index k is what a reader is sent when the region's turn is
+    k. Under a run's bound that bounds the aspect (`bound`, region_pixels.crop_bound_of,
+    the second version) each panel is cut under it, so a sliver is padded as a reading's
+    crop is. Under the first version or none a panel is cut with no bound, as it always
+    was: the first version's byte bound would leave a large colour profile out of it."""
     from PIL import Image
 
     from .region_pixels import region_png
@@ -223,6 +225,7 @@ def panels(image, region, side: int = PANEL_SIDE, bound: dict | None = None) -> 
     crop.thumbnail((side, side), Image.Resampling.LANCZOS)
     whole = {"asset_id": region.asset_id, "x": 0, "y": 0, "width": crop.width, "height": crop.height,
         "order": 0, "method": "upright_panel", "version": VERSION}
+    bound = bound if bound is not None and "max_aspect" in bound else None
     return [region_png(crop, Region(**whole, rotation_quarter_turns=turn), bound) for turn in range(PANELS)]
 
 
