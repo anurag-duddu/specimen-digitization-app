@@ -1639,9 +1639,10 @@ handover runs field research instead of the six specialists:
    case (its input, the provider's chat template and the output cap) from
    what remains of the run's ceiling (the profile's `run_cost_limit_micros`,
    USD 1 for the pilot), and settles to the real usage after. A request the
-   provider refuses with HTTP 429 generated nothing and settles to nothing;
-   one sent that fails any other way keeps its worst case
-   (`budget.MeteredModel`). A call that
+   provider refuses with HTTP 429 or, by the change of 2026-12-19, HTTP 402 settles
+   to nothing (DATA_CONTRACT.md says what is and is not known of a 402's
+   bill); one answered with another HTTP error keeps its worst
+   case (`budget.MeteredModel`). A call that
    would cross the ceiling is not sent: while other calls' reservations are
    held it waits for them to settle, each to its real cost (about a tenth
    of its worst case or less), and tries again; only when no other
@@ -2629,8 +2630,10 @@ it is still due: at most one paid call for values it has not asked about.
 opinion in their pinned profile: on Resume or Retry the step ends
 `unconfigured` and their settled fields read "not checked" until a new run
 (an approved record stays cleared). HTTP 402 counts as a sent call, final
-for its values, and is costed at the request's worst case by main's meter
-rule for non-429 errors (`budget.py:264`).
+for its values. Before the change of 2026-12-19 it was costed at the
+request's worst case by the meter rule for non-429 errors; with it, it costs
+nothing, as a 429
+does (`second_opinion.ask`, `reliability.REFUSAL_HTTP_STATUSES`).
 
 **On the published profile a mark is a flag on its field, not a hold.** The
 second opinion ships with the clearing rule (work package K1, the same pull

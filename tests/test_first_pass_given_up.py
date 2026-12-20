@@ -204,10 +204,45 @@ def test_a_last_attempt_refused_after_its_deadline_keeps_its_known_refusal(
     ]
 
 
-def test_a_first_pass_given_up_on_a_provider_error_stays_reserved_and_names_its_code(
+def test_a_first_pass_given_up_on_a_payment_refusal_costs_nothing_and_names_its_code(
     tmp_path, monkeypatch
 ):
     # HTTP 402 is a transient provider failure (HARNESS.md section 3), retried
+    # and given up on as a 429 is. By the change of 2026-12-19 a 402 to the call's first
+    # request costs nothing either (reliability.REFUSAL_HTTP_STATUSES): with the
+    # published reservation all three attempts are sent, where two held ones
+    # left no room for the third (the test after the next).
+    adapters = ChildLab(LocalBlobs(tmp_path / "blobs"), first_passes=3)
+    workflow, principal, ident, backend = lab(tmp_path, monkeypatch, adapters, "http_402")
+
+    *retried, last = drains(workflow, principal, ident, backend)
+
+    run = last.run
+    region = run.regions[0].id
+    step = first_pass_step(run)
+    assert [d.run.blocker for d in retried] == ["model_provider_error"] * 2
+    assert (run.stage, run.disposition, run.blocker) == ("finalized", Disposition.REVIEW, None)
+    assert run.attempts[step] == 3 and requests(tmp_path, "first_pass") == 3
+    assert given_up_findings(run) == [
+        (GIVEN_UP, "warning", f"{GIVEN_UP}:{region}:model_provider_error")
+    ]
+    calls = [c for c in run.paid_calls if c["step"] == step]
+    assert ledger_rows(calls) == [
+        (n, "failed", "refused", 0, None, "model_provider_error") for n in (1, 2, 3)
+    ]
+    assert {c["reserved_micros"] for c in calls} == {FIRST_PASS_RESERVATION}
+    # Each attempt went out with nothing of the one before still held.
+    assert adapters.exposure == [adapters.exposure[0]] * 3
+    assert research_state(backend, last_specimen(workflow, principal, ident))[
+        "ordinary_reservations"
+    ][f"{step}:3"] == {"reserved_micros": FIRST_PASS_RESERVATION, "settled_micros": 0}
+
+
+def test_a_first_pass_given_up_on_a_provider_error_stays_reserved_and_names_its_code(
+    tmp_path, monkeypatch
+):
+    # A provider error below 500 that is no refusal (HTTP 409 here; HTTP 402 was
+    # one before the change of 2026-12-19) is transient too (HARNESS.md section 3), retried
     # and given up on as a 429 is. It is no refusal: each attempt stays held in
     # full, so the first-pass route's context is made small enough here for
     # three held attempts to fit the run's limit.
@@ -219,7 +254,7 @@ def test_a_first_pass_given_up_on_a_provider_error_stays_reserved_and_names_its_
         test_rate_limit_refusal, "start", lambda path, kept: start(path, kept, registry)
     )
     adapters = ChildLab(LocalBlobs(tmp_path / "blobs"), first_passes=3)
-    workflow, principal, ident, backend = lab(tmp_path, monkeypatch, adapters, "http_402")
+    workflow, principal, ident, backend = lab(tmp_path, monkeypatch, adapters, "http_409")
 
     *retried, last = drains(workflow, principal, ident, backend)
 
@@ -251,11 +286,12 @@ def test_two_held_first_pass_failures_leave_no_room_for_a_third_so_it_is_given_u
     tmp_path, monkeypatch
 ):
     # With the published first-pass reservation, two failures that stay held (a
-    # 402 is no refusal) and SAM's liability leave no room under the run's USD 1
+    # 409 is no refusal) and SAM's liability leave no room under the run's USD 1
     # for a third attempt. The third is not sent: the first pass is given up on
-    # (2026-10-12), and the record goes to review. A refused 429 holds nothing.
+    # (2026-10-12), and the record goes to review. A refused 429 or 402 holds
+    # nothing (two tests up).
     adapters = ChildLab(LocalBlobs(tmp_path / "blobs"), first_passes=3)
-    workflow, principal, ident, backend = lab(tmp_path, monkeypatch, adapters, "http_402")
+    workflow, principal, ident, backend = lab(tmp_path, monkeypatch, adapters, "http_409")
 
     *retried, last = drains(workflow, principal, ident, backend)
 

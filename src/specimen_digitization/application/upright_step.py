@@ -55,7 +55,7 @@ ITS LIFECYCLE is a paid step's:
   cleanup after a deadline falls inside the time the step reserved. A call the time does not reach is not made; a label whose
   confirming call is not made keeps its turn at 0.
 - The result: one paid-call row a call, at what the provider reported; a call that was never
-  sent, or was refused before any work, is a known zero; a confirming call that was not
+  sent, or was refused on its first request, is recorded at zero; a confirming call that was not
   needed has no row and keeps nothing; a call whose cost is not known (a
   deadline, a provider error, a child that ended without an answer) is held at its worst case,
   and the step's whole reservation then stays held. One evidence row a label asked, naming
@@ -161,8 +161,8 @@ def waiting_until(run) -> str | None:
 
 def _paid_call(run, *, attempt, route, reserved, cost, basis, outcome, usage=None, code=None, requests=0):
     """One call's paid-call entry, in lane_costs' shape. `basis` is "computed" (the provider's
-    reported tokens at the pinned price), "refused" (never sent, or refused before any work: a
-    known zero) or "reserved" (unknown: held at the call's worst case)."""
+    reported tokens at the pinned price), "refused" (never sent, or refused on its first request:
+    recorded at zero) or "reserved" (unknown: held at the call's worst case)."""
     from .domain import now
 
     prices = run.profile.execution.price_list

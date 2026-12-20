@@ -212,6 +212,42 @@ def test_replayed_tool_calls_keep_their_arguments(
     ]
 
 
+@pytest.mark.parametrize("status", [402, 429])
+def test_every_route_and_the_second_provider_send_a_refused_request_once(
+    monkeypatch: pytest.MonkeyPatch, status: int
+) -> None:
+    """The cost rule for a first-request refusal (reliability.REFUSAL_HTTP_STATUSES)
+    reads one HTTP 402 or 429 as one request. That holds only while the client
+    under a route sends each request once: a client that retried on its own
+    could put a billed attempt before the refusal the caller sees."""
+    from pydantic_ai.exceptions import ModelHTTPError
+
+    sent: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path.endswith("/chat/completions")
+        sent.append(json.loads(request.content)["model"])
+        return httpx.Response(status, json={"error": "synthetic refusal"})
+
+    monkeypatch.setattr(
+        hf_http,
+        "_GLOBAL_ASYNC_CLIENT_FACTORY",
+        lambda: httpx.AsyncClient(transport=httpx.MockTransport(handler)),
+    )
+    gateway = HuggingFaceModelGateway(token="hf_test")
+    # Every registered route is on the router; a provider-transport route would
+    # first ask the Hub for its provider mapping, which this test does not serve.
+    assert {route.transport for route in gateway.routes.values()} == {"router"}
+    models = [gateway.model_for(route_id) for route_id in gateway.routes]
+    models.append(gateway.fallback_model_for("first-pass-glm"))
+    for model in models:
+        with pytest.raises(ModelHTTPError) as refused:
+            Agent(model).run_sync("synthetic")
+        assert refused.value.status_code == status
+    assert sent == [model.model_name for model in models]
+    assert sent[-1] == "zai-org/GLM-5.3-Flash:together"
+
+
 def test_pydantic_ai_still_maps_tool_calls_through_the_overridden_hook() -> None:
     """If pydantic-ai renames the hook, the argument fix silently stops applying."""
     assert isinstance(vars(HuggingFaceModel)["_map_tool_call"], staticmethod)

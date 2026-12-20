@@ -1153,9 +1153,12 @@ def test_the_api_regions_decision_starts_a_run_the_step_never_marks():
 
 def upright_child(payload):
     """The isolated model child, spawned by name, with a fake reader behind the gateway that
-    answers as UPRIGHT_TEST_ANSWER says (a JSON answer, or "malformed")."""
+    answers as UPRIGHT_TEST_ANSWER says (a JSON answer, "malformed", "http_<status>" for a
+    provider that answers every request with that status, or "malformed-then-http_<status>"
+    for one that gives a malformed answer with usage and answers the retry with that status)."""
     import os
 
+    from pydantic_ai.exceptions import ModelHTTPError
     from pydantic_ai.messages import BinaryContent, ModelResponse, ToolCallPart
     from pydantic_ai.models.function import FunctionModel
     from pydantic_ai.usage import RequestUsage
@@ -1176,6 +1179,13 @@ def upright_child(payload):
                 # Four pictures, each a PNG, and an answer capped at the module's cap.
                 assert len(sent) == 4 and all(item.data[:8] == b"\x89PNG\r\n\x1a\n" for item in sent)
                 assert info.model_settings["max_tokens"] <= 512
+                if answer.startswith("http_"):
+                    raise ModelHTTPError(int(answer[5:]), "fake-reader", body="provider_request_failed")
+                if answer.startswith("malformed-then-http_"):
+                    if sum(message.kind == "request" for message in messages) == 1:
+                        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, "{}")],
+                            usage=RequestUsage(input_tokens=2400, output_tokens=5), finish_reason="stop")
+                    raise ModelHTTPError(int(answer.rsplit("_", 1)[1]), "fake-reader", body="provider_request_failed")
                 if answer.startswith("unreported-then:"):
                     # A first reply that is malformed and reports no input tokens, then a valid one.
                     if sum(message.kind == "request" for message in messages) == 1:
@@ -1275,6 +1285,21 @@ def test_a_block_before_the_call_sends_nothing_and_a_malformed_answer_is_costed(
     assert (wild.answer, wild.code) == (None, "model_malformed_response")
 
 
+@pytest.mark.parametrize(("status", "code"), [(429, "model_rate_limited"), (402, "model_provider_error")])
+def test_a_refusal_of_the_first_request_is_recorded_as_not_sent_and_one_after_an_answer_is_unknown(
+        tmp_path, monkeypatch, status, code):
+    """Through the model child: an HTTP 429 or 402 answering the call's first request is a
+    first-request refusal (`sent` False, recorded at zero: reliability.REFUSAL_HTTP_STATUSES).
+    The same status after an answer in the same call follows an answer: the
+    call's cost is not known and it stays held. Another provider error is not known either."""
+    refused, *_ = asked_through_the_child(tmp_path / "a", monkeypatch, f"http_{status}")
+    assert (refused.answer, refused.sent, refused.usage, refused.code) == (None, False, None, code)
+    later, *_ = asked_through_the_child(tmp_path / "b", monkeypatch, f"malformed-then-http_{status}")
+    assert (later.answer, later.sent, later.usage, later.code) == (None, True, None, code)
+    other, *_ = asked_through_the_child(tmp_path / "c", monkeypatch, "http_409")
+    assert (other.answer, other.sent, other.usage, other.code) == (None, True, None, "model_provider_error")
+
+
 def test_an_answer_after_a_reply_with_unreported_tokens_has_an_unknown_cost(tmp_path, monkeypatch):
     """The call's total hides a first reply that reported no input tokens and may have been
     billed: the answer stands, its cost is not known (reliability.reported_usage)."""
@@ -1307,7 +1332,7 @@ def test_a_child_that_ends_without_an_answer_has_an_unknown_cost(tmp_path, monke
     assert ended("completed", b"not json").code == "unrecognized_answer"
     assert ended("completed", json.dumps({"status": "completed", "value": {"answer": {"panel": 7}}}).encode()).code == (
         "unrecognized_answer")
-    # A refusal before any work (HTTP 429 on the first request) sent nothing that is billed.
+    # A first-request refusal (HTTP 429 or 402 on the first request) is recorded as not sent.
     refused = ended("completed", json.dumps({"status": "adapter_failure", "code": "model_rate_limited", "refused": True}).encode())
     assert (refused.sent, refused.usage, refused.code) == (False, None, "model_rate_limited")
     failed = ended("completed", json.dumps({"status": "adapter_failure", "code": "model_provider_error"}).encode())
