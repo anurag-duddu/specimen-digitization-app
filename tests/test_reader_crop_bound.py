@@ -388,6 +388,10 @@ def test_bounded_size_is_the_first_size_a_crop_is_encoded_at():
         {**PIN_V1, "max_aspect": 32},
         {key: value for key, value in PIN.items() if key != "max_aspect"},
         {**PIN, "max_aspect": 40},
+        # A version that is not a string is refused the same way, not with a TypeError.
+        {**PIN, "version": []},
+        {**PIN, "version": {}},
+        {**PIN, "version": None},
         {**PIN, "max_side": 0},
         # The version's own numbers, no others.
         {**PIN, "max_side": 512},

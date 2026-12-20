@@ -209,10 +209,12 @@ def decide(region_id: str, first: Reply, confirm: Reply | None = None) -> Decisi
     return Decision(region_id, turns, "high", True)
 
 
-def panels(image, region, side: int = PANEL_SIDE) -> list[bytes]:
+def panels(image, region, side: int = PANEL_SIDE, bound: dict | None = None) -> list[bytes]:
     """The region's crop fitted inside `side` pixels, as four PNGs: as the photo holds it,
     then one, two and three quarter turns clockwise. Each is `region_png`'s own output for
-    that turn, so the picture at index k is what a reader is sent when the region's turn is k."""
+    that turn under the run's crop bound (`bound`, region_pixels.crop_bound_of), so the
+    picture at index k is what a reader is sent when the region's turn is k, a sliver
+    padded within the bound's aspect as a reading's crop is."""
     from PIL import Image
 
     from .region_pixels import region_png
@@ -221,7 +223,7 @@ def panels(image, region, side: int = PANEL_SIDE) -> list[bytes]:
     crop.thumbnail((side, side), Image.Resampling.LANCZOS)
     whole = {"asset_id": region.asset_id, "x": 0, "y": 0, "width": crop.width, "height": crop.height,
         "order": 0, "method": "upright_panel", "version": VERSION}
-    return [region_png(crop, Region(**whole, rotation_quarter_turns=turn)) for turn in range(PANELS)]
+    return [region_png(crop, Region(**whole, rotation_quarter_turns=turn), bound) for turn in range(PANELS)]
 
 
 def request_parts(images: list[bytes]) -> list:
@@ -342,6 +344,7 @@ def ask_direct(blobs, specimen, region, route: str, seconds: float, order=None) 
 
     from ..model_gateway import READER_HUGGINGFACE_ROUTES
     from .reliability import ReadingStopped, reported_usage, stopped_usage
+    from .region_pixels import crop_bound_of
     from .source_pixels import source_image
     from .workflow import OperationalBlock
 
@@ -358,7 +361,7 @@ def ask_direct(blobs, specimen, region, route: str, seconds: float, order=None) 
     if not valid_order(order):
         raise OperationalBlock("upright_order_invalid")
     with source_image(specimen.asset, blobs) as image:
-        shown = panels(image, region)
+        shown = panels(image, region, bound=crop_bound_of(specimen.run))
     images = [shown[turn] for turn in order]
     started = time.monotonic()
     try:

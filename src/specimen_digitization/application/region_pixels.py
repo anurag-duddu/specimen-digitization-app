@@ -76,7 +76,8 @@ def crop_bound_pin() -> dict:
 def pinned_crop_bound(pin) -> dict:
     """``pin`` as the known bound it is, with exact integers, or ValueError
     (``reader_crop_bound_invalid``) when it is not one, number for number."""
-    known = _BOUNDS.get(pin.get("version")) if isinstance(pin, dict) else None
+    version = pin.get("version") if isinstance(pin, dict) else None
+    known = _BOUNDS.get(version) if isinstance(version, str) else None
     if (
         known is None
         or set(pin) != set(known)

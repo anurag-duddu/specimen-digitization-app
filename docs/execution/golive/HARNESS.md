@@ -292,8 +292,9 @@ it leaves unread. A first pass, the organiser and field research still block on
 `dependencies["reader_crop_bound"]` when its dependencies are first pinned
 (`ProductionAdapters.pin_dependencies`): version `reader-crop-bound-v1`, long
 side 3,072 px, 8,000,000 pixels, 8,000,000 encoded bytes, and no other numbers
-(`region_pixels.crop_bound_of` refuses any other pin; it compares numbers by
-value, since the production store returns them as doubles). The canonical crop
+(`region_pixels.crop_bound_of` refused any other pin until the second version
+below; it compares numbers by value, since the production store returns them
+as doubles). The canonical crop
 (`region_pixels.region_png`, the bytes whose digest is every observation's
 `input_sha256`) of a region within the bound is byte for byte the unbounded
 one; a larger one is scaled down (Lanczos, aspect kept, the short side rounded
@@ -325,7 +326,9 @@ and 10 by 467 and accepted 467 by 12, 400 by 10 and 2,400 by 60; 32:1 leaves
 room for a provider's own resize. A crop within 32:1 is byte for byte the first
 version's. A run pinned again keeps the version it pinned
 (`region_pixels.pinned_crop_bound`), so a run begun under the first version
-keeps its crops and digests.
+keeps its crops and digests. The upright step's four panels are cut under the
+run's bound too (`upright.panels`), so a sliver is padded there as well; under
+the first version or none its panels are unchanged.
 
 **A provider call that times out** (2026-11-21; the coordinator's engineering
 ruling, "a timeout is a timeout", not an owner ruling; it adds no adjudication or
