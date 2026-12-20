@@ -342,6 +342,40 @@ cumulative ledger charges and reservations remain; there is no reset or credit.
 The USD 1 specimen-run limit is unchanged. Whether the Cloud Billing budget
 alert is moved is Not confirmed (owner to check).
 
+2026-12-19 (owner, in the collections program's coordinator session): the
+cumulative program allowance (G30) goes from USD 80 to USD 105, through one
+reviewed PR. The coordinator's reason, in the coordinator's figures (not
+measured by the session that wrote the change, which did not read the live
+ledger position): a Hugging Face credit outage, HTTP 402 on every model call
+from 2026-12-07 07:46:58 UTC to about 01:30 UTC on 2026-12-08, left 814 failed
+calls holding USD 25.36 of the allowance, counted from record rows by the
+session that watched the run and not from the ledger, and nothing in the
+product releases those holds. The coordinator proposed three items to the
+owner. The third had two options:
+
+- "Option A, raise the allowance by about USD 25, the same small reviewed change as before. No production data is edited. The books still show the USD 25 as held."
+- "Option B, release the holds with a new script you run once ... It edits the production ledger directly"
+
+(the ellipsis is in the text as relayed). The coordinator recommended Option A
+and asked
+"Which should I build: 'Yes to all three' (with Option A for item 3), 'Only 1 and 2', or something else?". The owner answered, exactly:
+
+- "Yes to all three"
+
+The exchange is as the coordinator recorded and relayed it; the session that
+wrote the change did not see it. The owner's words name no figure. The
+coordinator's reading, not the owner's separate words: the new allowance is
+USD 105, USD 80 plus 25. The published profiles'
+`processing.program_allowance.allowance_micros` is therefore 105000000 in each
+of the ten, and the research broker's cap (`MAX_PROGRAM_ALLOWANCE_MICROS`)
+moves from 80000000 to 105000000, the least value that admits it: the
+coordinator's necessary consequence, not a separate owner ruling on G9's
+ceiling, which the owner has not restated (USD 30, 2026-10-17). Option B is not
+approved and is no part of the change: no ledger entry is edited, the holds
+stay, and existing cumulative ledger charges and reservations remain; there is
+no reset or credit. The USD 1 specimen-run limit is unchanged. Whether the
+Cloud Billing budget alert is moved is Not confirmed (owner to check).
+
 #### Skeletal records, 2026-11-18 (the autonomy program's work package K1)
 
 The owner typed, on 2026-11-18 in coordinator session f9614090:
@@ -471,12 +505,12 @@ be extracted and shown.
 
 The USD 30 ceiling (G9, raised from USD 25 on 2026-10-17; section 2.1) covers
 everything as the owner last ruled it. The USD 40 allowance the owner approved on 2026-11-20 exceeds G9's USD 30 ceiling of 2026-10-17: the owner approved the allowance and was told the research broker's cap moves with it; he has not restated G9. The research broker's cap moved to
-USD 40 with the allowance, to USD 50 with it on 2026-12-04 and to USD 80 with it on 2026-12-05 (section 2.1). The pipeline records every paid
+USD 40 with the allowance, to USD 50 with it on 2026-12-04, to USD 80 with it on 2026-12-05 and to USD 105 with it on 2026-12-19 (section 2.1). The pipeline records every paid
 call's cost on the run and refuses a paid step whose worst-case reservation
 would cross the configured model allowance; a Cloud Billing budget alert
 watches the whole project (its threshold after 2026-10-17 is Not confirmed;
-section 2.1). The production model allowance is USD 80 (G30,
-raised from USD 28 to USD 40 on 2026-11-20, to USD 50 on 2026-12-04 and to USD 80 on 2026-12-05; section 2.1). By
+section 2.1). The production model allowance is USD 105 (G30,
+raised from USD 28 to USD 40 on 2026-11-20, to USD 50 on 2026-12-04, to USD 80 on 2026-12-05 and to USD 105 on 2026-12-19; section 2.1). By
 coordinator ruling on the mechanism:
 - Each paid call reserves its worst-case cost before it starts, in one atomic
   check-and-reserve on a shared ledger: S3's `worker_cursor` document, written
@@ -492,6 +526,7 @@ coordinator ruling on the mechanism:
   - 2026-10-11 (camera intake recovery, PR #315): ordinary tool-free first-pass comparisons may retry transient provider/deadline failures within existing attempt and financial limits. Unknown billing stays fully reserved; only a proved first-request 429 refusal settles to zero, including one received past the elapsed deadline. The organiser and effectful stages retain their unknown-outcome block. This narrow recovery does not release held spend, raise a cap, or automatically unblock historical records; see HARNESS.md's ordinary first-pass transient recovery rule.
   - 2026-10-17 (cost ledger session, branch `claude/cost-ledger-settles-reported-usage`): a failed model call whose provider reported every request's tokens settles at what they cost (`computed`, outcome `failed`). That covers an answer that stayed malformed after its retry and a call stopped by its limits (`reliability.reported_usage`). Parse settles at its extraction's tokens, priced at the profile's first route, which the call uses. A timeout, a transport error, a 5xx, a 429 after an answer, a child that ended without an answer, a reply the model client could not read and an answer without usage still stay reserved in full. Reservations, the USD 1 run limit and the allowance are unchanged. In the 2026-10-17 batch, 25 of the 32 held model calls would have settled. A 26th reported its tokens, but its answer was lost when the worker crashed, so its run never received them. 19f0f1f6's malformed first pass, held at 318,670, costs 1,424.
   - 2026-10-17 correction (parse settlement session, branch `claude/parse-settles-measured-tokens`): the entry above's "Parse settles at its extraction's tokens" did not hold in production. Every completed parse of the 11-record batch stayed `reserved` at 58,164 with usage null. The extraction answers through Pydantic AI's output tool, which then queues the tool's return as one more request that is never sent, and `reliability.reported_usage` read it as a request sent and not answered. A completed call now excludes that request (`completed=True`, used by `harness.extract_with_agent`), so a completed parse whose provider reported its tokens settles at them (`computed`): 19f0f1f6's 1,627 in and 1,077 out cost 1,080. A parse whose answer reported no input tokens, whose provider answered 5xx, or whose child overran its deadline still stays reserved in full (`tests/test_parse_settles_measured_tokens.py`, `tests/test_extraction_recovery.py`). Field research is unchanged: Pydantic AI's Hugging Face model maps only prompt and completion tokens, so any cached-token count DeepInfra may send never reaches the meter, and the price list has no cached-input rate.
+  - 2026-12-19 (collections program, branch `claude/payment-refusal-costs-nothing`): an HTTP 402 (payment required) answering a model call's first request is costed as the first-request 429 of 2026-10-11 above is: basis `refused` at cost 0, its reservation released. A 402 after an answer in the same call stays reserved in full. Attempts, retries, the provider circuit and failure codes are unchanged. Asked for by the coordinator, on the owner's typed "Yes to all three" of 2026-12-19 to a proposal whose item 1 the coordinator relayed as: treat a payment refusal on a call's first request the same as a rate refusal, "yes, once that check confirms it" (the check is the owner's Hugging Face usage for 2026-12-07, not done when this was written; the coordinator holds the merge for it). That a 402 is billed nothing is not proven: DATA_CONTRACT.md's `cost_basis` section says what is known.
 - A worst case exists only where a request is bounded: every first-pass and
   harness model request carries a cap on output tokens, and each harness run a
   cap on its model requests, set from the lab's measured runs. A run that

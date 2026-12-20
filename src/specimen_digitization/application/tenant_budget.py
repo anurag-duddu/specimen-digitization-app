@@ -586,7 +586,7 @@ def release_unsent(run, step) -> dict | None:
 def settle_released(repository, principal, saved, release, clock=None) -> None:
     """Settle at zero, on each ledger, the holds ``release_unsent`` marked
     released, once the run that marks them is saved (``saved``, as the save
-    returned it): a known zero, as for a call refused before any work. A save
+    returned it): a known zero, as a call refused on its first request is settled. A save
     that kept another state (the active graph's limit, save_recoverably)
     settles nothing. Idempotent: settling again finds each entry settled at
     zero. A ledger that cannot be read or settled keeps its hold."""

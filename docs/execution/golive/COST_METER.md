@@ -53,7 +53,7 @@ named by its prefix before the first `:`.
 `costMicros` is what the run's own accounting charges for the call:
 
 - `computed` or `billed`: what the call cost.
-- `refused`: zero. The provider refused the call before any work.
+- `refused`: zero (DATA_CONTRACT.md, `cost_basis`).
 - `reserved`: the call's spend is unknown (a timeout, a 5xx, no usage
   reported), so its whole reservation is held, as the program ledger holds it.
   The API reports these sums as `held_micros` beside the totals they are part of.

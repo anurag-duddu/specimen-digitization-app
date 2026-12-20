@@ -274,10 +274,14 @@ different infrastructure. With a stage on:
   with it;
 - the operational fallback is the switch: turn the stage off and reprocess
   the failed records;
-- an HTTP 402 is not treated as a refusal, so a provider that stops
-  accepting pay-as-you-go would hold each attempt's reservation until the
-  run settles. Baseten answered on 2026-10-18; preflight would catch a
-  catalog change.
+- before the change of 2026-12-19 an HTTP 402 was not treated as a refusal,
+  so a provider that stopped accepting pay-as-you-go held each attempt's
+  reservation (the coordinator reported that this happened on 2026-12-07;
+  DATA_CONTRACT.md, `cost_basis`). With it, an HTTP 402 answering a
+  call's first request costs nothing, as a first-request 429 does
+  (`reliability.REFUSAL_HTTP_STATUSES`; DATA_CONTRACT.md says what is and is
+  not known of a 402's bill); it still uses one of the step's attempts.
+  Baseten answered on 2026-10-18; preflight would catch a catalog change.
 
 The routes pin Baseten. On 2026-11-26 the router listed nine providers of
 the `-BF16` repository, Baseten among them, but moving the pin to another one

@@ -385,3 +385,59 @@ describes. See the dated entry in
 [`golive/PLAN.md` section 2.1](golive/PLAN.md#21-owner-decisions-2026-09-23-chat-with-the-coordinator).
 Whether the Cloud Billing budget alert is moved is Not confirmed (owner to
 check).
+
+## Amendment, 2026-12-19 (G30 and the research broker's cap)
+
+The production program allowance (G30, the shared model allowance) goes from
+USD 80 to USD 105, through one reviewed PR, preserving all recorded usage. The
+allowance is one ledger that Insects and the nine geology and zoology
+collections share: each of the ten published profiles names
+`ledger_collection: "insects"`. The reason given by the collections program's
+coordinator: a Hugging Face credit outage, HTTP 402 on every model call from
+2026-12-07 07:46:58 UTC to about 01:30 UTC on 2026-12-08, left 814 failed calls
+holding USD 25.36 of the allowance, and nothing in the product releases those
+holds. The count and the sum were taken from record rows by the session that
+watched the run; the ledger itself was not read. Those figures and that
+statement are the coordinator's; this change did not measure them, and the live
+ledger position was not read.
+
+On 2026-12-19, in the collections program's coordinator session, the
+coordinator proposed three items to the owner. The third had two options:
+
+- "Option A, raise the allowance by about USD 25, the same small reviewed change as before. No production data is edited. The books still show the USD 25 as held."
+- "Option B, release the holds with a new script you run once ... It edits the production ledger directly"
+
+The ellipsis is in the text as relayed. The coordinator recommended Option A
+and asked the owner
+"Which should I build: 'Yes to all three' (with Option A for item 3), 'Only 1 and 2', or something else?". The owner answered, exactly:
+
+- "Yes to all three"
+
+The proposal, the question and the answer are as the coordinator recorded them
+and relayed them to the session that wrote this change, which did not see the
+exchange. The owner's words name no figure. The coordinator's reading, not the
+owner's separate words: the new allowance is USD 105, the USD 80 of the
+amendment above plus 25. The other two items are not this change.
+
+Option B is not approved and is no part of this change. No ledger entry is
+edited: the holds of the outage stay on the ledger and still count against the
+allowance, so the raise adds USD 25 of room beside the USD 25.36, by that
+count, that stays held.
+
+The published allowance is 105000000 micro-units
+(`processing.program_allowance.allowance_micros`, the same figure in each of the
+ten published profiles, which the registry requires). The research broker
+(`ProgramEffectBroker` in `research_harness/program_budget.py`) refuses a run
+whose pinned allowance exceeds `MAX_PROGRAM_ALLOWANCE_MICROS`, so that cap moves
+from 80000000 to 105000000, the least value that admits the allowance: the
+coordinator's necessary consequence, as on 2026-11-20, 2026-12-04 and
+2026-12-05, not a separate owner ruling on G9's ceiling. The USD 105 allowance
+exceeds G9's USD 30 ceiling of 2026-10-17; the owner has not restated G9. The
+amendments above state the cap, the ceiling and the allowance as they were on
+their dates. Cumulative charges and reservations are retained; there is no
+reset or credit; the USD 1 specimen-run limit is unchanged. A run already
+stored keeps its pinned allowance until it is queued again, as the 2026-11-20
+amendment describes. See the dated entry in
+[`golive/PLAN.md` section 2.1](golive/PLAN.md#21-owner-decisions-2026-09-23-chat-with-the-coordinator).
+Whether the Cloud Billing budget alert is moved is Not confirmed (owner to
+check).
