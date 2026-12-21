@@ -389,7 +389,10 @@ def invoke_upright(adapter, specimen, region, route, seconds, order=None):
             "storage": storage_descriptor(adapter.blobs),
             "asset": specimen.asset.model_dump(mode="json"),
             "profile": run.profile.model_dump(mode="json"),
-            "dependencies": {k: run.dependencies[k] for k in ("routes",) if k in run.dependencies},
+            # The crop bound too: the child pads a sliver's panels as a reading's crop is.
+            "dependencies": {
+                k: run.dependencies[k] for k in ("routes", CROP_BOUND_KEY) if k in run.dependencies
+            },
             "region": region.model_dump(mode="json"),
             "route": route,
             "seconds": seconds,
