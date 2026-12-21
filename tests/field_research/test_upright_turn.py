@@ -1206,7 +1206,8 @@ def upright_child(payload):
     return model_child(payload)
 
 
-def asked_through_the_child(tmp_path, monkeypatch, answer, *, pinned=True, approved=True, order=None):
+def asked_through_the_child(tmp_path, monkeypatch, answer, *, pinned=True, approved=True, order=None,
+        bound=None, box=None):
     from types import SimpleNamespace
 
     from specimen_digitization.application import model_runtime
@@ -1226,10 +1227,13 @@ def asked_through_the_child(tmp_path, monkeypatch, answer, *, pinned=True, appro
     asset = Asset(id="asset-1", sha256=hashlib.sha256(data).hexdigest(), blob_ref=blobs.put(data),
         media_type="image/png", size_bytes=len(data), width=canvas.width, height=canvas.height,
         filename="label.png", uploader="synthetic")
+    if box is not None:
+        x, y, width, height = box
     region = Region(asset_id=asset.id, x=x, y=y, width=width, height=height, order=0, method="sam3", version="1")
     route = READER_HUGGINGFACE_ROUTES[ROUTE]
     pins = {ROUTE: {"model_id": route.model_id, "provider": route.provider}} if pinned else {}
-    run = Run(profile=Profile(), dependencies={"routes": pins})
+    run = Run(profile=Profile(), dependencies={"routes": pins,
+        **({} if bound is None else {"reader_crop_bound": bound})})
     got = model_runtime.invoke_upright(SimpleNamespace(blobs=blobs, model_effect=upright_child),
         SimpleNamespace(id="specimen-1", asset=asset, run=run), region, ROUTE, 60.0, order)
     return got, blobs, canvas, region, route
@@ -1246,6 +1250,42 @@ def test_the_call_crosses_the_model_child_and_back(tmp_path, monkeypatch):
     assert record["panel_sha256"] == [hashlib.sha256(panel).hexdigest() for panel in upright.panels(canvas, region)]
     assert hashlib.sha256(blobs.get(record["raw_ref"])).hexdigest() == record["raw_sha256"]
     assert record["order"] == [0, 1, 2, 3] and upright.named_turn(got) == 1
+
+
+def test_a_sliver_labels_panels_are_padded_under_the_runs_crop_bound(tmp_path, monkeypatch):
+    """A 160 by 3 label (53:1) is sent padded to 32:1 under a run's second crop bound, in
+    every panel; under the first bound or none, its panels are what they were (2026-12-19:
+    Baseten refuses an image past 40:1)."""
+    v1 = {"version": "reader-crop-bound-v1", "max_side": 3_072, "max_pixels": 8_000_000,
+        "max_bytes": 8_000_000}
+    v2 = {**v1, "version": "reader-crop-bound-v2", "max_aspect": 32}
+    answer = {"panel": 1, "certain": True, "words": WORDS}
+    sliver = (0, 40, 160, 3)
+    got, _, canvas, region, _ = asked_through_the_child(tmp_path / "v2", monkeypatch, answer,
+        bound=v2, box=sliver)
+    shown = upright.panels(canvas, region, bound=v2)
+    assert got.record["panel_sha256"] == [hashlib.sha256(panel).hexdigest() for panel in shown]
+    assert [pixels(panel)[0] for panel in shown] == [(160, 5), (5, 160), (160, 5), (5, 160)]
+    unbounded = upright.panels(canvas, region)
+    assert [pixels(panel)[0] for panel in unbounded] == [(160, 3), (3, 160), (160, 3), (3, 160)]
+    for bound in (v1, None):
+        got, _, canvas, region, _ = asked_through_the_child(tmp_path / str(bound is None), monkeypatch,
+            answer, bound=bound, box=sliver)
+        assert got.record["panel_sha256"] == [hashlib.sha256(panel).hexdigest() for panel in unbounded]
+
+
+def test_under_the_first_crop_bound_panels_keep_a_large_colour_profile():
+    """The first bound's byte bound never applied to panels: a photo carrying a 9 MB
+    profile gives the same panels under it as under none (review of PR #505, round 2)."""
+    from test_reader_crop_bound import PIN_V1, jpeg_with_profile, profile_bytes
+
+    canvas, (x, y, width, height) = photo(1)
+    image = jpeg_with_profile(canvas, profile_bytes(9_000_000))
+    region = Region(asset_id="asset-1", x=x, y=y, width=width, height=height, order=0,
+        method="sam3", version="1")
+    unbounded = upright.panels(image, region)
+    assert all(len(panel) > 8_000_000 for panel in unbounded)
+    assert upright.panels(image, region, bound=PIN_V1) == unbounded
 
 
 def test_the_confirming_call_sends_the_panels_in_its_own_order(tmp_path, monkeypatch):

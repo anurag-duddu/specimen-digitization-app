@@ -15,6 +15,13 @@ no model returns a position inside a crop.
 A crop carries the photo's colour profile, which no scaling makes smaller. A
 crop over the byte bound whose profile is more than an eighth of that bound is
 encoded without the profile, so the pixels always have room to fit.
+
+The second version of the bound (``reader-crop-bound-v2``) also bounds the
+crop's aspect ratio: a crop longer than ``MAX_ASPECT`` times its short side is
+padded with white, centred, on its short side until it is not, so a sliver of a
+region (467 by 10 px) is sent with all of its own pixels instead of refused. A
+run that pinned the first version keeps it, and its crops, when it is pinned
+again (``pinned_crop_bound``).
 """
 
 import io
@@ -23,7 +30,7 @@ from math import isqrt
 from PIL import Image
 
 CROP_BOUND_KEY = "reader_crop_bound"
-CROP_BOUND_VERSION = "reader-crop-bound-v1"
+CROP_BOUND_VERSION = "reader-crop-bound-v2"
 # Chosen from the 882 recorded reader calls of the 223 collection photos (2026-12-04):
 # - side: Nemotron (Baseten) refused every crop whose long side, after its own
 #   resize to about 3.2 megapixels, was 3,647 px or more, and accepted every one
@@ -33,20 +40,55 @@ CROP_BOUND_VERSION = "reader-crop-bound-v1"
 #   16,000-token limit (a 15 megapixel crop cost 15,342 input tokens).
 # - bytes: Nemotron refused every crop of 16.44 MB or more and accepted every
 #   one of 15.34 MB or less; Qwen (DeepInfra) refused 22.29 MB and more.
+# - aspect: Baseten (Nemotron and the GLM first pass) answers HTTP 400
+#   "media_aspect_ratio_limit: Media aspect ratio exceeds 40:1" (probe of
+#   2026-12-19: 467 by 10 and 10 by 467 refused, 467 by 12, 400 by 10 and
+#   2,400 by 60 accepted). A crop is padded to 32:1, under the limit with room for
+#   a provider's own resize, which rounds each side to its patches.
 MAX_SIDE = 3_072
 MAX_PIXELS = 8_000_000
 MAX_BYTES = 8_000_000
-_KEYS = frozenset({"version", "max_side", "max_pixels", "max_bytes"})
-
-
-def crop_bound_pin() -> dict:
-    """The bound a new run pins."""
-    return {
+MAX_ASPECT = 32
+_NUMBERS = ("max_side", "max_pixels", "max_bytes", "max_aspect")
+# Every bound a run may have pinned, by version, number for number.
+_BOUNDS = {
+    "reader-crop-bound-v1": {
+        "version": "reader-crop-bound-v1",
+        "max_side": MAX_SIDE,
+        "max_pixels": MAX_PIXELS,
+        "max_bytes": MAX_BYTES,
+    },
+    CROP_BOUND_VERSION: {
         "version": CROP_BOUND_VERSION,
         "max_side": MAX_SIDE,
         "max_pixels": MAX_PIXELS,
         "max_bytes": MAX_BYTES,
-    }
+        "max_aspect": MAX_ASPECT,
+    },
+}
+
+
+def crop_bound_pin() -> dict:
+    """The bound a new run pins."""
+    return dict(_BOUNDS[CROP_BOUND_VERSION])
+
+
+def pinned_crop_bound(pin) -> dict:
+    """``pin`` as the known bound it is, with exact integers, or ValueError
+    (``reader_crop_bound_invalid``) when it is not one, number for number."""
+    version = pin.get("version") if isinstance(pin, dict) else None
+    known = _BOUNDS.get(version) if isinstance(version, str) else None
+    if (
+        known is None
+        or set(pin) != set(known)
+        or any(
+            type(pin[key]) not in (int, float) or pin[key] != known[key]
+            for key in _NUMBERS
+            if key in known
+        )
+    ):
+        raise ValueError("reader_crop_bound_invalid")
+    return dict(known)
 
 
 def crop_bound_of(run) -> dict | None:
@@ -61,18 +103,7 @@ def crop_bound_of(run) -> dict | None:
     pin = (getattr(run, "dependencies", None) or {}).get(CROP_BOUND_KEY)
     if pin is None:
         return None
-    known = crop_bound_pin()
-    if (
-        not isinstance(pin, dict)
-        or set(pin) != _KEYS
-        or pin["version"] != known["version"]
-        or any(
-            type(pin[key]) not in (int, float) or pin[key] != known[key]
-            for key in ("max_side", "max_pixels", "max_bytes")
-        )
-    ):
-        raise ValueError("reader_crop_bound_invalid")
-    return known
+    return pinned_crop_bound(pin)
 
 
 def _size_for(width: int, height: int, long_side: int) -> tuple[int, int]:
@@ -102,9 +133,27 @@ def _area(size: tuple[int, int]) -> int:
     return size[0] * size[1]
 
 
-def _encode(crop, turn, profile: bool = True) -> bytes:
+def _padded(crop, max_aspect: int | None):
+    """``crop`` centred on white, its short side grown until its long side is at
+    most ``max_aspect`` times it; ``crop`` itself when it already is (or no
+    aspect is bounded). The colour profile is kept."""
+    if max_aspect is None:
+        return crop
+    long, short = max(crop.size), min(crop.size)
+    need = -(-long // max_aspect)
+    if short >= need:
+        return crop
+    size = (long, need) if crop.width >= crop.height else (need, long)
+    padded = Image.new("RGB", size, (255, 255, 255))
+    padded.paste(crop, ((size[0] - crop.width) // 2, (size[1] - crop.height) // 2))
+    padded.info.update(crop.info)
+    return padded
+
+
+def _encode(crop, turn, profile: bool = True, max_aspect: int | None = None) -> bytes:
     if turn is not None:
         crop = crop.transpose(turn)
+    crop = _padded(crop, max_aspect)
     output = io.BytesIO()
     if profile:
         crop.save(output, format="PNG")
@@ -124,21 +173,22 @@ def region_png(image, region, bound: dict | None = None):
     }.get(region.rotation_quarter_turns)
     size = bounded_size(crop.width, crop.height, bound)
     scaled = crop if size == crop.size else crop.resize(size, Image.Resampling.LANCZOS)
-    png = _encode(scaled, transpose)
+    aspect = None if bound is None else bound.get("max_aspect")
+    png = _encode(scaled, transpose, max_aspect=aspect)
     if bound is None or len(png) <= bound["max_bytes"]:
         return png
     # Over the byte bound. The photo's colour profile is written into the crop
     # and no scaling shrinks it: one over an eighth of the bound is left out.
     profile = len(crop.info.get("icc_profile") or b"") <= bound["max_bytes"] // 8
     if not profile:
-        png = _encode(scaled, transpose, profile)
+        png = _encode(scaled, transpose, profile, aspect)
     while len(png) > bound["max_bytes"] and max(size) > 1:
         # A PNG's bytes follow its pixel count: aim one thirty-second under the
         # side that would meet the byte bound, always scaling the full crop.
         long = max(size)
         root = isqrt(bound["max_bytes"] * 1_000_000 // len(png))
         size = _size_for(crop.width, crop.height, max(1, min(long - 1, long * root * 31 // 32_000)))
-        png = _encode(crop.resize(size, Image.Resampling.LANCZOS), transpose, profile)
+        png = _encode(crop.resize(size, Image.Resampling.LANCZOS), transpose, profile, aspect)
     if len(png) > bound["max_bytes"]:
         # Unreachable under a bound this code pins (crop_bound_of): one pixel
         # and a profile of an eighth of the bound are far within it.
