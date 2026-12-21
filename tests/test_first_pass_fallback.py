@@ -595,9 +595,13 @@ def test_a_402_at_the_second_provider_is_named_in_the_log_and_the_next_attempt_g
         ("1", "model_rate_limited", "model_rate_limited", "baseten"),
         ("2", f"{AT_FALLBACK}402", "model_provider_error", "together"),
     ]
-    # The failed attempt's cost row names who it was sent to; it stays held in
-    # full, as a 402 does anywhere (it is no refusal).
-    assert rows(run, step)[1][:4] == (2, "failed", "reserved", "together")
+    # The failed attempt's cost row names who it was sent to and its code. It
+    # costs nothing, as a 402 to a call's first request does anywhere by the change
+    # of 2026-12-19 (reliability.REFUSAL_HTTP_STATUSES); before, it stayed held in full.
+    assert rows(run, step)[:2] == [
+        (1, "failed", "refused", "baseten", "model_rate_limited"),
+        (2, "failed", "refused", "together", f"{AT_FALLBACK}402"),
+    ]
 
 
 def test_a_402_at_the_route_s_own_provider_keeps_its_code_and_stays_there(
@@ -615,6 +619,9 @@ def test_a_402_at_the_route_s_own_provider_keeps_its_code_and_stays_there(
         (line["attempt"], line["code"], line["blocker"], line["provider"])
         for line in failure_lines(caplog, step)
     ] == [("1", "model_provider_error", "model_provider_error", "baseten")]
+    # It costs nothing there too, and is no rate limit: the pin never moves.
+    assert rows(run, step)[0] == (1, "failed", "refused", "baseten", "model_provider_error")
+    assert moves(run) == []
 
 
 def test_a_failure_renamed_at_the_second_provider_keeps_what_it_says_about_cost():
@@ -639,6 +646,10 @@ def test_a_failure_renamed_at_the_second_provider_keeps_what_it_says_about_cost(
     )
     assert (unpaid.code, unpaid.status) == (f"{AT_FALLBACK}402", LookupStatus.PROVIDER)
     assert (unpaid.usage, unpaid.refused, unpaid.outcome_unknown) == (usage, False, False)
+    # A 402 that answered the call's first request (reliability.run_agent_bounded
+    # marks it refused) is still recorded at no cost under its new code.
+    first = fallback_failure(failed(402, "model_provider_error", LookupStatus.PROVIDER, refused=True))
+    assert (first.code, first.refused, first.usage) == (f"{AT_FALLBACK}402", True, None)
     rejected = fallback_failure(failed(400, "model_request_rejected", LookupStatus.POLICY))
     assert (rejected.code, rejected.status) == (f"{AT_FALLBACK}400", LookupStatus.PROVIDER)
     # A rate limit keeps its code, so it is still recorded at no cost and still

@@ -31,6 +31,7 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.instrumented import InstrumentationSettings
+from pydantic_ai.usage import RequestUsage
 
 from specimen_digitization.application.domain import Evidence, FieldValue, LookupStatus, ValueState
 from specimen_digitization.field_research import agreement, experts
@@ -1295,7 +1296,7 @@ TIMED_OUT = [raising(httpx.ReadTimeout), raising(httpx.ConnectTimeout), raising(
 # Every other provider failure: a server error, an auth error, a refusal, a
 # rate limit, a connection that failed at once, an answer that is no completion.
 NOT_TIMED_OUT = [status(500), status(502), status(503), status(401), status(403), status(400),
-                 status(422), status(429), raising(httpx.ConnectError), malformed]
+                 status(422), status(429), status(402), raising(httpx.ConnectError), malformed]
 
 
 @pytest.mark.parametrize("answer", TIMED_OUT, ids=lambda answer: answer.__name__)
@@ -1390,10 +1391,11 @@ def test_any_other_provider_failure_is_still_a_model_error(monkeypatch, caplog, 
     assert "Epipsocus" not in caplog.text
 
 
-@pytest.mark.parametrize("status, refused", [(429, True), (503, False), (402, False)])
-def test_a_request_refused_with_429_costs_the_meter_nothing(status, refused):
-    # An HTTP 429 refuses the request before any work, so nothing is billed;
-    # any other provider error keeps the request's worst case (MeteredModel).
+@pytest.mark.parametrize("status, refused", [(429, True), (402, True), (503, False), (409, False)])
+def test_a_request_refused_with_429_or_402_costs_the_meter_nothing(status, refused):
+    # A request answered HTTP 429 or, by the change of 2026-12-19, HTTP 402
+    # settles at zero (reliability.REFUSAL_HTTP_STATUSES); a 503 or a 409
+    # keeps the request's worst case (MeteredModel).
     # The model is wrapped as field research wraps the harness route's.
     from specimen_digitization.provider_privacy import PrivateProviderModel
 
@@ -1413,6 +1415,50 @@ def test_a_request_refused_with_429_costs_the_meter_nothing(status, refused):
     [worst] = held
     assert worst > 0 and cost.outstanding_micros == 0
     assert cost.spent_micros == (0 if refused else worst)
+
+
+@pytest.mark.parametrize("status, refused", [(429, True), (402, True), (503, False)])
+def test_a_refusal_after_an_answer_keeps_what_the_answer_cost(status, refused):
+    # Each request has its own reservation (MeteredModel): an answer the
+    # provider gave stays settled at its reported tokens when the
+    # expert's next request is refused, and only that refused request is free.
+    from specimen_digitization.provider_privacy import PrivateProviderModel
+
+    cost, seen = meter(), []
+
+    def provider(messages, info):
+        seen.append((cost.spent_micros, cost.outstanding_micros))
+        if len(seen) == 1:
+            # An answer, with usage, that the output tool refuses: asked again.
+            return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, {"unexpected": 5})],
+                                 usage=RequestUsage(input_tokens=1_000, output_tokens=40))
+        raise ModelHTTPError(status, "deepseek", body="provider_request_failed")
+
+    resolver = make_resolver(
+        model_factory=lambda: PrivateProviderModel(FunctionModel(provider)), meter=cost,
+        date_rules=PILOT_DATES,
+    )
+    outcome = asyncio.run(resolver(task("taxon"), READINGS, CONTEXT, tools=FakeTools()))
+
+    assert outcome.failure == "model_error" and outcome.answer is None
+    (nothing, _), (answer, worst) = seen
+    # 1,000 tokens in and 40 out at the meter's 0.20 and 0.60 per million.
+    assert (nothing, answer) == (0, 224) and worst > 0 and cost.outstanding_micros == 0
+    assert cost.spent_micros == answer + (0 if refused else worst)
+
+
+@pytest.mark.parametrize("code", [402, 429])
+def test_the_production_client_sends_a_refused_request_once_and_it_costs_nothing(monkeypatch, code):
+    # The zero cost reads one HTTP error as one request (budget.MeteredModel):
+    # through the gateway's real inference client, wrapped as production wraps
+    # it, a 402 or a 429 reaches the transport once and nothing is sent again.
+    cost = meter()
+    resolver, timeouts = production_resolver(monkeypatch, status(code), cost)
+    outcome = asyncio.run(resolver(task("taxon"), READINGS, CONTEXT, tools=FakeTools()))
+
+    assert outcome.failure == "model_error" and outcome.answer is None
+    assert len(timeouts) == 1
+    assert (cost.spent_micros, cost.outstanding_micros, outcome.cost_micros) == (0, 0, 0)
 
 
 def test_logfire_shows_each_expert_as_its_own_agent(monkeypatch):

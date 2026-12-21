@@ -189,6 +189,9 @@ class FakeDataConnect:
         # cost_entry rows by id (dataconnect/connector/cost_meter.gql).
         self.cost_entries = {}
         self.tenant_budget_caps = {}
+        # Auxiliary documents by (kind, id), and their receipts (sensitivity.gql).
+        self.documents = {}
+        self.document_receipts = {}
         # When each ordinary receipt and specimen was written (cost_allocation.gql's inputs).
         self.receipt_times = {}
         self.created_times = {}
@@ -255,6 +258,60 @@ class FakeDataConnect:
     def state(self, specimen_id, program_key):
         document = self.backend.load(self._state_scope(specimen_id), program_key)
         return None if document is None else (document.revision, document.state)
+
+    # ---- auxiliary documents (dataconnect/connector/sensitivity.gql) ------
+    # A provider circuit's state is one (worker_cursor); only the actor that
+    # created such a document reads or saves it.
+    def _document(self, variables):
+        row = self.documents.get((variables["kind"], variables["id"]))
+        if row is not None and (row["createdBy"] != variables["actorUid"]
+                or (row["sensitive"] and not self.membership(variables["actorUid"])["can_view_sensitive"])):
+            raise ConnectorRefusal("permission denied")
+        return row
+
+    def _document_receipt(self, variables, revision):
+        key = (variables["actorUid"], variables["operation"], variables["idempotencyKey"])
+        if key in self.document_receipts:
+            raise _AlreadyExists("auxiliary_receipt")
+        self.document_receipts[key] = {"kind": variables["kind"], "documentId": variables["id"],
+            "revision": revision, "requestSha256": variables["requestSha256"]}
+
+    def _document_write(self, variables):
+        member = self.require_member(variables)
+        assert variables["kind"] == "worker_cursor", variables["kind"]
+        if variables["payload"].get("sensitive", True) != variables["sensitive"] or (
+                variables["sensitive"] and not member["can_view_sensitive"]):
+            raise ConnectorRefusal("permission denied")
+
+    def op_GetDocumentV2(self, variables):
+        self.require_member(variables, OPERATOR_ROLES + ("viewer",))
+        return {"auxiliaryDocument": self._document(variables)}
+
+    def op_GetDocumentReceiptV2(self, variables):
+        self.require_member(variables, OPERATOR_ROLES + ("viewer",))
+        return {"auxiliaryReceipt": self.document_receipts.get(
+            (variables["actorUid"], variables["operation"], variables["idempotencyKey"]))}
+
+    def op_CreateDocumentV2(self, variables):
+        self._document_write(variables)
+        key = (variables["kind"], variables["id"])
+        if key in self.documents:
+            raise _AlreadyExists("auxiliary_document")
+        self._document_receipt(variables, 1)
+        self.documents[key] = {"id": variables["id"], "kind": variables["kind"], "revision": 1,
+            "sensitive": variables["sensitive"], "payload": variables["payload"],
+            "createdBy": variables["actorUid"]}
+        return {"auxiliaryDocument_insert": {"id": variables["id"]}}
+
+    def op_SaveDocumentV2(self, variables):
+        self._document_write(variables)
+        row = self._document(variables)
+        if (row is None or row["revision"] != variables["expectedRevision"]
+                or (row["sensitive"] and not variables["sensitive"])):
+            raise ConnectorRefusal("revision conflict")
+        self._document_receipt(variables, row["revision"] + 1)
+        row.update(revision=row["revision"] + 1, sensitive=variables["sensitive"], payload=variables["payload"])
+        return {"auxiliaryDocument_updateMany": 1}
 
     # ---- ordinary operations ---------------------------------------------
     def op_Memberships(self, variables):

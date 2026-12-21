@@ -143,8 +143,9 @@ and the organiser to keep every unknown outcome as a block. Paths are under
   (`failure_is_retryable`, reliability.py:215-231) is retried with backoff
   (`Workflow.schedule_retry`, workflow.py:2278-2296). Each attempt reserves its
   cost again; an attempt whose outcome is unknown (a 5xx, a timeout) keeps its
-  reservation in full, and a 429 that answered the call's first request is a
-  refusal that costs nothing (DATA_CONTRACT.md). The attempt that uses up
+  reservation in full, and a 429 or (by the change of 2026-12-19) a 402 that answered the
+  call's first request is a refusal that costs nothing (DATA_CONTRACT.md). The
+  attempt that uses up
   `max_attempts` is given up on (`first_pass_has_no_attempt_left`,
   workflow.py:2314-2346; `extraction_has_no_attempt_left`, workflow.py:2348-2367).
 - A first pass whose route names a second provider (`fallback_provider`,
@@ -234,7 +235,8 @@ slide 105526335 so); a region no reader could read
 keeps a transcript with no text and no readings. Every reading that gave no
 observation is recorded in `paid_calls` as `failed` with its `failure_code`, and
 its reservation stays held in full (`cost_basis: reserved`), except an attempt
-the provider refused with HTTP 429 before any answer, which costs nothing and
+the provider refused with HTTP 429 or (by the change of 2026-12-19) HTTP 402 before any
+answer, which costs nothing and
 releases its reservation (`cost_basis: refused`, DATA_CONTRACT.md), and, since
 2026-10-17, an attempt whose provider reported every request's tokens (an answer
 that stayed malformed, a reading stopped by its limits), which costs what those
@@ -412,9 +414,12 @@ reason holds the record only where the label's fields include a mandatory one,
 the catalogue number counting only when the slide's QR code does not confirm or
 give it (`split_reasons`, step.py:4664-4686); otherwise it is an open reason,
 and with no other holding reason the record is cleared by the system
-(step.py:4769-4791). A 429 refused before any answer still costs nothing
-(`cost_basis: refused`); any other given-up attempt stays reserved in full and
-is recorded `failed` with its `failure_code`. A malformed answer is given up on
+(step.py:4769-4791). A 429 or (by the change of 2026-12-19) a 402 refused before any
+answer still costs nothing
+(`cost_basis: refused`); another given-up attempt whose cost is not known stays
+reserved in full, and one whose provider reported every request's tokens
+settles at them (`cost_basis: computed`); each is
+recorded `failed` with its `failure_code`. A malformed answer is given up on
 at once (above). An authentication or authorization error,
 `model_request_rejected`, an invalid child result, incomplete child cleanup
 (model_runtime.py:239-242) and a first pass of the evidence pilot still block
@@ -429,7 +434,8 @@ comparison is tool-free: it reads retained observations and a crop; the parent
 saves one decision per region. It does not publish or create a specimen.
 Uncertain billing still holds the entire original reservation, and each new
 attempt reserves again against all existing limits. A known first-request 429
-refusal remains zero-cost even if the elapsed deadline was exceeded. The
+refusal (by the change of 2026-12-19, a first-request 402 too) remains zero-cost even if
+the elapsed deadline was exceeded. The
 published run cap can stop the retries before all attempts are used: the next
 attempt is then given up on unsent as `cost_budget_exhausted` (workflow.py:966-969),
 not blocked. An unknown outcome stored by an earlier release is made due again

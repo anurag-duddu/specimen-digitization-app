@@ -23,10 +23,15 @@ from .persistence import DurableEffectBroker, HeldUnknown
 # went to USD 80 (the owner's "Yes, USD 80" to the coordinator's question, as the coordinator
 # recorded and relayed it; PLAN 2.1) and the cap moved to USD 80 with it, again the least
 # value that admits it: the coordinator's necessary consequence, not a separate ruling of the
-# owner's. The owner has not restated G9, whose last ruling is USD 30 (2026-10-17).
+# owner's. On 2026-12-19 the allowance went to USD 105 (the owner's "Yes to all three" to the
+# coordinator's three proposals, the third "raise the allowance by about USD 25", as the
+# coordinator recorded and relayed it; the figure, USD 80 + 25, is the coordinator's reading;
+# PLAN 2.1) and the cap moved to USD 105 with it, again the least value that admits it and
+# again the coordinator's consequence. The owner has not restated G9, whose last ruling is
+# USD 30 (2026-10-17).
 # The broker below refuses a larger allowance; lane.queue, ProgramLedger.reserve and
 # ProgramAllowance do not check it.
-MAX_PROGRAM_ALLOWANCE_MICROS = 80_000_000
+MAX_PROGRAM_ALLOWANCE_MICROS = 105_000_000
 
 
 class ProgramEffectBroker(DurableEffectBroker):
@@ -43,8 +48,8 @@ class ProgramEffectBroker(DurableEffectBroker):
         self.allowance = policy.program_allowance_micros
         self.ledger = None if self.allowance is None else ProgramLedger(repository, Scope(
             organization_id=scope.organization_id, collection_id=policy.program_ledger_collection))
-        # This broker refuses an allowance above its USD 80 cap. The pilot's own allowance
-        # (G30, USD 80 in the published profile since 2026-12-05) is at the cap.
+        # This broker refuses an allowance above its USD 105 cap. The pilot's own allowance
+        # (G30, USD 105 in the published profile since 2026-12-19) is at the cap.
         if self.allowance is not None and self.allowance > MAX_PROGRAM_ALLOWANCE_MICROS:
             raise HeldUnknown("program_allowance_ledger_unavailable")
 
@@ -194,8 +199,8 @@ def settle_ordinary_liability(repository, principal, specimen, step, *, attempt=
     """After record_step, settle only its complete known provider usage.
 
     A SAM call without its instance report and unknown calls have
-    cost_basis=reserved; neither can refund any liability. A call refused before any work
-    (cost_basis=refused, lane_costs.record_refused) is a known zero and settles.
+    cost_basis=reserved; neither can refund any liability. A call refused on its first
+    request (cost_basis=refused, lane_costs.record_refused) is recorded at zero and settles.
     Original seed costs remain immutable.
     """
     from .persistence import DurabilityScope, ResearchStore, SqlConnectStateBackend

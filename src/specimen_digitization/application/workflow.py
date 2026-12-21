@@ -411,6 +411,44 @@ RESEARCH_LIMITS = frozenset(
         "active_time_budget_exhausted",
     }
 )
+# Field research's blocker when its model gave no usable answer for a reason
+# other than a timeout (field_research.step.RETRYABLE).
+FIELD_RESEARCH_MODEL_ERROR = "field_research_model_error"
+
+
+def field_research_circuit_outcome(run: Run) -> str | None:
+    """What a field research attempt tells its model provider's circuit, read
+    from the run as the attempt left it.
+
+    The circuit is the model provider's (circuit_runtime.circuit_for), shared
+    with the run's readers at that provider, so only that provider's outcomes
+    count:
+
+    - research that completed is a success (None), whatever its fields' own
+      endings: on the step's last attempt a field whose source stayed
+      unreachable, or that ran out of time, is left for a person and research
+      completes (field_research.step.REVIEW_ON_LAST_ATTEMPT), so that
+      completion clears the circuit's count, or closes it as its probe, too;
+    - research blocked by its model's failure (``FIELD_RESEARCH_MODEL_ERROR``,
+      on its last attempt ``retry_budget_exhausted:`` before it) is a provider
+      error, counted like a reader's;
+    - any other attempt that did not complete says nothing about the model
+      provider: a lookup source that could not be reached, a field or a step
+      that ran out of time, a setup or integrity block, an unexpected error.
+      It is recorded as
+      ``policy_blocked``, the class ``ProviderCircuit`` never counts: on a
+      closed circuit the attempt's permit is returned and no failure is
+      counted, so no number of such failures opens it. Only when the attempt
+      was the one probe of a circuit the provider's own failures had opened
+      does the circuit open again for its next cooldown, as it does for any
+      probe that did not succeed: the probe did not show the provider is back.
+    """
+    if FIELD_RESEARCH in run.completed_steps:
+        return None
+    blocker = (run.blocker or "").removeprefix("retry_budget_exhausted:")
+    return "provider_error" if blocker == FIELD_RESEARCH_MODEL_ERROR else "policy_blocked"
+
+
 # Blockers of an ordinary first pass that the drain recovers on its own
 # (Workflow.recover_blocked). The two lane codes are lane_worker's RUN_STALLED
 # and HANDOVER_STALLED.
@@ -1011,10 +1049,19 @@ class Workflow:
         circuit = permit = None
         circuit_failure = None
         circuit_retry_after = None
-        # Field research calls several providers and sources, each with its own
-        # retries; no one provider circuit describes it. Its outages block the
-        # run with a scheduled retry instead (schedule_retry below).
-        if external and step != FIELD_RESEARCH:
+        # Every external step asks its provider's circuit here, before
+        # reserve_step and before its attempt is counted: a step the circuit
+        # refuses waits for the circuit's own time with no attempt counted and
+        # nothing reserved on the run. (Where the six-specialist harness
+        # installs reserve_retained_cost, that reservation, just above, comes
+        # before this for every billable step; the composition that mounts
+        # field research installs none.) Field research asks the circuit of
+        # its model provider, the one its harness route names
+        # (circuit_runtime.circuit_for): the readers' own when they are at the
+        # same provider. Its lookup sources are no part of that circuit: each
+        # keeps its own retries, and only the model provider's outcomes are
+        # recorded for it (field_research_circuit_outcome, below).
+        if external:
             from .circuit_runtime import circuit_for
 
             circuit, circuit_key = circuit_for(self, principal, run, step)
@@ -1108,8 +1155,9 @@ class Workflow:
         # The code a reading that gave no observation, or a first pass that was
         # given up on, failed with, for its record (lane_costs.record_step).
         reading_failure = None
-        # The code of a model call the provider refused before any work (an HTTP
-        # 429 to its first request): it is recorded at no cost (lane_costs).
+        # The code of a model call the provider refused on its first request (an
+        # HTTP 429 or 402, reliability.REFUSAL_HTTP_STATUSES): it is recorded at
+        # no cost (lane_costs).
         refusal = None
         # The tokens the provider reported for the step's model call: a failed
         # call's (reliability.reported_usage), or parse's extraction. Recorded at
@@ -1924,6 +1972,8 @@ class Workflow:
             digest({"step": step, "run": run.id}),
         )
         if circuit is not None and permit is not None:
+            if step == FIELD_RESEARCH:
+                circuit_failure = field_research_circuit_outcome(run)
             if circuit_failure is None:
                 circuit.record_success(permit)
             else:
